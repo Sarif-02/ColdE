@@ -3,8 +3,8 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 
-// All available niches
 const NICHES = [
   'Restaurant', 'Bakery', 'Cafe', 'Pizza Shop',
   'Dentist', 'Doctor', 'Physiotherapist', 'Optician',
@@ -18,7 +18,6 @@ const NICHES = [
   'Furniture Store', 'Interior Designer', 'Architect',
 ]
 
-// Target countries
 const COUNTRIES = [
   { label: '🇺🇸 United States', value: 'United States' },
   { label: '🇬🇧 United Kingdom', value: 'United Kingdom' },
@@ -32,24 +31,16 @@ const COUNTRIES = [
   { label: '🇿🇦 South Africa', value: 'South Africa' },
 ]
 
-// Timezones
 const TIMEZONES = [
-  'America/New_York',
-  'America/Los_Angeles',
-  'America/Chicago',
-  'Europe/London',
-  'Europe/Paris',
-  'Europe/Berlin',
-  'Asia/Dubai',
-  'Asia/Singapore',
-  'Australia/Sydney',
-  'Asia/Kolkata',
+  'America/New_York', 'America/Los_Angeles',
+  'America/Chicago', 'Europe/London',
+  'Europe/Paris', 'Europe/Berlin',
+  'Asia/Dubai', 'Asia/Singapore',
+  'Australia/Sydney', 'Asia/Kolkata',
 ]
 
-// Daily limit options
 const LIMIT_OPTIONS = [1, 10, 20, 30, 50, 60, 70, 100]
 
-// Duration options
 const DURATION_OPTIONS = [
   { label: '1 Day', days: 1 },
   { label: '3 Days', days: 3 },
@@ -60,38 +51,110 @@ const DURATION_OPTIONS = [
   { label: 'Ongoing', days: null },
 ]
 
+const Icons = {
+  ArrowLeft: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <line x1="19" y1="12" x2="5" y2="12" />
+      <polyline points="12 19 5 12 12 5" />
+    </svg>
+  ),
+  ArrowRight: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="12 5 19 12 12 19" />
+    </svg>
+  ),
+  Check: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  ),
+  Rocket: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+      <path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+      <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+      <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+    </svg>
+  ),
+  Refresh: () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <polyline points="23 4 23 10 17 10" />
+      <polyline points="1 20 1 14 7 14" />
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+    </svg>
+  ),
+  Bot: () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <rect x="3" y="11" width="18" height="10" rx="2" />
+      <circle cx="12" cy="5" r="2" />
+      <path d="M12 7v4" />
+      <line x1="8" y1="16" x2="8" y2="16" />
+      <line x1="16" y1="16" x2="16" y2="16" />
+    </svg>
+  ),
+  Edit: () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </svg>
+  ),
+  Warning: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+  ),
+}
+
+const STEP_LABELS = [
+  'Target',
+  'Briefing',
+  'Email Type',
+  'Portfolio',
+  'Schedule',
+  'Preview',
+]
+
 export default function NewCampaignPage() {
   const { user, profile } = useAuth()
   const router = useRouter()
-
-  // Step tracking — 6 steps total
   const [step, setStep] = useState(1)
   const totalSteps = 6
 
-  // Step 1 — Target
+  // Step 1
   const [campaignName, setCampaignName] = useState('')
   const [niche, setNiche] = useState('')
   const [customNiche, setCustomNiche] = useState('')
   const [country, setCountry] = useState('')
   const [city, setCity] = useState('')
 
-  // Step 2 — Briefing
+  // Step 2
   const [briefingWhy, setBriefingWhy] = useState('')
   const [briefingOffer, setBriefingOffer] = useState('')
   const [briefingInstructions, setBriefingInstructions] = useState('')
   const [mustInclude, setMustInclude] = useState('')
   const [mustNotInclude, setMustNotInclude] = useState('')
 
-  // Step 3 — Email Type
+  // Step 3
   const [emailType, setEmailType] = useState('ai')
   const [manualTemplate, setManualTemplate] = useState('')
   const [manualSubject, setManualSubject] = useState('')
 
-  // Step 4 — Portfolio Links
+  // Step 4
   const [portfolioLinks, setPortfolioLinks] = useState([])
   const [selectedLinks, setSelectedLinks] = useState([])
 
-  // Step 5 — Schedule
+  // Step 5
   const [dailyLimit, setDailyLimit] = useState(10)
   const [customLimit, setCustomLimit] = useState('')
   const [selectedDuration, setSelectedDuration] = useState('1 Week')
@@ -103,23 +166,18 @@ export default function NewCampaignPage() {
   const [sendTimeEnd, setSendTimeEnd] = useState('18:00')
   const [timezone, setTimezone] = useState('Europe/London')
   const [sendDays, setSendDays] = useState({
-    monday: true,
-    tuesday: true,
-    wednesday: true,
-    thursday: true,
-    friday: true,
-    saturday: false,
-    sunday: false,
+    monday: true, tuesday: true, wednesday: true,
+    thursday: true, friday: true,
+    saturday: false, sunday: false,
   })
 
-  // Step 6 — Preview & Launch
+  // Step 6
   const [previewEmail, setPreviewEmail] = useState('')
   const [previewSubject, setPreviewSubject] = useState('')
   const [generating, setGenerating] = useState(false)
   const [launching, setLaunching] = useState(false)
   const [error, setError] = useState('')
 
-  // Load portfolio links
   useEffect(() => {
     if (user) loadPortfolioLinks()
   }, [user])
@@ -130,39 +188,33 @@ export default function NewCampaignPage() {
       .from('portfolio_links')
       .select('*')
       .eq('user_id', user.id)
-
     setPortfolioLinks(data || [])
-    // Auto select all links
     setSelectedLinks((data || []).map((l) => l.id))
   }
 
-  // Toggle portfolio link selection
-  function toggleLink(linkId) {
+  function toggleLink(id) {
     setSelectedLinks((prev) =>
-      prev.includes(linkId)
-        ? prev.filter((id) => id !== linkId)
-        : [...prev, linkId]
+      prev.includes(id)
+        ? prev.filter((i) => i !== id)
+        : [...prev, id]
     )
   }
 
-  // Toggle send day
   function toggleDay(day) {
     setSendDays((prev) => ({ ...prev, [day]: !prev[day] }))
   }
 
-  // Calculate end date from duration
-  function selectDuration(option) {
-    setSelectedDuration(option.label)
-    if (option.days) {
+  function selectDuration(opt) {
+    setSelectedDuration(opt.label)
+    if (opt.days) {
       const end = new Date()
-      end.setDate(end.getDate() + option.days)
+      end.setDate(end.getDate() + opt.days)
       setDurationEnd(end.toISOString().split('T')[0])
     } else {
       setDurationEnd('')
     }
   }
 
-  // Get final daily limit
   function getFinalLimit() {
     if (customLimit && parseInt(customLimit) > 0) {
       return Math.min(parseInt(customLimit), 150)
@@ -170,57 +222,46 @@ export default function NewCampaignPage() {
     return dailyLimit
   }
 
-  // Generate preview email
+  function getPortfolioSummary() {
+    return portfolioLinks
+      .filter((l) => selectedLinks.includes(l.id))
+      .map((l) => l.ai_summary)
+      .filter(Boolean)
+      .join('\n')
+  }
+
   async function generatePreview() {
     setGenerating(true)
     setError('')
-
     try {
-      const selectedPortfolioData = portfolioLinks
-        .filter((l) => selectedLinks.includes(l.id))
-        .map((l) => l.ai_summary)
-        .filter(Boolean)
-        .join('\n')
-
-      const response = await fetch('/api/writer/generate', {
+      const res = await fetch('/api/writer/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           niche: niche || customNiche,
-          country,
-          city,
-          briefingWhy,
-          briefingOffer,
-          briefingInstructions,
-          mustInclude,
-          mustNotInclude,
-          portfolioSummary: selectedPortfolioData,
+          country, city,
+          briefingWhy, briefingOffer, briefingInstructions,
+          mustInclude, mustNotInclude,
+          portfolioSummary: getPortfolioSummary(),
           senderName: profile?.full_name || 'Sarif',
           agencyName: profile?.agency_name || 'ColdE',
-          emailType,
-          manualTemplate,
-          manualSubject,
+          emailType, manualTemplate, manualSubject,
           isPreview: true,
         }),
       })
-
-      const data = await response.json()
-      if (data.subject) setPreviewSubject(data.subject)
-      if (data.body) setPreviewEmail(data.body)
-    } catch (err) {
-      setError('Failed to generate preview. Check your Gemini API key.')
+      const data = await res.json()
+      setPreviewSubject(data.subject || '')
+      setPreviewEmail(data.body || '')
+    } catch {
+      setError('Failed to generate preview.')
     }
-
     setGenerating(false)
   }
 
-  // Launch campaign
   async function launchCampaign() {
     setLaunching(true)
     setError('')
-
     const supabase = createClient()
-
     const { error } = await supabase
       .from('campaigns')
       .insert({
@@ -228,12 +269,10 @@ export default function NewCampaignPage() {
         name: campaignName ||
           `${niche || customNiche} — ${country}`,
         niche: niche || customNiche,
-        country,
-        city,
+        country, city,
         email_type: emailType,
         manual_template: emailType === 'manual'
-          ? manualTemplate
-          : null,
+          ? manualTemplate : null,
         briefing_why: briefingWhy,
         briefing_offer: briefingOffer,
         briefing_instructions: briefingInstructions,
@@ -255,18 +294,14 @@ export default function NewCampaignPage() {
         status: 'active',
         emails_sent_today: 0,
       })
-
     if (error) {
-      setError('Failed to create campaign. Try again.')
+      setError('Failed to create campaign.')
       setLaunching(false)
       return
     }
-
-    // Success — go to campaigns list
     router.push('/dashboard/campaigns')
   }
 
-  // Validate current step before proceeding
   function validateStep() {
     if (step === 1) {
       if (!niche && !customNiche) {
@@ -294,7 +329,7 @@ export default function NewCampaignPage() {
         return false
       }
       if (!manualSubject) {
-        setError('Please write your email subject line')
+        setError('Please write a subject line')
         return false
       }
     }
@@ -315,36 +350,40 @@ export default function NewCampaignPage() {
     window.scrollTo(0, 0)
   }
 
-  // Step labels
-  const stepLabels = [
-    'Target',
-    'Briefing',
-    'Email Type',
-    'Portfolio',
-    'Schedule',
-    'Preview',
-  ]
-
   return (
     <div className="animate-fade-in">
 
-      {/* Page Header */}
-      <div className="page-header">
-        <h1 className="page-title">Create New Campaign</h1>
-        <p className="page-subtitle">
-          Set up your automated outreach in 6 simple steps
-        </p>
-      </div>
-
-      {/* Progress Steps */}
+      {/* Header */}
       <div style={{
         display: 'flex',
         alignItems: 'center',
-        marginBottom: '32px',
+        gap: '12px',
+        marginBottom: '24px',
+      }}>
+        <Link
+          href="/dashboard/campaigns"
+          className="btn-icon"
+        >
+          <Icons.ArrowLeft />
+        </Link>
+        <div>
+          <h1 className="page-title">New campaign</h1>
+          <p className="page-subtitle">
+            Step {step} of {totalSteps} — {STEP_LABELS[step - 1]}
+          </p>
+        </div>
+      </div>
+
+      {/* Step Progress */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        marginBottom: '28px',
         overflowX: 'auto',
         paddingBottom: '4px',
+        gap: '0',
       }}>
-        {stepLabels.map((label, index) => {
+        {STEP_LABELS.map((label, index) => {
           const stepNum = index + 1
           const isActive = stepNum === step
           const isDone = stepNum < step
@@ -352,36 +391,41 @@ export default function NewCampaignPage() {
             <div key={label} style={{
               display: 'flex',
               alignItems: 'center',
+              flexShrink: 0,
             }}>
-              {/* Step Circle */}
               <div style={{
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: '4px',
+                gap: '5px',
               }}>
                 <div style={{
                   width: '32px',
                   height: '32px',
                   borderRadius: '50%',
-                  backgroundColor: isDone
+                  background: isDone
                     ? 'var(--success)'
                     : isActive
                       ? 'var(--primary)'
                       : 'var(--muted)',
-                  color: isDone || isActive ? 'white' : 'var(--muted-foreground)',
+                  color: isDone || isActive
+                    ? 'white'
+                    : 'var(--muted-foreground)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '13px',
+                  fontSize: '12px',
                   fontWeight: '700',
                   flexShrink: 0,
                   transition: 'all 0.2s ease',
+                  boxShadow: isActive
+                    ? '0 0 0 4px rgba(99,102,241,0.15)'
+                    : 'none',
                 }}>
-                  {isDone ? '✓' : stepNum}
+                  {isDone ? <Icons.Check /> : stepNum}
                 </div>
                 <span style={{
-                  fontSize: '11px',
+                  fontSize: '10px',
                   color: isActive
                     ? 'var(--primary)'
                     : 'var(--muted-foreground)',
@@ -392,18 +436,17 @@ export default function NewCampaignPage() {
                 </span>
               </div>
 
-              {/* Connector Line */}
-              {index < stepLabels.length - 1 && (
+              {index < STEP_LABELS.length - 1 && (
                 <div style={{
                   height: '2px',
                   width: '40px',
-                  backgroundColor: isDone
+                  background: isDone
                     ? 'var(--success)'
                     : 'var(--muted)',
                   margin: '0 4px',
                   marginBottom: '18px',
                   flexShrink: 0,
-                  transition: 'background-color 0.2s ease',
+                  transition: 'background 0.2s ease',
                 }} />
               )}
             </div>
@@ -412,50 +455,36 @@ export default function NewCampaignPage() {
       </div>
 
       {/* Step Content */}
-      <div className="card" style={{ marginBottom: '24px' }}>
+      <div className="card" style={{ marginBottom: '16px' }}>
 
-        {/* Error Message */}
+        {/* Error */}
         {error && (
-          <div style={{
-            padding: '12px 16px',
-            borderRadius: '8px',
-            backgroundColor: 'rgba(239,68,68,0.1)',
-            border: '1px solid rgba(239,68,68,0.2)',
-            color: 'var(--destructive)',
-            fontSize: '13px',
-            marginBottom: '20px',
-          }}>
+          <div className="alert alert-danger"
+            style={{ marginBottom: '20px' }}>
             {error}
           </div>
         )}
 
-        {/* ==================== */}
-        {/* STEP 1 — TARGET      */}
-        {/* ==================== */}
+        {/* STEP 1 — Target */}
         {step === 1 && (
           <div>
-            <h2 style={{
-              fontSize: '18px',
-              fontWeight: '700',
-              marginBottom: '6px',
-              color: 'var(--foreground)',
-            }}>
-              🎯 Who are you targeting?
-            </h2>
-            <p style={{
-              color: 'var(--muted-foreground)',
-              fontSize: '14px',
-              marginBottom: '24px',
-            }}>
-              Choose the type of business and location
-              you want to reach
-            </p>
+            <div style={{ marginBottom: '20px' }}>
+              <h2 className="section-title"
+                style={{ fontSize: '17px', marginBottom: '4px' }}>
+                🎯 Who are you targeting?
+              </h2>
+              <p style={{
+                fontSize: '13px',
+                color: 'var(--muted-foreground)',
+              }}>
+                Choose the type of business and location
+              </p>
+            </div>
 
-            {/* Campaign Name */}
             <div className="form-group">
               <label className="label">
-                Campaign Name
-                <span className="label-optional">(optional)</span>
+                Campaign name
+                <span className="label-optional">optional</span>
               </label>
               <input
                 className="input"
@@ -466,14 +495,13 @@ export default function NewCampaignPage() {
               />
             </div>
 
-            {/* Niche Selection */}
             <div className="form-group">
-              <label className="label">Business Niche</label>
+              <label className="label">Business niche</label>
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '8px',
-                marginBottom: '12px',
+                gap: '6px',
+                marginBottom: '10px',
               }}>
                 {NICHES.map((n) => (
                   <button
@@ -483,23 +511,7 @@ export default function NewCampaignPage() {
                       setNiche(n)
                       setCustomNiche('')
                     }}
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: '999px',
-                      border: niche === n
-                        ? '2px solid var(--primary)'
-                        : '1px solid var(--border)',
-                      backgroundColor: niche === n
-                        ? 'rgba(108,71,255,0.1)'
-                        : 'var(--secondary)',
-                      color: niche === n
-                        ? 'var(--primary)'
-                        : 'var(--muted-foreground)',
-                      fontSize: '13px',
-                      fontWeight: niche === n ? '600' : '400',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
+                    className={`pill ${niche === n ? 'active' : ''}`}
                   >
                     {n}
                   </button>
@@ -517,36 +529,22 @@ export default function NewCampaignPage() {
               />
             </div>
 
-            {/* Country */}
             <div className="form-group">
-              <label className="label">Target Country</label>
+              <label className="label">Target country</label>
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '8px',
+                gap: '6px',
               }}>
                 {COUNTRIES.map((c) => (
                   <button
                     key={c.value}
                     type="button"
                     onClick={() => setCountry(c.value)}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '8px',
-                      border: country === c.value
-                        ? '2px solid var(--primary)'
-                        : '1px solid var(--border)',
-                      backgroundColor: country === c.value
-                        ? 'rgba(108,71,255,0.1)'
-                        : 'var(--secondary)',
-                      color: country === c.value
-                        ? 'var(--primary)'
-                        : 'var(--muted-foreground)',
-                      fontSize: '13px',
-                      fontWeight: country === c.value ? '600' : '400',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
+                    className={`pill ${country === c.value
+                      ? 'active'
+                      : ''
+                      }`}
                   >
                     {c.label}
                   </button>
@@ -554,11 +552,12 @@ export default function NewCampaignPage() {
               </div>
             </div>
 
-            {/* City */}
             <div className="form-group">
               <label className="label">
                 City
-                <span className="label-optional">(optional — leave blank for whole country)</span>
+                <span className="label-optional">
+                  optional — leave blank for whole country
+                </span>
               </label>
               <input
                 className="input"
@@ -571,29 +570,22 @@ export default function NewCampaignPage() {
           </div>
         )}
 
-        {/* ==================== */}
-        {/* STEP 2 — BRIEFING    */}
-        {/* ==================== */}
+        {/* STEP 2 — Briefing */}
         {step === 2 && (
           <div>
-            <h2 style={{
-              fontSize: '18px',
-              fontWeight: '700',
-              marginBottom: '6px',
-              color: 'var(--foreground)',
-            }}>
-              📋 Brief the AI
-            </h2>
-            <p style={{
-              color: 'var(--muted-foreground)',
-              fontSize: '14px',
-              marginBottom: '24px',
-            }}>
-              Tell AI why you're reaching out and what
-              you're offering. More detail = better emails.
-            </p>
+            <div style={{ marginBottom: '20px' }}>
+              <h2 className="section-title"
+                style={{ fontSize: '17px', marginBottom: '4px' }}>
+                📋 Brief the AI
+              </h2>
+              <p style={{
+                fontSize: '13px',
+                color: 'var(--muted-foreground)',
+              }}>
+                More detail = better emails. Be specific.
+              </p>
+            </div>
 
-            {/* Why contacting */}
             <div className="form-group">
               <label className="label">
                 Why are you contacting them?
@@ -602,12 +594,11 @@ export default function NewCampaignPage() {
                 className="textarea"
                 value={briefingWhy}
                 onChange={(e) => setBriefingWhy(e.target.value)}
-                placeholder="e.g. They have no website and are losing customers to competitors who have an online presence. People search online before visiting any business."
+                placeholder="e.g. They have no website and are losing customers to competitors who have an online presence..."
                 rows={3}
               />
             </div>
 
-            {/* What offering */}
             <div className="form-group">
               <label className="label">
                 What are you offering?
@@ -616,120 +607,126 @@ export default function NewCampaignPage() {
                 className="textarea"
                 value={briefingOffer}
                 onChange={(e) => setBriefingOffer(e.target.value)}
-                placeholder="e.g. A professional website starting from $299. Includes mobile design, contact form, Google Maps, and free logo. Delivered in 5 days."
+                placeholder="e.g. Professional website starting from $299. Includes mobile design, contact form, Google Maps. Delivered in 5 days."
                 rows={3}
               />
             </div>
 
-            {/* Special instructions */}
             <div className="form-group">
               <label className="label">
                 Special instructions for AI
-                <span className="label-optional">(optional)</span>
+                <span className="label-optional">optional</span>
               </label>
               <textarea
                 className="textarea"
                 value={briefingInstructions}
                 onChange={(e) => setBriefingInstructions(e.target.value)}
-                placeholder="e.g. Keep the email short — max 5 lines. Be friendly and casual. End with a question to encourage reply."
+                placeholder="e.g. Keep it short — max 5 lines. Be casual and friendly. End with a question."
                 rows={2}
               />
             </div>
 
-            <hr className="divider" />
+            <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '16px', marginTop: '4px' }}>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '14px',
+              }}
+                className="must-grid"
+              >
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="label" style={{
+                    color: 'var(--success)',
+                  }}>
+                    ✅ Must include
+                    <span className="label-optional">optional</span>
+                  </label>
+                  <p style={{
+                    fontSize: '11px',
+                    color: 'var(--muted-foreground)',
+                    marginBottom: '6px',
+                  }}>
+                    AI must always mention these
+                  </p>
+                  <textarea
+                    className="textarea"
+                    value={mustInclude}
+                    onChange={(e) => setMustInclude(e.target.value)}
+                    placeholder="e.g. Always mention free mockup offer. Always include portfolio link."
+                    rows={3}
+                    style={{ borderColor: 'rgba(16,185,129,0.25)' }}
+                  />
+                </div>
 
-            {/* Must Include */}
-            <div className="form-group">
-              <label className="label" style={{ color: 'var(--success)' }}>
-                ✅ Must Include
-                <span className="label-optional">(optional)</span>
-              </label>
-              <p style={{
-                fontSize: '12px',
-                color: 'var(--muted-foreground)',
-                marginBottom: '8px',
-              }}>
-                Things AI must always mention in the email
-              </p>
-              <textarea
-                className="textarea"
-                value={mustInclude}
-                onChange={(e) => setMustInclude(e.target.value)}
-                placeholder="e.g. Always mention the free mockup offer. Always include my portfolio link. Always mention 5 day delivery guarantee."
-                rows={2}
-                style={{ borderColor: 'rgba(34,197,94,0.3)' }}
-              />
-            </div>
-
-            {/* Must NOT Include */}
-            <div className="form-group">
-              <label className="label" style={{
-                color: 'var(--destructive)',
-              }}>
-                ❌ Must NOT Include
-                <span className="label-optional">(optional)</span>
-              </label>
-              <p style={{
-                fontSize: '12px',
-                color: 'var(--muted-foreground)',
-                marginBottom: '8px',
-              }}>
-                Things AI must never say in the email
-              </p>
-              <textarea
-                className="textarea"
-                value={mustNotInclude}
-                onChange={(e) => setMustNotInclude(e.target.value)}
-                placeholder="e.g. Don't mention pricing. Don't use the word cheap. Don't compare to competitors by name."
-                rows={2}
-                style={{ borderColor: 'rgba(239,68,68,0.3)' }}
-              />
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="label" style={{
+                    color: 'var(--destructive)',
+                  }}>
+                    ❌ Must not include
+                    <span className="label-optional">optional</span>
+                  </label>
+                  <p style={{
+                    fontSize: '11px',
+                    color: 'var(--muted-foreground)',
+                    marginBottom: '6px',
+                  }}>
+                    AI must never say these
+                  </p>
+                  <textarea
+                    className="textarea"
+                    value={mustNotInclude}
+                    onChange={(e) => setMustNotInclude(e.target.value)}
+                    placeholder="e.g. Don't mention pricing. Don't use the word cheap."
+                    rows={3}
+                    style={{ borderColor: 'rgba(239,68,68,0.25)' }}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}
 
-        {/* ===================== */}
-        {/* STEP 3 — EMAIL TYPE   */}
-        {/* ===================== */}
+        {/* STEP 3 — Email Type */}
         {step === 3 && (
           <div>
-            <h2 style={{
-              fontSize: '18px',
-              fontWeight: '700',
-              marginBottom: '6px',
-              color: 'var(--foreground)',
-            }}>
-              ✉️ Choose Email Type
-            </h2>
-            <p style={{
-              color: 'var(--muted-foreground)',
-              fontSize: '14px',
-              marginBottom: '24px',
-            }}>
-              AI Custom writes a unique email for every
-              business. Manual Template sends the same
-              email to everyone.
-            </p>
+            <div style={{ marginBottom: '20px' }}>
+              <h2 className="section-title"
+                style={{ fontSize: '17px', marginBottom: '4px' }}>
+                ✉️ Choose email type
+              </h2>
+              <p style={{
+                fontSize: '13px',
+                color: 'var(--muted-foreground)',
+              }}>
+                AI custom writes unique emails per business.
+                Manual sends the same to everyone.
+              </p>
+            </div>
 
-            {/* Type Selector */}
             <div style={{
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
               gap: '12px',
               marginBottom: '24px',
-            }}>
+            }}
+              className="type-grid"
+            >
               {[
                 {
                   id: 'ai',
-                  icon: '🤖',
-                  title: 'AI Custom Email',
+                  icon: Icons.Bot,
+                  title: 'AI custom email',
                   desc: 'Unique personalized email for every business. Higher reply rate.',
+                  color: 'var(--secondary)',
+                  bg: 'var(--icon-bg-cyan)',
                 },
                 {
                   id: 'manual',
-                  icon: '✍️',
-                  title: 'Manual Template',
+                  icon: Icons.Edit,
+                  title: 'Manual template',
                   desc: 'Same email sent to everyone. You write it exactly as you want.',
+                  color: 'var(--primary)',
+                  bg: 'var(--icon-bg-primary)',
                 },
               ].map((type) => (
                 <button
@@ -737,28 +734,35 @@ export default function NewCampaignPage() {
                   type="button"
                   onClick={() => setEmailType(type.id)}
                   style={{
-                    padding: '16px',
+                    padding: '18px',
                     borderRadius: '12px',
                     border: emailType === type.id
                       ? '2px solid var(--primary)'
-                      : '1px solid var(--border)',
-                    backgroundColor: emailType === type.id
-                      ? 'rgba(108,71,255,0.05)'
-                      : 'var(--secondary)',
+                      : '1px solid var(--card-border)',
+                    background: emailType === type.id
+                      ? 'rgba(99,102,241,0.04)'
+                      : 'var(--background)',
                     cursor: 'pointer',
                     textAlign: 'left',
                     transition: 'all 0.15s ease',
                   }}
                 >
                   <div style={{
-                    fontSize: '24px',
-                    marginBottom: '8px',
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: type.bg,
+                    color: type.color,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: '12px',
                   }}>
-                    {type.icon}
+                    <type.icon />
                   </div>
                   <p style={{
                     fontSize: '14px',
-                    fontWeight: '700',
+                    fontWeight: '600',
                     color: 'var(--foreground)',
                     margin: '0 0 4px',
                   }}>
@@ -776,21 +780,11 @@ export default function NewCampaignPage() {
               ))}
             </div>
 
-            {/* Manual Template Fields */}
             {emailType === 'manual' && (
               <div>
-                <div style={{
-                  padding: '12px 16px',
-                  borderRadius: '8px',
-                  backgroundColor: 'rgba(108,71,255,0.05)',
-                  border: '1px solid rgba(108,71,255,0.1)',
-                  marginBottom: '20px',
-                  fontSize: '13px',
-                  color: 'var(--muted-foreground)',
-                  lineHeight: '1.6',
-                }}>
-                  💡 Use these variables — they get replaced automatically:
-                  <br />
+                <div className="alert alert-info"
+                  style={{ marginBottom: '16px', fontSize: '12px' }}>
+                  Variables:{' '}
                   <code style={{ color: 'var(--primary)' }}>
                     {'{{business_name}}'}
                   </code>{' '}
@@ -806,7 +800,7 @@ export default function NewCampaignPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="label">Email Subject Line</label>
+                  <label className="label">Subject line</label>
                   <input
                     className="input"
                     type="text"
@@ -817,150 +811,115 @@ export default function NewCampaignPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="label">Email Body</label>
+                  <label className="label">Email body</label>
                   <textarea
                     className="textarea"
                     value={manualTemplate}
                     onChange={(e) => setManualTemplate(e.target.value)}
-                    placeholder={`Hi {{owner_name}},\n\nI came across {{business_name}} in {{city}} and noticed you don't have a website yet...\n\nBest,\nSarif`}
+                    placeholder={`Hi {{owner_name}},\n\nI came across {{business_name}} in {{city}}...`}
                     rows={8}
                   />
                 </div>
               </div>
             )}
 
-            {/* AI Email — show confirmation */}
             {emailType === 'ai' && (
-              <div style={{
-                padding: '16px',
-                borderRadius: '12px',
-                backgroundColor: 'rgba(34,197,94,0.05)',
-                border: '1px solid rgba(34,197,94,0.2)',
-              }}>
-                <p style={{
-                  fontSize: '14px',
-                  color: 'var(--foreground)',
-                  fontWeight: '600',
-                  margin: '0 0 4px',
-                }}>
-                  ✅ AI Custom Email Selected
-                </p>
-                <p style={{
-                  fontSize: '13px',
-                  color: 'var(--muted-foreground)',
-                  margin: 0,
-                  lineHeight: '1.5',
-                }}>
-                  Gemini AI will read your briefing and write a
-                  completely unique personalized email for each
-                  business it finds. You'll see a preview in Step 6.
-                </p>
+              <div className="alert alert-success">
+                <Icons.Check />
+                AI will read your briefing and write a unique
+                personalized email for each business found.
+                You'll see a preview in Step 6.
               </div>
             )}
           </div>
         )}
 
-        {/* ====================== */}
-        {/* STEP 4 — PORTFOLIO     */}
-        {/* ====================== */}
+        {/* STEP 4 — Portfolio */}
         {step === 4 && (
           <div>
-            <h2 style={{
-              fontSize: '18px',
-              fontWeight: '700',
-              marginBottom: '6px',
-              color: 'var(--foreground)',
-            }}>
-              🔗 Select Portfolio Links
-            </h2>
-            <p style={{
-              color: 'var(--muted-foreground)',
-              fontSize: '14px',
-              marginBottom: '24px',
-            }}>
-              AI will reference these links when writing emails.
-              Select the most relevant ones for this campaign.
-            </p>
+            <div style={{ marginBottom: '20px' }}>
+              <h2 className="section-title"
+                style={{ fontSize: '17px', marginBottom: '4px' }}>
+                🔗 Portfolio links
+              </h2>
+              <p style={{
+                fontSize: '13px',
+                color: 'var(--muted-foreground)',
+              }}>
+                AI will reference these when writing emails.
+                Select the most relevant ones.
+              </p>
+            </div>
 
             {portfolioLinks.length === 0 ? (
               <div style={{
                 textAlign: 'center',
                 padding: '32px',
-                backgroundColor: 'var(--muted)',
+                background: 'var(--background)',
                 borderRadius: '12px',
+                border: '1px solid var(--card-border)',
               }}>
-                <div style={{ fontSize: '32px', marginBottom: '8px' }}>
-                  🔗
-                </div>
                 <p style={{
-                  color: 'var(--muted-foreground)',
                   fontSize: '14px',
-                  marginBottom: '16px',
+                  color: 'var(--muted-foreground)',
+                  marginBottom: '12px',
                 }}>
                   No portfolio links added yet.
-                  You can add them in Portfolio section.
                 </p>
                 <p style={{
-                  color: 'var(--muted-foreground)',
                   fontSize: '13px',
+                  color: 'var(--muted-foreground)',
                 }}>
-                  You can continue without links —
-                  AI will use your briefing only.
+                  You can continue — AI will use your briefing only.
                 </p>
               </div>
             ) : (
               <div style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '12px',
+                gap: '10px',
               }}>
                 {portfolioLinks.map((link) => (
                   <div
                     key={link.id}
                     onClick={() => toggleLink(link.id)}
                     style={{
-                      padding: '16px',
-                      borderRadius: '12px',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '12px',
+                      padding: '14px',
+                      borderRadius: '10px',
                       border: selectedLinks.includes(link.id)
                         ? '2px solid var(--primary)'
-                        : '1px solid var(--border)',
-                      backgroundColor: selectedLinks.includes(link.id)
-                        ? 'rgba(108,71,255,0.05)'
-                        : 'var(--secondary)',
+                        : '1px solid var(--card-border)',
+                      background: selectedLinks.includes(link.id)
+                        ? 'rgba(99,102,241,0.04)'
+                        : 'var(--background)',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease',
-                      display: 'flex',
-                      gap: '12px',
-                      alignItems: 'flex-start',
                     }}
                   >
-                    {/* Checkbox */}
                     <div style={{
                       width: '20px',
                       height: '20px',
-                      borderRadius: '4px',
+                      borderRadius: '5px',
                       border: selectedLinks.includes(link.id)
                         ? '2px solid var(--primary)'
-                        : '2px solid var(--border)',
-                      backgroundColor: selectedLinks.includes(link.id)
+                        : '2px solid var(--card-border)',
+                      background: selectedLinks.includes(link.id)
                         ? 'var(--primary)'
                         : 'transparent',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
-                      marginTop: '2px',
+                      color: 'white',
+                      marginTop: '1px',
                     }}>
                       {selectedLinks.includes(link.id) && (
-                        <span style={{
-                          color: 'white',
-                          fontSize: '12px',
-                        }}>
-                          ✓
-                        </span>
+                        <Icons.Check />
                       )}
                     </div>
-
                     <div style={{ flex: 1 }}>
                       <div style={{
                         display: 'flex',
@@ -972,7 +931,7 @@ export default function NewCampaignPage() {
                           {link.label}
                         </span>
                         <span style={{
-                          fontSize: '13px',
+                          fontSize: '12px',
                           color: 'var(--primary)',
                         }}>
                           {link.url}
@@ -996,35 +955,30 @@ export default function NewCampaignPage() {
           </div>
         )}
 
-        {/* ==================== */}
-        {/* STEP 5 — SCHEDULE    */}
-        {/* ==================== */}
+        {/* STEP 5 — Schedule */}
         {step === 5 && (
           <div>
-            <h2 style={{
-              fontSize: '18px',
-              fontWeight: '700',
-              marginBottom: '6px',
-              color: 'var(--foreground)',
-            }}>
-              ⏰ Set Your Schedule
-            </h2>
-            <p style={{
-              color: 'var(--muted-foreground)',
-              fontSize: '14px',
-              marginBottom: '24px',
-            }}>
-              Control when and how many emails are sent
-            </p>
+            <div style={{ marginBottom: '20px' }}>
+              <h2 className="section-title"
+                style={{ fontSize: '17px', marginBottom: '4px' }}>
+                ⏰ Set your schedule
+              </h2>
+              <p style={{
+                fontSize: '13px',
+                color: 'var(--muted-foreground)',
+              }}>
+                Control when and how many emails are sent
+              </p>
+            </div>
 
             {/* Daily Limit */}
             <div className="form-group">
-              <label className="label">Daily Email Limit</label>
+              <label className="label">Daily email limit</label>
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '8px',
-                marginBottom: '12px',
+                gap: '6px',
+                marginBottom: '10px',
               }}>
                 {LIMIT_OPTIONS.map((limit) => (
                   <button
@@ -1034,78 +988,44 @@ export default function NewCampaignPage() {
                       setDailyLimit(limit)
                       setCustomLimit('')
                     }}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '8px',
-                      border: dailyLimit === limit && !customLimit
-                        ? '2px solid var(--primary)'
-                        : '1px solid var(--border)',
-                      backgroundColor: dailyLimit === limit && !customLimit
-                        ? 'rgba(108,71,255,0.1)'
-                        : 'var(--secondary)',
-                      color: dailyLimit === limit && !customLimit
-                        ? 'var(--primary)'
-                        : 'var(--muted-foreground)',
-                      fontSize: '14px',
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
+                    className={`pill ${dailyLimit === limit && !customLimit
+                      ? 'active'
+                      : ''
+                      }`}
                   >
                     {limit}
                   </button>
                 ))}
               </div>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}>
-                <input
-                  className="input"
-                  type="number"
-                  value={customLimit}
-                  onChange={(e) => {
-                    setCustomLimit(e.target.value)
-                    setDailyLimit(0)
-                  }}
-                  placeholder="Custom limit (max 150)"
-                  min="1"
-                  max="150"
-                  style={{ maxWidth: '200px' }}
-                />
-                <span style={{
-                  fontSize: '13px',
-                  color: 'var(--muted-foreground)',
-                }}>
-                  emails/day (max 150)
-                </span>
-              </div>
-              {/* Warning for high limits */}
+              <input
+                className="input"
+                type="number"
+                value={customLimit}
+                onChange={(e) => {
+                  setCustomLimit(e.target.value)
+                  setDailyLimit(0)
+                }}
+                placeholder="Custom limit (max 150)"
+                min="1"
+                max="150"
+              />
               {getFinalLimit() > 50 && (
-                <div style={{
-                  marginTop: '8px',
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  backgroundColor: 'rgba(245,158,11,0.1)',
-                  border: '1px solid rgba(245,158,11,0.2)',
-                  fontSize: '12px',
-                  color: 'var(--warning)',
-                }}>
-                  ⚠️ Sending more than 50 emails/day on a new
-                  email account may trigger spam filters.
-                  We recommend starting with 10-20/day.
+                <div className="alert alert-warning"
+                  style={{ marginTop: '10px', fontSize: '12px' }}>
+                  <Icons.Warning />
+                  High limit may trigger spam filters on new accounts.
+                  Start with 10-20/day.
                 </div>
               )}
             </div>
 
             {/* Duration */}
             <div className="form-group">
-              <label className="label">Campaign Duration</label>
+              <label className="label">Campaign duration</label>
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '8px',
+                gap: '6px',
                 marginBottom: '12px',
               }}>
                 {DURATION_OPTIONS.map((opt) => (
@@ -1113,38 +1033,25 @@ export default function NewCampaignPage() {
                     key={opt.label}
                     type="button"
                     onClick={() => selectDuration(opt)}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '8px',
-                      border: selectedDuration === opt.label
-                        ? '2px solid var(--primary)'
-                        : '1px solid var(--border)',
-                      backgroundColor: selectedDuration === opt.label
-                        ? 'rgba(108,71,255,0.1)'
-                        : 'var(--secondary)',
-                      color: selectedDuration === opt.label
-                        ? 'var(--primary)'
-                        : 'var(--muted-foreground)',
-                      fontSize: '13px',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
+                    className={`pill ${selectedDuration === opt.label
+                      ? 'active'
+                      : ''
+                      }`}
                   >
                     {opt.label}
                   </button>
                 ))}
               </div>
 
-              {/* Custom Date Range */}
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
                 gap: '12px',
               }}>
                 <div>
-                  <label className="label" style={{ fontSize: '12px' }}>
-                    Start Date
+                  <label className="label"
+                    style={{ fontSize: '11px' }}>
+                    Start date
                   </label>
                   <input
                     className="input"
@@ -1154,10 +1061,11 @@ export default function NewCampaignPage() {
                   />
                 </div>
                 <div>
-                  <label className="label" style={{ fontSize: '12px' }}>
-                    End Date
+                  <label className="label"
+                    style={{ fontSize: '11px' }}>
+                    End date
                     <span className="label-optional">
-                      (empty = ongoing)
+                      empty = ongoing
                     </span>
                   </label>
                   <input
@@ -1170,19 +1078,19 @@ export default function NewCampaignPage() {
               </div>
             </div>
 
-            {/* Send Time Window */}
+            {/* Time Window */}
             <div className="form-group">
-              <label className="label">Send Time Window</label>
+              <label className="label">Send time window</label>
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
+                gridTemplateColumns: '1fr 1fr 1fr',
                 gap: '12px',
-                marginBottom: '12px',
-              }}>
+              }}
+                className="time-grid"
+              >
                 <div>
-                  <label className="label" style={{ fontSize: '12px' }}>
-                    From
-                  </label>
+                  <label className="label"
+                    style={{ fontSize: '11px' }}>From</label>
                   <input
                     className="input"
                     type="time"
@@ -1191,9 +1099,8 @@ export default function NewCampaignPage() {
                   />
                 </div>
                 <div>
-                  <label className="label" style={{ fontSize: '12px' }}>
-                    To
-                  </label>
+                  <label className="label"
+                    style={{ fontSize: '11px' }}>To</label>
                   <input
                     className="input"
                     type="time"
@@ -1201,26 +1108,28 @@ export default function NewCampaignPage() {
                     onChange={(e) => setSendTimeEnd(e.target.value)}
                   />
                 </div>
+                <div>
+                  <label className="label"
+                    style={{ fontSize: '11px' }}>Timezone</label>
+                  <select
+                    className="input"
+                    value={timezone}
+                    onChange={(e) => setTimezone(e.target.value)}
+                  >
+                    {TIMEZONES.map((tz) => (
+                      <option key={tz} value={tz}>{tz}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
-
-              {/* Timezone */}
-              <select
-                className="input"
-                value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
-              >
-                {TIMEZONES.map((tz) => (
-                  <option key={tz} value={tz}>{tz}</option>
-                ))}
-              </select>
             </div>
 
-            {/* Days of Week */}
+            {/* Days */}
             <div className="form-group">
               <label className="label">Send on these days</label>
               <div style={{
                 display: 'flex',
-                gap: '8px',
+                gap: '6px',
                 flexWrap: 'wrap',
               }}>
                 {Object.entries(sendDays).map(([day, active]) => (
@@ -1228,24 +1137,8 @@ export default function NewCampaignPage() {
                     key={day}
                     type="button"
                     onClick={() => toggleDay(day)}
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      border: active
-                        ? '2px solid var(--primary)'
-                        : '1px solid var(--border)',
-                      backgroundColor: active
-                        ? 'rgba(108,71,255,0.1)'
-                        : 'var(--secondary)',
-                      color: active
-                        ? 'var(--primary)'
-                        : 'var(--muted-foreground)',
-                      fontSize: '13px',
-                      fontWeight: active ? '600' : '400',
-                      cursor: 'pointer',
-                      textTransform: 'capitalize',
-                      transition: 'all 0.15s ease',
-                    }}
+                    className={`pill ${active ? 'active' : ''}`}
+                    style={{ textTransform: 'capitalize' }}
                   >
                     {day.slice(0, 3)}
                   </button>
@@ -1255,36 +1148,35 @@ export default function NewCampaignPage() {
 
             {/* Summary Box */}
             <div style={{
-              padding: '16px',
-              borderRadius: '12px',
-              backgroundColor: 'rgba(108,71,255,0.05)',
-              border: '1px solid rgba(108,71,255,0.1)',
+              padding: '14px 16px',
+              borderRadius: '10px',
+              background: 'var(--background)',
+              border: '1px solid var(--card-border)',
             }}>
               <p style={{
-                fontSize: '13px',
+                fontSize: '12px',
                 fontWeight: '600',
                 color: 'var(--foreground)',
                 marginBottom: '8px',
               }}>
-                📊 Campaign Summary
+                Campaign summary
               </p>
               <div style={{
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '4px',
-                fontSize: '13px',
+                fontSize: '12px',
                 color: 'var(--muted-foreground)',
               }}>
-                <span>
-                  📧 {getFinalLimit()} emails/day
-                </span>
+                <span>📧 {getFinalLimit()} emails/day</span>
                 <span>
                   ⏰ {sendTimeStart} — {sendTimeEnd} ({timezone})
                 </span>
                 <span>
                   📅 {selectedDuration}
                   {durationEnd
-                    ? ` (until ${new Date(durationEnd).toLocaleDateString()})`
+                    ? ` (until ${new Date(durationEnd)
+                      .toLocaleDateString()})`
                     : ' (ongoing)'}
                 </span>
                 <span>
@@ -1298,83 +1190,79 @@ export default function NewCampaignPage() {
           </div>
         )}
 
-        {/* ==================== */}
-        {/* STEP 6 — PREVIEW     */}
-        {/* ==================== */}
+        {/* STEP 6 — Preview */}
         {step === 6 && (
           <div>
-            <h2 style={{
-              fontSize: '18px',
-              fontWeight: '700',
-              marginBottom: '6px',
-              color: 'var(--foreground)',
-            }}>
-              👁️ Preview & Launch
-            </h2>
-            <p style={{
-              color: 'var(--muted-foreground)',
-              fontSize: '14px',
-              marginBottom: '24px',
-            }}>
-              Review a sample email before launching
-              your campaign
-            </p>
+            <div style={{ marginBottom: '20px' }}>
+              <h2 className="section-title"
+                style={{ fontSize: '17px', marginBottom: '4px' }}>
+                👁️ Preview and launch
+              </h2>
+              <p style={{
+                fontSize: '13px',
+                color: 'var(--muted-foreground)',
+              }}>
+                Review a sample email before launching
+              </p>
+            </div>
 
             {/* Email Preview */}
             <div style={{
-              border: '1px solid var(--border)',
+              border: '1px solid var(--card-border)',
               borderRadius: '12px',
               overflow: 'hidden',
-              marginBottom: '24px',
+              marginBottom: '20px',
             }}>
-              {/* Email Header */}
               <div style={{
-                padding: '16px',
-                backgroundColor: 'var(--muted)',
-                borderBottom: '1px solid var(--border)',
+                padding: '14px 16px',
+                background: 'var(--background)',
+                borderBottom: '1px solid var(--card-border)',
               }}>
-                <div style={{
-                  fontSize: '12px',
+                <p style={{
+                  fontSize: '11px',
                   color: 'var(--muted-foreground)',
-                  marginBottom: '4px',
+                  margin: '0 0 3px',
                 }}>
                   From: {profile?.sender_email || 'your@email.com'}
-                </div>
-                <div style={{
-                  fontSize: '12px',
+                </p>
+                <p style={{
+                  fontSize: '11px',
                   color: 'var(--muted-foreground)',
-                  marginBottom: '4px',
+                  margin: '0 0 6px',
                 }}>
                   To: sample@{(niche || 'business').toLowerCase()
                     .replace(/\s/g, '')}.com
-                </div>
-                <div style={{
+                </p>
+                <p style={{
                   fontSize: '14px',
                   fontWeight: '600',
                   color: 'var(--foreground)',
+                  margin: 0,
                 }}>
-                  Subject: {previewSubject || 'Generating...'}
-                </div>
+                  {previewSubject || 'Generating subject...'}
+                </p>
               </div>
 
-              {/* Email Body */}
-              <div style={{ padding: '20px' }}>
+              <div style={{
+                padding: '18px',
+                minHeight: '120px',
+              }}>
                 {generating ? (
                   <div style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '12px',
+                    gap: '10px',
                     color: 'var(--muted-foreground)',
-                    fontSize: '14px',
+                    fontSize: '13px',
                   }}>
                     <div className="spinner"
-                      style={{ width: '20px', height: '20px' }} />
+                      style={{ width: '18px', height: '18px' }} />
                     AI is writing your sample email...
                   </div>
                 ) : previewEmail ? (
                   <pre style={{
                     fontFamily: 'inherit',
-                    fontSize: '14px',
+                    fontSize: '13px',
                     color: 'var(--foreground)',
                     lineHeight: '1.7',
                     whiteSpace: 'pre-wrap',
@@ -1385,63 +1273,60 @@ export default function NewCampaignPage() {
                 ) : (
                   <p style={{
                     color: 'var(--muted-foreground)',
-                    fontSize: '14px',
+                    fontSize: '13px',
+                    fontStyle: 'italic',
                   }}>
-                    No preview generated yet
+                    No preview yet
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Regenerate Button */}
             <button
               onClick={generatePreview}
               disabled={generating}
               className="btn-secondary"
               style={{ marginBottom: '16px' }}
             >
-              🔄 Regenerate Preview
+              <Icons.Refresh />
+              Regenerate preview
             </button>
 
             {/* Campaign Summary */}
             <div style={{
-              padding: '16px',
-              borderRadius: '12px',
-              backgroundColor: 'var(--muted)',
-              marginBottom: '24px',
+              padding: '14px 16px',
+              borderRadius: '10px',
+              background: 'var(--background)',
+              border: '1px solid var(--card-border)',
+              marginBottom: '20px',
               fontSize: '13px',
               color: 'var(--muted-foreground)',
               lineHeight: '1.8',
             }}>
               <p style={{
-                fontWeight: '700',
+                fontWeight: '600',
                 color: 'var(--foreground)',
-                marginBottom: '8px',
+                marginBottom: '6px',
+                fontSize: '13px',
               }}>
-                📋 Campaign Summary
+                Campaign settings
               </p>
-              <div>🏪 Niche: {niche || customNiche}</div>
-              <div>🌍 Country: {country}
-                {city ? `, ${city}` : ''}
+              <div>🏪 {niche || customNiche}</div>
+              <div>
+                🌍 {country}{city ? `, ${city}` : ''}
               </div>
-              <div>✉️ Email Type: {emailType === 'ai'
-                ? 'AI Custom'
-                : 'Manual Template'}
+              <div>
+                ✉️ {emailType === 'ai'
+                  ? 'AI custom email'
+                  : 'Manual template'}
               </div>
-              <div>📧 Daily Limit: {getFinalLimit()} emails</div>
-              <div>⏰ Time: {sendTimeStart} — {sendTimeEnd}</div>
-              <div>📅 Duration: {selectedDuration}</div>
+              <div>📧 {getFinalLimit()} emails/day</div>
+              <div>📅 {selectedDuration}</div>
             </div>
 
             {error && (
-              <div style={{
-                padding: '12px 16px',
-                borderRadius: '8px',
-                backgroundColor: 'rgba(239,68,68,0.1)',
-                color: 'var(--destructive)',
-                fontSize: '13px',
-                marginBottom: '16px',
-              }}>
+              <div className="alert alert-danger"
+                style={{ marginBottom: '16px' }}>
                 {error}
               </div>
             )}
@@ -1454,7 +1339,7 @@ export default function NewCampaignPage() {
               style={{
                 width: '100%',
                 justifyContent: 'center',
-                padding: '14px',
+                padding: '13px',
                 fontSize: '15px',
               }}
             >
@@ -1462,17 +1347,20 @@ export default function NewCampaignPage() {
                 <>
                   <div className="spinner"
                     style={{ width: '18px', height: '18px' }} />
-                  Launching Campaign...
+                  Launching...
                 </>
               ) : (
-                '🚀 Launch Campaign'
+                <>
+                  <Icons.Rocket />
+                  Launch campaign
+                </>
               )}
             </button>
           </div>
         )}
       </div>
 
-      {/* Navigation Buttons */}
+      {/* Navigation */}
       <div style={{
         display: 'flex',
         justifyContent: 'space-between',
@@ -1484,14 +1372,15 @@ export default function NewCampaignPage() {
           className="btn-secondary"
           style={{ opacity: step === 1 ? 0.4 : 1 }}
         >
-          ← Previous
+          <Icons.ArrowLeft />
+          Previous
         </button>
 
         <span style={{
-          fontSize: '13px',
+          fontSize: '12px',
           color: 'var(--muted-foreground)',
         }}>
-          Step {step} of {totalSteps}
+          {step} / {totalSteps}
         </span>
 
         {step < totalSteps && (
@@ -1499,14 +1388,23 @@ export default function NewCampaignPage() {
             onClick={nextStep}
             className="btn-primary"
           >
-            Next →
+            Next
+            <Icons.ArrowRight />
           </button>
         )}
 
         {step === totalSteps && (
-          <div style={{ width: '80px' }} />
+          <div style={{ width: '90px' }} />
         )}
       </div>
+
+      <style jsx global>{`
+        @media (max-width: 640px) {
+          .must-grid { grid-template-columns: 1fr !important; }
+          .type-grid { grid-template-columns: 1fr !important; }
+          .time-grid { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
     </div>
   )
 }

@@ -8,7 +8,6 @@ export default function DashboardLayout({ children }) {
   const { profile, loading } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
 
-  // Show loading spinner while checking auth
   if (loading) {
     return (
       <div style={{
@@ -17,20 +16,31 @@ export default function DashboardLayout({ children }) {
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: 'var(--background)',
+        flexDirection: 'column',
+        gap: '16px',
       }}>
-        <div style={{ textAlign: 'center' }}>
-          <div className="spinner" style={{
-            width: '32px',
-            height: '32px',
-            margin: '0 auto 16px',
-          }} />
-          <p style={{
-            color: 'var(--muted-foreground)',
-            fontSize: '14px',
-          }}>
-            Loading ColdE...
-          </p>
+        <div style={{
+          width: '40px',
+          height: '40px',
+          borderRadius: '10px',
+          background: 'linear-gradient(135deg, #6366F1, #06B6D4)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="white" strokeWidth="2" strokeLinecap="round">
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </svg>
         </div>
+        <div className="spinner" style={{ width: '24px', height: '24px' }} />
+        <p style={{
+          color: 'var(--muted-foreground)',
+          fontSize: '13px',
+        }}>
+          Loading ColdE...
+        </p>
       </div>
     )
   }
@@ -41,34 +51,27 @@ export default function DashboardLayout({ children }) {
       minHeight: '100vh',
       backgroundColor: 'var(--background)',
     }}>
-
-      {/* Sidebar */}
       <Sidebar
         profile={profile}
         isMobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
       />
 
-      {/* Main Content Area */}
-      <div style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: '100vh',
-        marginLeft: '240px',
-        transition: 'margin-left 0.3s ease',
-      }}
+      <div
         className="main-content"
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: '100vh',
+          marginLeft: '220px',
+        }}
       >
-
-        {/* Header */}
         <Header
           profile={profile}
-          title="ColdE"
-          subtitle="AI Email Outreach"
+          onMenuClick={() => setMobileOpen(true)}
         />
 
-        {/* Page Content */}
         <main style={{
           flex: 1,
           padding: '24px',
@@ -82,12 +85,8 @@ export default function DashboardLayout({ children }) {
 
       <style jsx global>{`
         @media (max-width: 768px) {
-          .main-content {
-            margin-left: 0 !important;
-          }
-          .main-padding {
-            padding: 16px !important;
-          }
+          .main-content { margin-left: 0 !important; }
+          .main-padding { padding: 16px !important; }
         }
       `}</style>
     </div>

@@ -3,1096 +3,1063 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 
+const Icons = {
+  Send: () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <line x1="22" y1="2" x2="11" y2="13" />
+      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </svg>
+  ),
+  Eye: () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  ),
+  X: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  ),
+  Copy: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <rect x="9" y="9" width="13" height="13" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  ),
+  Bot: () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <rect x="3" y="11" width="18" height="10" rx="2" />
+      <circle cx="12" cy="5" r="2" />
+      <path d="M12 7v4" />
+      <line x1="8" y1="16" x2="8" y2="16" />
+      <line x1="16" y1="16" x2="16" y2="16" />
+    </svg>
+  ),
+  Edit: () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </svg>
+  ),
+  Warning: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+  ),
+  Link: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  ),
+  Check: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  ),
+  Settings: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  ),
+}
+
+const LIMIT_OPTIONS = [1, 10, 20, 30, 50, 70, 100]
+
 export default function EmailsPage() {
-    const { user, profile } = useAuth()
-    const [mode, setMode] = useState('manual')
-    const [portfolioLinks, setPortfolioLinks] = useState([])
-    const [selectedLinks, setSelectedLinks] = useState([])
+  const { user, profile } = useAuth()
+  const [mode, setMode] = useState('manual')
+  const [portfolioLinks, setPortfolioLinks] = useState([])
+  const [selectedLinks, setSelectedLinks] = useState([])
 
-    // Manual mode state
-    const [recipientEmail, setRecipientEmail] = useState('')
-    const [businessName, setBusinessName] = useState('')
-    const [niche, setNiche] = useState('')
-    const [country, setCountry] = useState('')
-    const [city, setCity] = useState('')
+  // Recipient
+  const [recipientEmail, setRecipientEmail] = useState('')
+  const [businessName, setBusinessName] = useState('')
+  const [niche, setNiche] = useState('')
+  const [country, setCountry] = useState('')
+  const [city, setCity] = useState('')
 
-    // Bulk mode state
-    const [bulkEmails, setBulkEmails] = useState('')
-    const [dailyLimit, setDailyLimit] = useState(10)
-    const [customLimit, setCustomLimit] = useState('')
+  // Bulk
+  const [bulkEmails, setBulkEmails] = useState('')
+  const [dailyLimit, setDailyLimit] = useState(10)
+  const [customLimit, setCustomLimit] = useState('')
 
-    // Email content state
-    const [emailType, setEmailType] = useState('ai')
-    const [manualSubject, setManualSubject] = useState('')
-    const [manualTemplate, setManualTemplate] = useState('')
-    const [briefingWhy, setBriefingWhy] = useState('')
-    const [briefingOffer, setBriefingOffer] = useState('')
-    const [briefingInstructions, setBriefingInstructions] = useState('')
-    const [mustInclude, setMustInclude] = useState('')
-    const [mustNotInclude, setMustNotInclude] = useState('')
+  // Content
+  const [emailType, setEmailType] = useState('ai')
+  const [manualSubject, setManualSubject] = useState('')
+  const [manualTemplate, setManualTemplate] = useState('')
+  const [briefingWhy, setBriefingWhy] = useState('')
+  const [briefingOffer, setBriefingOffer] = useState('')
+  const [briefingInstructions, setBriefingInstructions] = useState('')
+  const [mustInclude, setMustInclude] = useState('')
+  const [mustNotInclude, setMustNotInclude] = useState('')
 
-    // UI state
-    const [sending, setSending] = useState(false)
-    const [result, setResult] = useState(null)
-    const [error, setError] = useState('')
-    const [previewSubject, setPreviewSubject] = useState('')
-    const [previewBody, setPreviewBody] = useState('')
-    const [showPreview, setShowPreview] = useState(false)
-    const [generating, setGenerating] = useState(false)
+  // UI
+  const [sending, setSending] = useState(false)
+  const [generating, setGenerating] = useState(false)
+  const [result, setResult] = useState(null)
+  const [bulkResults, setBulkResults] = useState(null)
+  const [error, setError] = useState('')
+  const [previewSubject, setPreviewSubject] = useState('')
+  const [previewBody, setPreviewBody] = useState('')
+  const [showPreview, setShowPreview] = useState(false)
 
-    // Bulk results
-    const [bulkResults, setBulkResults] = useState(null)
+  useEffect(() => {
+    if (user) loadPortfolioLinks()
+  }, [user])
 
-    useEffect(() => {
-        if (user) loadPortfolioLinks()
-    }, [user])
+  async function loadPortfolioLinks() {
+    const supabase = createClient()
+    const { data } = await supabase
+      .from('portfolio_links')
+      .select('*')
+      .eq('user_id', user.id)
+    setPortfolioLinks(data || [])
+    setSelectedLinks((data || []).map((l) => l.id))
+  }
 
-    async function loadPortfolioLinks() {
-        const supabase = createClient()
-        const { data } = await supabase
-            .from('portfolio_links')
-            .select('*')
-            .eq('user_id', user.id)
+  function getPortfolioSummary() {
+    return portfolioLinks
+      .filter((l) => selectedLinks.includes(l.id))
+      .map((l) => l.ai_summary)
+      .filter(Boolean)
+      .join('\n')
+  }
 
-        setPortfolioLinks(data || [])
-        setSelectedLinks((data || []).map((l) => l.id))
+  function getFinalLimit() {
+    if (customLimit && parseInt(customLimit) > 0) {
+      return Math.min(parseInt(customLimit), 150)
     }
+    return dailyLimit
+  }
 
-    function toggleLink(linkId) {
-        setSelectedLinks((prev) =>
-            prev.includes(linkId)
-                ? prev.filter((id) => id !== linkId)
-                : [...prev, linkId]
-        )
+  function toggleLink(id) {
+    setSelectedLinks((prev) =>
+      prev.includes(id)
+        ? prev.filter((i) => i !== id)
+        : [...prev, id]
+    )
+  }
+
+  async function generatePreview() {
+    setGenerating(true)
+    setError('')
+    try {
+      const res = await fetch('/api/writer/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          niche, country, city,
+          briefingWhy, briefingOffer, briefingInstructions,
+          mustInclude, mustNotInclude,
+          portfolioSummary: getPortfolioSummary(),
+          senderName: profile?.full_name || 'Sarif',
+          agencyName: profile?.agency_name || 'ColdE',
+          emailType, manualTemplate, manualSubject,
+          businessName, isPreview: true,
+        }),
+      })
+      const data = await res.json()
+      setPreviewSubject(data.subject || '')
+      setPreviewBody(data.body || '')
+      setShowPreview(true)
+    } catch {
+      setError('Failed to generate preview.')
     }
+    setGenerating(false)
+  }
 
-    function getPortfolioSummary() {
-        return portfolioLinks
-            .filter((l) => selectedLinks.includes(l.id))
-            .map((l) => l.ai_summary)
-            .filter(Boolean)
-            .join('\n')
+  async function sendManualEmail() {
+    if (!recipientEmail) {
+      setError('Please enter a recipient email')
+      return
     }
-
-    function getFinalLimit() {
-        if (customLimit && parseInt(customLimit) > 0) {
-            return Math.min(parseInt(customLimit), 150)
-        }
-        return dailyLimit
+    setSending(true)
+    setError('')
+    setResult(null)
+    setBulkResults(null)
+    try {
+      const res = await fetch('/api/emails/manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recipientEmail, businessName, niche,
+          country, city, emailType,
+          manualSubject, manualTemplate,
+          briefingWhy, briefingOffer, briefingInstructions,
+          mustInclude, mustNotInclude,
+          portfolioSummary: getPortfolioSummary(),
+          senderName: profile?.full_name || 'Sarif',
+          agencyName: profile?.agency_name || 'ColdE',
+        }),
+      })
+      const data = await res.json()
+      if (data.success) {
+        setResult({ success: true, message: `Email sent to ${recipientEmail}` })
+        setPreviewSubject(data.subject)
+        setPreviewBody(data.body)
+        setShowPreview(true)
+      } else {
+        setError(data.error || 'Failed to send')
+      }
+    } catch {
+      setError('Something went wrong.')
     }
+    setSending(false)
+  }
 
-    // Generate preview
-    async function generatePreview() {
-        setGenerating(true)
-        setError('')
-
-        try {
-            const response = await fetch('/api/writer/generate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    niche,
-                    country,
-                    city,
-                    briefingWhy,
-                    briefingOffer,
-                    briefingInstructions,
-                    mustInclude,
-                    mustNotInclude,
-                    portfolioSummary: getPortfolioSummary(),
-                    senderName: profile?.full_name || 'Sarif',
-                    agencyName: profile?.agency_name || 'ColdE',
-                    emailType,
-                    manualTemplate,
-                    manualSubject,
-                    businessName,
-                    isPreview: true,
-                }),
-            })
-
-            const data = await response.json()
-            setPreviewSubject(data.subject || '')
-            setPreviewBody(data.body || '')
-            setShowPreview(true)
-        } catch (err) {
-            setError('Failed to generate preview.')
-        }
-
-        setGenerating(false)
+  async function sendBulkEmails() {
+    const emailList = bulkEmails
+      .split('\n')
+      .map((e) => e.trim())
+      .filter((e) => e.includes('@'))
+    if (emailList.length === 0) {
+      setError('Please enter at least one valid email')
+      return
     }
-
-    // Send single manual email
-    async function sendManualEmail() {
-        if (!recipientEmail) {
-            setError('Please enter a recipient email address')
-            return
-        }
-        if (!niche && !briefingOffer) {
-            setError('Please fill in at least the niche and offer')
-            return
-        }
-
-        setSending(true)
-        setError('')
-        setResult(null)
-        setBulkResults(null)
-
-        try {
-            const response = await fetch('/api/emails/manual', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    recipientEmail,
-                    businessName,
-                    niche,
-                    country,
-                    city,
-                    emailType,
-                    manualSubject,
-                    manualTemplate,
-                    briefingWhy,
-                    briefingOffer,
-                    briefingInstructions,
-                    mustInclude,
-                    mustNotInclude,
-                    portfolioSummary: getPortfolioSummary(),
-                    senderName: profile?.full_name || 'Sarif',
-                    agencyName: profile?.agency_name || 'ColdE',
-                }),
-            })
-
-            const data = await response.json()
-
-            if (data.success) {
-                setResult({
-                    success: true,
-                    message: `✅ Email sent to ${recipientEmail}`,
-                    subject: data.subject,
-                    body: data.body,
-                })
-                setPreviewSubject(data.subject)
-                setPreviewBody(data.body)
-                setShowPreview(true)
-            } else {
-                setError(data.error || 'Failed to send email')
-            }
-        } catch (err) {
-            setError('Something went wrong. Try again.')
-        }
-
-        setSending(false)
+    setSending(true)
+    setError('')
+    setResult(null)
+    setBulkResults(null)
+    try {
+      const res = await fetch('/api/emails/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          emails: emailList,
+          niche, country, city, emailType,
+          manualSubject, manualTemplate,
+          briefingWhy, briefingOffer, briefingInstructions,
+          mustInclude, mustNotInclude,
+          portfolioSummary: getPortfolioSummary(),
+          senderName: profile?.full_name || 'Sarif',
+          agencyName: profile?.agency_name || 'ColdE',
+          dailyLimit: getFinalLimit(),
+        }),
+      })
+      const data = await res.json()
+      if (data.success) setBulkResults(data)
+      else setError(data.error || 'Bulk send failed')
+    } catch {
+      setError('Something went wrong.')
     }
+    setSending(false)
+  }
 
-    // Send bulk emails
-    async function sendBulkEmails() {
-        const emailList = bulkEmails
-            .split('\n')
-            .map((e) => e.trim())
-            .filter((e) => e.includes('@'))
+  const bulkEmailCount = bulkEmails
+    .split('\n')
+    .filter((e) => e.includes('@')).length
 
-        if (emailList.length === 0) {
-            setError('Please enter at least one valid email address')
-            return
-        }
+  return (
+    <div className="animate-fade-in">
 
-        setSending(true)
-        setError('')
-        setResult(null)
-        setBulkResults(null)
+      {/* Header */}
+      <div className="page-header">
+        <h1 className="page-title">Send emails</h1>
+        <p className="page-subtitle">
+          Send single or bulk emails for testing or direct outreach
+        </p>
+      </div>
 
-        try {
-            const response = await fetch('/api/emails/bulk', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    emails: emailList,
-                    niche,
-                    country,
-                    city,
-                    emailType,
-                    manualSubject,
-                    manualTemplate,
-                    briefingWhy,
-                    briefingOffer,
-                    briefingInstructions,
-                    mustInclude,
-                    mustNotInclude,
-                    portfolioSummary: getPortfolioSummary(),
-                    senderName: profile?.full_name || 'Sarif',
-                    agencyName: profile?.agency_name || 'ColdE',
-                    dailyLimit: getFinalLimit(),
-                }),
-            })
+      {/* Sender Warning */}
+      {!profile?.sender_connected && (
+        <div className="alert alert-warning"
+          style={{ marginBottom: '20px' }}>
+          <Icons.Warning />
+          <span>
+            No sender email connected.{' '}
+            <a href="/dashboard/settings" style={{
+              color: 'var(--primary)',
+              fontWeight: '600',
+              textDecoration: 'none',
+            }}>
+              Go to Settings →
+            </a>
+          </span>
+        </div>
+      )}
 
-            const data = await response.json()
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: '20px',
+        alignItems: 'start',
+      }}
+        className="email-send-grid"
+      >
 
-            if (data.success) {
-                setBulkResults(data)
-            } else {
-                setError(data.error || 'Bulk send failed')
-            }
-        } catch (err) {
-            setError('Something went wrong. Try again.')
-        }
+        {/* LEFT — Form */}
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '14px',
+        }}>
 
-        setSending(false)
-    }
+          {/* Mode Toggle */}
+          <div style={{
+            display: 'flex',
+            background: 'var(--card)',
+            border: '1px solid var(--card-border)',
+            borderRadius: '10px',
+            padding: '4px',
+            gap: '4px',
+          }}>
+            {[
+              { id: 'manual', label: 'Single email', icon: Icons.Send },
+              { id: 'bulk', label: 'Bulk emails', icon: Icons.Edit },
+            ].map((m) => (
+              <button
+                key={m.id}
+                onClick={() => {
+                  setMode(m.id)
+                  setResult(null)
+                  setBulkResults(null)
+                  setError('')
+                }}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  padding: '8px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: mode === m.id
+                    ? 'var(--background)'
+                    : 'transparent',
+                  color: mode === m.id
+                    ? 'var(--foreground)'
+                    : 'var(--muted-foreground)',
+                  fontWeight: mode === m.id ? '600' : '500',
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  boxShadow: mode === m.id
+                    ? '0 1px 3px rgba(0,0,0,0.1)'
+                    : 'none',
+                }}
+              >
+                <m.icon />
+                {m.label}
+              </button>
+            ))}
+          </div>
 
-    const LIMIT_OPTIONS = [1, 10, 20, 30, 50, 60, 70, 100]
+          {/* Single Email Form */}
+          {mode === 'manual' && (
+            <div className="card">
+              <h3 className="section-title"
+                style={{ marginBottom: '14px' }}>
+                Recipient details
+              </h3>
 
-    return (
-        <div className="animate-fade-in">
+              <div className="form-group">
+                <label className="label">Recipient email</label>
+                <input
+                  className="input"
+                  type="email"
+                  value={recipientEmail}
+                  onChange={(e) => setRecipientEmail(e.target.value)}
+                  placeholder="john@bakery.com"
+                />
+              </div>
 
-            {/* Page Header */}
-            <div className="page-header">
-                <h1 className="page-title">Send Emails</h1>
-                <p className="page-subtitle">
-                    Send single or bulk emails manually for testing
-                    or direct outreach
-                </p>
-            </div>
-
-            {/* Sender Email Warning */}
-            {!profile?.sender_connected && (
-                <div style={{
-                    padding: '14px 18px',
-                    borderRadius: '10px',
-                    backgroundColor: 'rgba(245,158,11,0.1)',
-                    border: '1px solid rgba(245,158,11,0.2)',
-                    marginBottom: '24px',
-                    fontSize: '14px',
-                    color: 'var(--warning)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                }}>
-                    ⚠️ You haven't connected a sender email yet.{' '}
-                    <a
-                        href="/dashboard/settings"
-                        style={{
-                            color: 'var(--primary)',
-                            fontWeight: '600',
-                            textDecoration: 'none',
-                        }}
-                    >
-                        Go to Settings →
-                    </a>
-                </div>
-            )}
-
-            <div style={{
+              <div style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
-                gap: '24px',
-                alignItems: 'start',
-            }}
-                className="email-grid"
-            >
-
-                {/* Left Column — Form */}
-                <div>
-
-                    {/* Mode Selector */}
-                    <div style={{
-                        display: 'flex',
-                        gap: '4px',
-                        marginBottom: '20px',
-                        backgroundColor: 'var(--muted)',
-                        padding: '4px',
-                        borderRadius: '10px',
-                    }}>
-                        {[
-                            { id: 'manual', label: '✉️ Single Email' },
-                            { id: 'bulk', label: '📦 Bulk Emails' },
-                        ].map((m) => (
-                            <button
-                                key={m.id}
-                                onClick={() => {
-                                    setMode(m.id)
-                                    setResult(null)
-                                    setBulkResults(null)
-                                    setError('')
-                                }}
-                                style={{
-                                    flex: 1,
-                                    padding: '8px',
-                                    borderRadius: '8px',
-                                    border: 'none',
-                                    backgroundColor: mode === m.id
-                                        ? 'var(--background)'
-                                        : 'transparent',
-                                    color: mode === m.id
-                                        ? 'var(--foreground)'
-                                        : 'var(--muted-foreground)',
-                                    fontWeight: mode === m.id ? '600' : '400',
-                                    fontSize: '13px',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.15s ease',
-                                    boxShadow: mode === m.id
-                                        ? '0 1px 4px rgba(0,0,0,0.1)'
-                                        : 'none',
-                                }}
-                            >
-                                {m.label}
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* ======================== */}
-                    {/* MANUAL MODE              */}
-                    {/* ======================== */}
-                    {mode === 'manual' && (
-                        <div className="card">
-                            <h3 style={{
-                                fontSize: '15px',
-                                fontWeight: '700',
-                                marginBottom: '16px',
-                                color: 'var(--foreground)',
-                            }}>
-                                Recipient Details
-                            </h3>
-
-                            <div className="form-group">
-                                <label className="label">Recipient Email</label>
-                                <input
-                                    className="input"
-                                    type="email"
-                                    value={recipientEmail}
-                                    onChange={(e) => setRecipientEmail(e.target.value)}
-                                    placeholder="john@bakery.com"
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label className="label">
-                                    Business Name
-                                    <span className="label-optional">(optional)</span>
-                                </label>
-                                <input
-                                    className="input"
-                                    type="text"
-                                    value={businessName}
-                                    onChange={(e) => setBusinessName(e.target.value)}
-                                    placeholder="John's Bakery"
-                                />
-                            </div>
-
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: '1fr 1fr',
-                                gap: '12px',
-                            }}>
-                                <div className="form-group">
-                                    <label className="label">Niche</label>
-                                    <input
-                                        className="input"
-                                        type="text"
-                                        value={niche}
-                                        onChange={(e) => setNiche(e.target.value)}
-                                        placeholder="Bakery"
-                                    />
-                                </div>
-                                <div className="form-group">
-                                    <label className="label">Country</label>
-                                    <input
-                                        className="input"
-                                        type="text"
-                                        value={country}
-                                        onChange={(e) => setCountry(e.target.value)}
-                                        placeholder="UK"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="form-group">
-                                <label className="label">
-                                    City
-                                    <span className="label-optional">(optional)</span>
-                                </label>
-                                <input
-                                    className="input"
-                                    type="text"
-                                    value={city}
-                                    onChange={(e) => setCity(e.target.value)}
-                                    placeholder="London"
-                                />
-                            </div>
-                        </div>
-                    )}
-
-                    {/* ======================== */}
-                    {/* BULK MODE                */}
-                    {/* ======================== */}
-                    {mode === 'bulk' && (
-                        <div className="card">
-                            <h3 style={{
-                                fontSize: '15px',
-                                fontWeight: '700',
-                                marginBottom: '8px',
-                                color: 'var(--foreground)',
-                            }}>
-                                Email List
-                            </h3>
-                            <p style={{
-                                fontSize: '13px',
-                                color: 'var(--muted-foreground)',
-                                marginBottom: '16px',
-                            }}>
-                                Paste one email per line
-                            </p>
-
-                            <div className="form-group">
-                                <textarea
-                                    className="textarea"
-                                    value={bulkEmails}
-                                    onChange={(e) => setBulkEmails(e.target.value)}
-                                    placeholder={
-                                        `john@bakery.com\nsara@salon.com\nmike@gym.com`
-                                    }
-                                    rows={6}
-                                />
-                                <p style={{
-                                    fontSize: '12px',
-                                    color: 'var(--muted-foreground)',
-                                    marginTop: '6px',
-                                }}>
-                                    {bulkEmails
-                                        .split('\n')
-                                        .filter((e) => e.includes('@')).length
-                                    } valid emails detected
-                                </p>
-                            </div>
-
-                            {/* Daily Limit */}
-                            <div className="form-group">
-                                <label className="label">
-                                    Daily Send Limit
-                                </label>
-                                <div style={{
-                                    display: 'flex',
-                                    flexWrap: 'wrap',
-                                    gap: '6px',
-                                    marginBottom: '8px',
-                                }}>
-                                    {LIMIT_OPTIONS.map((limit) => (
-                                        <button
-                                            key={limit}
-                                            type="button"
-                                            onClick={() => {
-                                                setDailyLimit(limit)
-                                                setCustomLimit('')
-                                            }}
-                                            style={{
-                                                padding: '6px 12px',
-                                                borderRadius: '8px',
-                                                border: dailyLimit === limit && !customLimit
-                                                    ? '2px solid var(--primary)'
-                                                    : '1px solid var(--border)',
-                                                backgroundColor:
-                                                    dailyLimit === limit && !customLimit
-                                                        ? 'rgba(108,71,255,0.1)'
-                                                        : 'var(--secondary)',
-                                                color: dailyLimit === limit && !customLimit
-                                                    ? 'var(--primary)'
-                                                    : 'var(--muted-foreground)',
-                                                fontSize: '13px',
-                                                fontWeight: '600',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.15s ease',
-                                            }}
-                                        >
-                                            {limit}
-                                        </button>
-                                    ))}
-                                </div>
-                                <input
-                                    className="input"
-                                    type="number"
-                                    value={customLimit}
-                                    onChange={(e) => {
-                                        setCustomLimit(e.target.value)
-                                        setDailyLimit(0)
-                                    }}
-                                    placeholder="Custom limit (max 150)"
-                                    min="1"
-                                    max="150"
-                                />
-                            </div>
-                        </div>
-                    )}
-
-                    {/* ======================== */}
-                    {/* EMAIL CONTENT SETTINGS   */}
-                    {/* ======================== */}
-                    <div className="card" style={{ marginTop: '16px' }}>
-                        <h3 style={{
-                            fontSize: '15px',
-                            fontWeight: '700',
-                            marginBottom: '16px',
-                            color: 'var(--foreground)',
-                        }}>
-                            Email Content
-                        </h3>
-
-                        {/* Email Type Toggle */}
-                        <div style={{
-                            display: 'flex',
-                            gap: '4px',
-                            marginBottom: '16px',
-                            backgroundColor: 'var(--muted)',
-                            padding: '4px',
-                            borderRadius: '10px',
-                        }}>
-                            {[
-                                { id: 'ai', label: '🤖 AI Custom' },
-                                { id: 'manual', label: '✍️ My Template' },
-                            ].map((t) => (
-                                <button
-                                    key={t.id}
-                                    onClick={() => setEmailType(t.id)}
-                                    style={{
-                                        flex: 1,
-                                        padding: '7px',
-                                        borderRadius: '8px',
-                                        border: 'none',
-                                        backgroundColor: emailType === t.id
-                                            ? 'var(--background)'
-                                            : 'transparent',
-                                        color: emailType === t.id
-                                            ? 'var(--foreground)'
-                                            : 'var(--muted-foreground)',
-                                        fontWeight: emailType === t.id ? '600' : '400',
-                                        fontSize: '13px',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.15s ease',
-                                        boxShadow: emailType === t.id
-                                            ? '0 1px 4px rgba(0,0,0,0.1)'
-                                            : 'none',
-                                    }}
-                                >
-                                    {t.label}
-                                </button>
-                            ))}
-                        </div>
-
-                        {/* AI Email Fields */}
-                        {emailType === 'ai' && (
-                            <>
-                                <div className="form-group">
-                                    <label className="label">
-                                        Why contacting them?
-                                    </label>
-                                    <textarea
-                                        className="textarea"
-                                        value={briefingWhy}
-                                        onChange={(e) => setBriefingWhy(e.target.value)}
-                                        placeholder="They have no website and are losing customers..."
-                                        rows={2}
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label className="label">
-                                        What are you offering?
-                                    </label>
-                                    <textarea
-                                        className="textarea"
-                                        value={briefingOffer}
-                                        onChange={(e) => setBriefingOffer(e.target.value)}
-                                        placeholder="Professional website from $299, delivered in 5 days..."
-                                        rows={2}
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label className="label">
-                                        Special instructions
-                                        <span className="label-optional">(optional)</span>
-                                    </label>
-                                    <textarea
-                                        className="textarea"
-                                        value={briefingInstructions}
-                                        onChange={(e) =>
-                                            setBriefingInstructions(e.target.value)}
-                                        placeholder="Keep it short, be friendly..."
-                                        rows={2}
-                                    />
-                                </div>
-
-                                {/* Must Include / Must Not Include */}
-                                <div style={{
-                                    display: 'grid',
-                                    gridTemplateColumns: '1fr 1fr',
-                                    gap: '12px',
-                                }}>
-                                    <div className="form-group">
-                                        <label className="label" style={{
-                                            color: 'var(--success)',
-                                        }}>
-                                            ✅ Must Include
-                                            <span className="label-optional">(optional)</span>
-                                        </label>
-                                        <textarea
-                                            className="textarea"
-                                            value={mustInclude}
-                                            onChange={(e) => setMustInclude(e.target.value)}
-                                            placeholder="Always mention free mockup..."
-                                            rows={3}
-                                            style={{ borderColor: 'rgba(34,197,94,0.3)' }}
-                                        />
-                                    </div>
-                                    <div className="form-group">
-                                        <label className="label" style={{
-                                            color: 'var(--destructive)',
-                                        }}>
-                                            ❌ Must NOT Include
-                                            <span className="label-optional">(optional)</span>
-                                        </label>
-                                        <textarea
-                                            className="textarea"
-                                            value={mustNotInclude}
-                                            onChange={(e) =>
-                                                setMustNotInclude(e.target.value)}
-                                            placeholder="Don't mention pricing..."
-                                            rows={3}
-                                            style={{ borderColor: 'rgba(239,68,68,0.3)' }}
-                                        />
-                                    </div>
-                                </div>
-                            </>
-                        )}
-
-                        {/* Manual Template Fields */}
-                        {emailType === 'manual' && (
-                            <>
-                                <div style={{
-                                    padding: '10px 12px',
-                                    borderRadius: '8px',
-                                    backgroundColor: 'rgba(108,71,255,0.05)',
-                                    border: '1px solid rgba(108,71,255,0.1)',
-                                    marginBottom: '14px',
-                                    fontSize: '12px',
-                                    color: 'var(--muted-foreground)',
-                                }}>
-                                    Variables:{' '}
-                                    <code style={{ color: 'var(--primary)' }}>
-                                        {'{{business_name}}'}
-                                    </code>{' '}
-                                    <code style={{ color: 'var(--primary)' }}>
-                                        {'{{city}}'}
-                                    </code>{' '}
-                                    <code style={{ color: 'var(--primary)' }}>
-                                        {'{{niche}}'}
-                                    </code>
-                                </div>
-
-                                <div className="form-group">
-                                    <label className="label">Subject Line</label>
-                                    <input
-                                        className="input"
-                                        type="text"
-                                        value={manualSubject}
-                                        onChange={(e) => setManualSubject(e.target.value)}
-                                        placeholder="Quick question about {{business_name}}"
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label className="label">Email Body</label>
-                                    <textarea
-                                        className="textarea"
-                                        value={manualTemplate}
-                                        onChange={(e) => setManualTemplate(e.target.value)}
-                                        placeholder="Hi there,&#10;&#10;I noticed your business doesn't have a website..."
-                                        rows={7}
-                                    />
-                                </div>
-                            </>
-                        )}
-
-                        {/* Portfolio Links */}
-                        {portfolioLinks.length > 0 && (
-                            <div style={{ marginTop: '12px' }}>
-                                <label className="label">
-                                    Portfolio Links to Include
-                                </label>
-                                <div style={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: '8px',
-                                }}>
-                                    {portfolioLinks.map((link) => (
-                                        <div
-                                            key={link.id}
-                                            onClick={() => toggleLink(link.id)}
-                                            style={{
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: '10px',
-                                                padding: '10px 12px',
-                                                borderRadius: '8px',
-                                                border: selectedLinks.includes(link.id)
-                                                    ? '1px solid var(--primary)'
-                                                    : '1px solid var(--border)',
-                                                backgroundColor:
-                                                    selectedLinks.includes(link.id)
-                                                        ? 'rgba(108,71,255,0.05)'
-                                                        : 'var(--secondary)',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.15s ease',
-                                            }}
-                                        >
-                                            <div style={{
-                                                width: '16px',
-                                                height: '16px',
-                                                borderRadius: '4px',
-                                                border: selectedLinks.includes(link.id)
-                                                    ? '2px solid var(--primary)'
-                                                    : '2px solid var(--border)',
-                                                backgroundColor:
-                                                    selectedLinks.includes(link.id)
-                                                        ? 'var(--primary)'
-                                                        : 'transparent',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                flexShrink: 0,
-                                                fontSize: '10px',
-                                                color: 'white',
-                                            }}>
-                                                {selectedLinks.includes(link.id) && '✓'}
-                                            </div>
-                                            <div>
-                                                <span className="badge badge-purple"
-                                                    style={{ fontSize: '11px' }}>
-                                                    {link.label}
-                                                </span>
-                                                <p style={{
-                                                    fontSize: '12px',
-                                                    color: 'var(--muted-foreground)',
-                                                    margin: '2px 0 0',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    whiteSpace: 'nowrap',
-                                                    maxWidth: '200px',
-                                                }}>
-                                                    {link.url}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Error Message */}
-                    {error && (
-                        <div style={{
-                            padding: '12px 16px',
-                            borderRadius: '8px',
-                            backgroundColor: 'rgba(239,68,68,0.1)',
-                            border: '1px solid rgba(239,68,68,0.2)',
-                            color: 'var(--destructive)',
-                            fontSize: '13px',
-                            marginTop: '16px',
-                        }}>
-                            {error}
-                        </div>
-                    )}
-
-                    {/* Action Buttons */}
-                    <div style={{
-                        display: 'flex',
-                        gap: '10px',
-                        marginTop: '16px',
-                        flexWrap: 'wrap',
-                    }}>
-                        <button
-                            onClick={generatePreview}
-                            disabled={generating || sending}
-                            className="btn-secondary"
-                        >
-                            {generating ? (
-                                <>
-                                    <div className="spinner"
-                                        style={{ width: '14px', height: '14px' }} />
-                                    Generating...
-                                </>
-                            ) : '👁️ Preview Email'}
-                        </button>
-
-                        <button
-                            onClick={mode === 'manual'
-                                ? sendManualEmail
-                                : sendBulkEmails}
-                            disabled={sending || generating}
-                            className="btn-primary"
-                        >
-                            {sending ? (
-                                <>
-                                    <div className="spinner"
-                                        style={{ width: '14px', height: '14px' }} />
-                                    {mode === 'bulk'
-                                        ? 'Sending...'
-                                        : 'Sending...'}
-                                </>
-                            ) : mode === 'manual'
-                                ? '📧 Send Email'
-                                : `📦 Send to ${bulkEmails
-                                    .split('\n')
-                                    .filter((e) => e.includes('@')).length
-                                } Emails`}
-                        </button>
-                    </div>
+                gap: '10px',
+              }}>
+                <div className="form-group">
+                  <label className="label">
+                    Business name
+                    <span className="label-optional">optional</span>
+                  </label>
+                  <input
+                    className="input"
+                    type="text"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    placeholder="John's Bakery"
+                  />
                 </div>
-
-                {/* Right Column — Preview + Results */}
-                <div>
-
-                    {/* Success Result */}
-                    {result?.success && (
-                        <div style={{
-                            padding: '16px',
-                            borderRadius: '12px',
-                            backgroundColor: 'rgba(34,197,94,0.1)',
-                            border: '1px solid rgba(34,197,94,0.2)',
-                            marginBottom: '16px',
-                        }}>
-                            <p style={{
-                                fontWeight: '700',
-                                color: 'var(--success)',
-                                margin: '0 0 4px',
-                                fontSize: '14px',
-                            }}>
-                                {result.message}
-                            </p>
-                        </div>
-                    )}
-
-                    {/* Bulk Results */}
-                    {bulkResults && (
-                        <div className="card" style={{ marginBottom: '16px' }}>
-                            <h3 style={{
-                                fontSize: '15px',
-                                fontWeight: '700',
-                                marginBottom: '16px',
-                                color: 'var(--foreground)',
-                            }}>
-                                📊 Bulk Send Results
-                            </h3>
-
-                            {/* Summary */}
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(3, 1fr)',
-                                gap: '10px',
-                                marginBottom: '16px',
-                            }}>
-                                {[
-                                    {
-                                        label: 'Sent',
-                                        value: bulkResults.summary.sent,
-                                        color: 'var(--success)',
-                                    },
-                                    {
-                                        label: 'Failed',
-                                        value: bulkResults.summary.failed,
-                                        color: 'var(--destructive)',
-                                    },
-                                    {
-                                        label: 'Skipped',
-                                        value: bulkResults.summary.skipped,
-                                        color: 'var(--warning)',
-                                    },
-                                ].map((s) => (
-                                    <div
-                                        key={s.label}
-                                        className="card-sm"
-                                        style={{ textAlign: 'center' }}
-                                    >
-                                        <p style={{
-                                            fontSize: '22px',
-                                            fontWeight: '700',
-                                            color: s.color,
-                                            margin: 0,
-                                        }}>
-                                            {s.value}
-                                        </p>
-                                        <p style={{
-                                            fontSize: '12px',
-                                            color: 'var(--muted-foreground)',
-                                            margin: 0,
-                                        }}>
-                                            {s.label}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Results Table */}
-                            <div className="table-container"
-                                style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>Email</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {bulkResults.results.map((r, i) => (
-                                            <tr key={i}>
-                                                <td style={{ fontSize: '13px' }}>
-                                                    {r.email}
-                                                </td>
-                                                <td>
-                                                    <span className={`badge ${r.status === 'sent'
-                                                            ? 'badge-success'
-                                                            : r.status === 'skipped'
-                                                                ? 'badge-warning'
-                                                                : 'badge-danger'
-                                                        }`}>
-                                                        {r.status === 'sent' && '✅ Sent'}
-                                                        {r.status === 'failed' && '❌ Failed'}
-                                                        {r.status === 'skipped' && '⏭️ Skipped'}
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Email Preview */}
-                    {showPreview && (
-                        <div className="card">
-                            <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                marginBottom: '16px',
-                            }}>
-                                <h3 style={{
-                                    fontSize: '15px',
-                                    fontWeight: '700',
-                                    color: 'var(--foreground)',
-                                    margin: 0,
-                                }}>
-                                    👁️ Email Preview
-                                </h3>
-                                <button
-                                    onClick={() => setShowPreview(false)}
-                                    style={{
-                                        background: 'none',
-                                        border: 'none',
-                                        color: 'var(--muted-foreground)',
-                                        cursor: 'pointer',
-                                        fontSize: '18px',
-                                    }}
-                                >
-                                    ✕
-                                </button>
-                            </div>
-
-                            {/* Email Card */}
-                            <div style={{
-                                border: '1px solid var(--border)',
-                                borderRadius: '10px',
-                                overflow: 'hidden',
-                            }}>
-                                {/* Header */}
-                                <div style={{
-                                    padding: '12px 16px',
-                                    backgroundColor: 'var(--muted)',
-                                    borderBottom: '1px solid var(--border)',
-                                }}>
-                                    <p style={{
-                                        fontSize: '12px',
-                                        color: 'var(--muted-foreground)',
-                                        margin: '0 0 4px',
-                                    }}>
-                                        From: {profile?.sender_email
-                                            || 'your@email.com'}
-                                    </p>
-                                    <p style={{
-                                        fontSize: '12px',
-                                        color: 'var(--muted-foreground)',
-                                        margin: '0 0 6px',
-                                    }}>
-                                        To: {recipientEmail || 'recipient@email.com'}
-                                    </p>
-                                    <p style={{
-                                        fontSize: '14px',
-                                        fontWeight: '600',
-                                        color: 'var(--foreground)',
-                                        margin: 0,
-                                    }}>
-                                        {previewSubject}
-                                    </p>
-                                </div>
-
-                                {/* Body */}
-                                <div style={{ padding: '16px' }}>
-                                    <pre style={{
-                                        fontFamily: 'inherit',
-                                        fontSize: '13px',
-                                        color: 'var(--foreground)',
-                                        lineHeight: '1.7',
-                                        whiteSpace: 'pre-wrap',
-                                        margin: 0,
-                                    }}>
-                                        {previewBody}
-                                    </pre>
-                                </div>
-                            </div>
-
-                            {/* Copy Button */}
-                            <button
-                                onClick={() => {
-                                    navigator.clipboard.writeText(
-                                        `Subject: ${previewSubject}\n\n${previewBody}`
-                                    )
-                                }}
-                                className="btn-secondary"
-                                style={{ marginTop: '12px', fontSize: '13px' }}
-                            >
-                                📋 Copy Email
-                            </button>
-                        </div>
-                    )}
-
-                    {/* Empty Preview State */}
-                    {!showPreview && !bulkResults && !result && (
-                        <div className="card" style={{
-                            textAlign: 'center',
-                            padding: '40px 24px',
-                        }}>
-                            <div style={{ fontSize: '40px', marginBottom: '12px' }}>
-                                👁️
-                            </div>
-                            <p style={{
-                                color: 'var(--muted-foreground)',
-                                fontSize: '14px',
-                                lineHeight: '1.6',
-                            }}>
-                                Fill in the details on the left and click
-                                Preview Email to see what will be sent
-                            </p>
-                        </div>
-                    )}
+                <div className="form-group">
+                  <label className="label">Niche</label>
+                  <input
+                    className="input"
+                    type="text"
+                    value={niche}
+                    onChange={(e) => setNiche(e.target.value)}
+                    placeholder="Bakery"
+                  />
                 </div>
+              </div>
+
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '10px',
+              }}>
+                <div className="form-group">
+                  <label className="label">Country</label>
+                  <input
+                    className="input"
+                    type="text"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    placeholder="United Kingdom"
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="label">
+                    City
+                    <span className="label-optional">optional</span>
+                  </label>
+                  <input
+                    className="input"
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="London"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Bulk Email Form */}
+          {mode === 'bulk' && (
+            <div className="card">
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: '14px',
+              }}>
+                <h3 className="section-title">Email list</h3>
+                {bulkEmailCount > 0 && (
+                  <span className="badge badge-cyan">
+                    {bulkEmailCount} valid
+                  </span>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label className="label">
+                  One email per line
+                </label>
+                <textarea
+                  className="textarea"
+                  value={bulkEmails}
+                  onChange={(e) => setBulkEmails(e.target.value)}
+                  placeholder={`john@bakery.com\nsara@salon.com\nmike@gym.com`}
+                  rows={5}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="label">Daily limit</label>
+                <div style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '6px',
+                  marginBottom: '8px',
+                }}>
+                  {LIMIT_OPTIONS.map((limit) => (
+                    <button
+                      key={limit}
+                      type="button"
+                      onClick={() => {
+                        setDailyLimit(limit)
+                        setCustomLimit('')
+                      }}
+                      className={`pill ${dailyLimit === limit && !customLimit
+                        ? 'active'
+                        : ''
+                        }`}
+                    >
+                      {limit}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  className="input"
+                  type="number"
+                  value={customLimit}
+                  onChange={(e) => {
+                    setCustomLimit(e.target.value)
+                    setDailyLimit(0)
+                  }}
+                  placeholder="Custom limit (max 150)"
+                  min="1"
+                  max="150"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Email Content */}
+          <div className="card">
+            <h3 className="section-title"
+              style={{ marginBottom: '14px' }}>
+              Email content
+            </h3>
+
+            {/* Type Toggle */}
+            <div style={{
+              display: 'flex',
+              background: 'var(--background)',
+              border: '1px solid var(--card-border)',
+              borderRadius: '8px',
+              padding: '3px',
+              gap: '3px',
+              marginBottom: '16px',
+            }}>
+              {[
+                { id: 'ai', label: 'AI custom', icon: Icons.Bot },
+                { id: 'manual', label: 'My template', icon: Icons.Edit },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setEmailType(t.id)}
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '7px',
+                    borderRadius: '6px',
+                    border: 'none',
+                    background: emailType === t.id
+                      ? 'var(--card)'
+                      : 'transparent',
+                    color: emailType === t.id
+                      ? 'var(--foreground)'
+                      : 'var(--muted-foreground)',
+                    fontWeight: emailType === t.id ? '600' : '500',
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    boxShadow: emailType === t.id
+                      ? '0 1px 3px rgba(0,0,0,0.08)'
+                      : 'none',
+                  }}
+                >
+                  <t.icon />
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            <style jsx global>{`
-        @media (max-width: 768px) {
-          .email-grid {
+            {/* AI Fields */}
+            {emailType === 'ai' && (
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+              }}>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="label">
+                    Why are you contacting them?
+                  </label>
+                  <textarea
+                    className="textarea"
+                    value={briefingWhy}
+                    onChange={(e) => setBriefingWhy(e.target.value)}
+                    placeholder="They have no website and are losing customers..."
+                    rows={2}
+                    style={{ minHeight: '70px' }}
+                  />
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="label">What are you offering?</label>
+                  <textarea
+                    className="textarea"
+                    value={briefingOffer}
+                    onChange={(e) => setBriefingOffer(e.target.value)}
+                    placeholder="Professional website from $299, delivered in 5 days..."
+                    rows={2}
+                    style={{ minHeight: '70px' }}
+                  />
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="label">
+                    Special instructions
+                    <span className="label-optional">optional</span>
+                  </label>
+                  <textarea
+                    className="textarea"
+                    value={briefingInstructions}
+                    onChange={(e) =>
+                      setBriefingInstructions(e.target.value)}
+                    placeholder="Keep it short, be friendly..."
+                    rows={2}
+                    style={{ minHeight: '60px' }}
+                  />
+                </div>
+
+                {/* Must Include / Must Not Include */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '10px',
+                }}
+                  className="must-grid"
+                >
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="label" style={{
+                      color: 'var(--success)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                    }}>
+                      <Icons.Check />
+                      Must include
+                      <span className="label-optional">optional</span>
+                    </label>
+                    <textarea
+                      className="textarea"
+                      value={mustInclude}
+                      onChange={(e) => setMustInclude(e.target.value)}
+                      placeholder="Always mention free mockup..."
+                      rows={3}
+                      style={{
+                        minHeight: '80px',
+                        borderColor: 'rgba(16,185,129,0.25)',
+                      }}
+                    />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="label" style={{
+                      color: 'var(--destructive)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                    }}>
+                      <Icons.X />
+                      Must not include
+                      <span className="label-optional">optional</span>
+                    </label>
+                    <textarea
+                      className="textarea"
+                      value={mustNotInclude}
+                      onChange={(e) => setMustNotInclude(e.target.value)}
+                      placeholder="Don't mention pricing..."
+                      rows={3}
+                      style={{
+                        minHeight: '80px',
+                        borderColor: 'rgba(239,68,68,0.25)',
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Manual Template */}
+            {emailType === 'manual' && (
+              <div>
+                <div className="alert alert-info"
+                  style={{ marginBottom: '12px', fontSize: '12px' }}>
+                  Variables:{' '}
+                  <code style={{ color: 'var(--primary)' }}>
+                    {'{{business_name}}'}
+                  </code>{' '}
+                  <code style={{ color: 'var(--primary)' }}>
+                    {'{{city}}'}
+                  </code>{' '}
+                  <code style={{ color: 'var(--primary)' }}>
+                    {'{{niche}}'}
+                  </code>
+                </div>
+
+                <div className="form-group">
+                  <label className="label">Subject line</label>
+                  <input
+                    className="input"
+                    type="text"
+                    value={manualSubject}
+                    onChange={(e) => setManualSubject(e.target.value)}
+                    placeholder="Quick question about {{business_name}}"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="label">Email body</label>
+                  <textarea
+                    className="textarea"
+                    value={manualTemplate}
+                    onChange={(e) => setManualTemplate(e.target.value)}
+                    placeholder={`Hi there,\n\nI noticed your business doesn't have a website yet...`}
+                    rows={7}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Portfolio Links */}
+            {portfolioLinks.length > 0 && (
+              <div style={{ marginTop: '14px' }}>
+                <label className="label" style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  marginBottom: '8px',
+                }}>
+                  <Icons.Link />
+                  Portfolio links to include
+                </label>
+                <div style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                }}>
+                  {portfolioLinks.map((link) => (
+                    <div
+                      key={link.id}
+                      onClick={() => toggleLink(link.id)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: selectedLinks.includes(link.id)
+                          ? '1px solid rgba(99,102,241,0.3)'
+                          : '1px solid var(--card-border)',
+                        background: selectedLinks.includes(link.id)
+                          ? 'rgba(99,102,241,0.05)'
+                          : 'var(--background)',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      <div style={{
+                        width: '16px',
+                        height: '16px',
+                        borderRadius: '4px',
+                        border: selectedLinks.includes(link.id)
+                          ? '2px solid var(--primary)'
+                          : '2px solid var(--card-border)',
+                        background: selectedLinks.includes(link.id)
+                          ? 'var(--primary)'
+                          : 'transparent',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        color: 'white',
+                        fontSize: '10px',
+                      }}>
+                        {selectedLinks.includes(link.id) && '✓'}
+                      </div>
+                      <div style={{ flex: 1, overflow: 'hidden' }}>
+                        <span className="badge badge-purple"
+                          style={{ fontSize: '10px' }}>
+                          {link.label}
+                        </span>
+                        <p style={{
+                          fontSize: '11px',
+                          color: 'var(--muted-foreground)',
+                          margin: '2px 0 0',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}>
+                          {link.url}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Error */}
+          {error && (
+            <div className="alert alert-danger">
+              {error}
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button
+              onClick={generatePreview}
+              disabled={generating || sending}
+              className="btn-secondary"
+              style={{ flex: 1, justifyContent: 'center' }}
+            >
+              {generating ? (
+                <>
+                  <div className="spinner"
+                    style={{ width: '14px', height: '14px' }} />
+                  Generating...
+                </>
+              ) : (
+                <><Icons.Eye /> Preview</>
+              )}
+            </button>
+
+            <button
+              onClick={mode === 'manual'
+                ? sendManualEmail
+                : sendBulkEmails}
+              disabled={sending || generating}
+              className="btn-primary"
+              style={{ flex: 1, justifyContent: 'center' }}
+            >
+              {sending ? (
+                <>
+                  <div className="spinner"
+                    style={{ width: '14px', height: '14px' }} />
+                  Sending...
+                </>
+              ) : mode === 'manual' ? (
+                <><Icons.Send /> Send email</>
+              ) : (
+                <><Icons.Send /> Send to {bulkEmailCount}</>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* RIGHT — Preview */}
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '14px',
+        }}>
+
+          {/* Success */}
+          {result?.success && (
+            <div className="alert alert-success">
+              <Icons.Check />
+              {result.message}
+            </div>
+          )}
+
+          {/* Bulk Results */}
+          {bulkResults && (
+            <div className="card">
+              <h3 className="section-title"
+                style={{ marginBottom: '14px' }}>
+                Bulk send results
+              </h3>
+
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: '10px',
+                marginBottom: '16px',
+              }}>
+                {[
+                  {
+                    label: 'Sent',
+                    value: bulkResults.summary.sent,
+                    color: 'var(--success)',
+                    bg: 'var(--icon-bg-success)',
+                  },
+                  {
+                    label: 'Failed',
+                    value: bulkResults.summary.failed,
+                    color: 'var(--destructive)',
+                    bg: 'var(--icon-bg-danger)',
+                  },
+                  {
+                    label: 'Skipped',
+                    value: bulkResults.summary.skipped,
+                    color: 'var(--warning)',
+                    bg: 'var(--icon-bg-warning)',
+                  },
+                ].map((s) => (
+                  <div key={s.label} className="card-sm"
+                    style={{ textAlign: 'center' }}>
+                    <p style={{
+                      fontSize: '22px',
+                      fontWeight: '700',
+                      color: s.color,
+                      margin: 0,
+                    }}>
+                      {s.value}
+                    </p>
+                    <p style={{
+                      fontSize: '11px',
+                      color: 'var(--muted-foreground)',
+                      margin: '3px 0 0',
+                    }}>
+                      {s.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{
+                maxHeight: '200px',
+                overflowY: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+              }}>
+                {bulkResults.results.map((r, i) => (
+                  <div key={i} style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '7px 10px',
+                    borderRadius: '6px',
+                    background: 'var(--background)',
+                    fontSize: '12px',
+                  }}>
+                    <span style={{
+                      color: 'var(--muted-foreground)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      flex: 1,
+                      marginRight: '8px',
+                    }}>
+                      {r.email}
+                    </span>
+                    <span className={`badge ${
+                      r.status === 'sent'
+                        ? 'badge-success'
+                        : r.status === 'skipped'
+                          ? 'badge-warning'
+                          : 'badge-danger'
+                    }`}>
+                      {r.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Email Preview */}
+          {showPreview ? (
+            <div className="card">
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: '14px',
+              }}>
+                <h3 className="section-title">Email preview</h3>
+                <button
+                  onClick={() => setShowPreview(false)}
+                  className="btn-icon"
+                >
+                  <Icons.X />
+                </button>
+              </div>
+
+              {/* Email Shell */}
+              <div style={{
+                border: '1px solid var(--card-border)',
+                borderRadius: '10px',
+                overflow: 'hidden',
+              }}>
+                <div style={{
+                  padding: '12px 16px',
+                  background: 'var(--background)',
+                  borderBottom: '1px solid var(--card-border)',
+                }}>
+                  <p style={{
+                    fontSize: '11px',
+                    color: 'var(--muted-foreground)',
+                    margin: '0 0 3px',
+                  }}>
+                    From: {profile?.sender_email
+                      || 'your@email.com'}
+                  </p>
+                  <p style={{
+                    fontSize: '11px',
+                    color: 'var(--muted-foreground)',
+                    margin: '0 0 6px',
+                  }}>
+                    To: {recipientEmail || 'recipient@email.com'}
+                  </p>
+                  <p style={{
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    color: 'var(--foreground)',
+                    margin: 0,
+                  }}>
+                    {previewSubject}
+                  </p>
+                </div>
+                <div style={{ padding: '16px' }}>
+                  <pre style={{
+                    fontFamily: 'inherit',
+                    fontSize: '13px',
+                    color: 'var(--foreground)',
+                    lineHeight: '1.7',
+                    whiteSpace: 'pre-wrap',
+                    margin: 0,
+                    maxHeight: '300px',
+                    overflowY: 'auto',
+                  }}>
+                    {previewBody}
+                  </pre>
+                </div>
+              </div>
+
+              <button
+                onClick={() => navigator.clipboard.writeText(
+                  `Subject: ${previewSubject}\n\n${previewBody}`
+                )}
+                className="btn-secondary"
+                style={{ marginTop: '10px', fontSize: '12px' }}
+              >
+                <Icons.Copy />
+                Copy email
+              </button>
+            </div>
+          ) : !bulkResults && !result && (
+            <div className="card">
+              <div className="empty-state" style={{ padding: '32px' }}>
+                <div className="empty-icon">👁️</div>
+                <p className="empty-title">Email preview</p>
+                <p className="empty-desc">
+                  Fill in the details and click Preview
+                  to see exactly what will be sent
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <style jsx global>{`
+        @media (max-width: 900px) {
+          .email-send-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .must-grid {
             grid-template-columns: 1fr !important;
           }
         }
       `}</style>
-        </div>
-    )
+    </div>
+  )
 }

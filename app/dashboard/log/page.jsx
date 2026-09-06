@@ -3,13 +3,70 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 
+const Icons = {
+  Search: () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+  ),
+  Download: () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
+    </svg>
+  ),
+  Mail: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+      <polyline points="22,6 12,13 2,6" />
+    </svg>
+  ),
+  Check: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  ),
+  X: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  ),
+  MessageCircle: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  ),
+  Eye: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  ),
+  Copy: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <rect x="9" y="9" width="13" height="13" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  ),
+}
+
 export default function EmailLogPage() {
   const { user } = useAuth()
   const [emails, setEmails] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
-  const [filterNiche, setFilterNiche] = useState('all')
   const [page, setPage] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
   const [selectedEmail, setSelectedEmail] = useState(null)
@@ -17,12 +74,11 @@ export default function EmailLogPage() {
 
   useEffect(() => {
     if (user) loadEmails()
-  }, [user, page, filterStatus, filterNiche])
+  }, [user, page, filterStatus])
 
   async function loadEmails() {
     setLoading(true)
     const supabase = createClient()
-
     let query = supabase
       .from('emails_sent')
       .select('*', { count: 'exact' })
@@ -30,12 +86,8 @@ export default function EmailLogPage() {
       .order('sent_at', { ascending: false })
       .range((page - 1) * perPage, page * perPage - 1)
 
-    // Apply filters
     if (filterStatus !== 'all') {
       query = query.eq('status', filterStatus)
-    }
-    if (filterNiche !== 'all') {
-      query = query.eq('niche', filterNiche)
     }
 
     const { data, count } = await query
@@ -44,7 +96,6 @@ export default function EmailLogPage() {
     setLoading(false)
   }
 
-  // Search filter applied on frontend
   const filteredEmails = emails.filter((email) => {
     if (!search) return true
     const s = search.toLowerCase()
@@ -56,23 +107,11 @@ export default function EmailLogPage() {
     )
   })
 
-  // Get unique niches for filter
-  const niches = [...new Set(emails.map((e) => e.niche).filter(Boolean))]
-
-  // Export as CSV
   function exportCSV() {
     const headers = [
-      'Date',
-      'Business',
-      'Email',
-      'Niche',
-      'Country',
-      'City',
-      'Subject',
-      'Status',
-      'Replied',
+      'Date', 'Business', 'Email', 'Niche',
+      'Country', 'City', 'Subject', 'Status', 'Replied',
     ]
-
     const rows = filteredEmails.map((e) => [
       new Date(e.sent_at).toLocaleDateString(),
       e.business_name || '',
@@ -84,24 +123,21 @@ export default function EmailLogPage() {
       e.status || '',
       e.replied ? 'Yes' : 'No',
     ])
-
     const csv = [headers, ...rows]
       .map((row) => row.map((cell) =>
         `"${String(cell).replace(/"/g, '""')}"`
       ).join(','))
       .join('\n')
-
     const blob = new Blob([csv], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `colde-email-log-${new Date()
+    a.download = `colde-log-${new Date()
       .toISOString().split('T')[0]}.csv`
     a.click()
     URL.revokeObjectURL(url)
   }
 
-  // Mark as replied
   async function markReplied(emailId, currentValue) {
     const supabase = createClient()
     await supabase
@@ -109,155 +145,166 @@ export default function EmailLogPage() {
       .update({ replied: !currentValue })
       .eq('id', emailId)
       .eq('user_id', user.id)
-
     loadEmails()
   }
 
   const totalPages = Math.ceil(totalCount / perPage)
 
+  const statsRow = [
+    {
+      label: 'Total',
+      value: totalCount,
+      color: 'var(--primary)',
+      bg: 'var(--icon-bg-primary)',
+    },
+    {
+      label: 'Sent',
+      value: emails.filter((e) => e.status === 'sent').length,
+      color: 'var(--success)',
+      bg: 'var(--icon-bg-success)',
+    },
+    {
+      label: 'Failed',
+      value: emails.filter((e) => e.status === 'failed').length,
+      color: 'var(--destructive)',
+      bg: 'var(--icon-bg-danger)',
+    },
+    {
+      label: 'Replied',
+      value: emails.filter((e) => e.replied).length,
+      color: 'var(--secondary)',
+      bg: 'var(--icon-bg-cyan)',
+    },
+  ]
+
   return (
     <div className="animate-fade-in">
 
-      {/* Page Header */}
+      {/* Header */}
       <div style={{
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'space-between',
-        marginBottom: '24px',
+        marginBottom: '20px',
         flexWrap: 'wrap',
         gap: '12px',
       }}>
         <div className="page-header" style={{ marginBottom: 0 }}>
-          <h1 className="page-title">Email Log</h1>
+          <h1 className="page-title">Email log</h1>
           <p className="page-subtitle">
-            Complete history of every email sent —{' '}
-            {totalCount.toLocaleString()} total
+            {totalCount.toLocaleString()} emails sent in total
           </p>
         </div>
         <button
           onClick={exportCSV}
           className="btn-secondary"
         >
-          📥 Export CSV
+          <Icons.Download />
+          Export CSV
         </button>
       </div>
 
-      {/* Filters */}
-      <div style={{
-        display: 'flex',
-        gap: '12px',
-        marginBottom: '20px',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-      }}>
-
-        {/* Search */}
-        <div style={{ flex: 1, minWidth: '200px' }}>
-          <input
-            className="input"
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="🔍 Search by email, business, niche..."
-          />
-        </div>
-
-        {/* Status Filter */}
-        <select
-          className="input"
-          value={filterStatus}
-          onChange={(e) => {
-            setFilterStatus(e.target.value)
-            setPage(1)
-          }}
-          style={{ width: 'auto', minWidth: '130px' }}
-        >
-          <option value="all">All Status</option>
-          <option value="sent">✅ Sent</option>
-          <option value="failed">❌ Failed</option>
-        </select>
-
-        {/* Niche Filter */}
-        {niches.length > 0 && (
-          <select
-            className="input"
-            value={filterNiche}
-            onChange={(e) => {
-              setFilterNiche(e.target.value)
-              setPage(1)
-            }}
-            style={{ width: 'auto', minWidth: '130px' }}
-          >
-            <option value="all">All Niches</option>
-            {niches.map((n) => (
-              <option key={n} value={n}>{n}</option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      {/* Stats Row */}
+      {/* Stats */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+        gridTemplateColumns: 'repeat(4, 1fr)',
         gap: '12px',
         marginBottom: '20px',
-      }}>
-        {[
-          {
-            label: 'Total Sent',
-            value: totalCount,
-            color: 'var(--primary)',
-            icon: '📧',
-          },
-          {
-            label: 'Successful',
-            value: emails.filter((e) => e.status === 'sent').length,
-            color: 'var(--success)',
-            icon: '✅',
-          },
-          {
-            label: 'Failed',
-            value: emails.filter((e) => e.status === 'failed').length,
-            color: 'var(--destructive)',
-            icon: '❌',
-          },
-          {
-            label: 'Replied',
-            value: emails.filter((e) => e.replied).length,
-            color: 'var(--warning)',
-            icon: '💬',
-          },
-        ].map((stat) => (
-          <div key={stat.label} className="card-sm" style={{
+      }}
+        className="log-stats-grid"
+      >
+        {statsRow.map((s) => (
+          <div key={s.label} className="card-sm" style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '10px',
+            gap: '12px',
           }}>
-            <span style={{ fontSize: '20px' }}>{stat.icon}</span>
+            <div style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '8px',
+              background: s.bg,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}>
+              <Icons.Mail style={{ color: s.color }} />
+            </div>
             <div>
               <p style={{
-                fontSize: '18px',
+                fontSize: '20px',
                 fontWeight: '700',
-                color: stat.color,
+                color: s.color,
                 margin: 0,
+                lineHeight: 1,
               }}>
-                {stat.value}
+                {s.value}
               </p>
               <p style={{
                 fontSize: '11px',
                 color: 'var(--muted-foreground)',
-                margin: 0,
+                margin: '3px 0 0',
               }}>
-                {stat.label}
+                {s.label}
               </p>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Email Table */}
-      <div className="card" style={{ padding: 0 }}>
+      {/* Filters */}
+      <div style={{
+        display: 'flex',
+        gap: '10px',
+        marginBottom: '16px',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+      }}>
+        <div style={{
+          flex: 1,
+          minWidth: '200px',
+          position: 'relative',
+        }}>
+          <span style={{
+            position: 'absolute',
+            left: '10px',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: 'var(--muted-foreground)',
+            display: 'flex',
+          }}>
+            <Icons.Search />
+          </span>
+          <input
+            className="input"
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search emails, businesses, niches..."
+            style={{ paddingLeft: '34px' }}
+          />
+        </div>
+
+        <div style={{ display: 'flex', gap: '6px' }}>
+          {[
+            { id: 'all', label: 'All' },
+            { id: 'sent', label: '✓ Sent' },
+            { id: 'failed', label: '✕ Failed' },
+          ].map((f) => (
+            <button
+              key={f.id}
+              onClick={() => { setFilterStatus(f.id); setPage(1) }}
+              className={`pill ${filterStatus === f.id ? 'active' : ''}`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {loading ? (
           <div style={{
             display: 'flex',
@@ -268,26 +315,21 @@ export default function EmailLogPage() {
               style={{ width: '28px', height: '28px' }} />
           </div>
         ) : filteredEmails.length === 0 ? (
-          <div style={{
-            textAlign: 'center',
-            padding: '48px',
-          }}>
-            <div style={{ fontSize: '40px', marginBottom: '12px' }}>
-              📭
-            </div>
-            <p style={{
-              color: 'var(--muted-foreground)',
-              fontSize: '14px',
-            }}>
+          <div className="empty-state">
+            <div className="empty-icon">📭</div>
+            <p className="empty-title">
+              {search ? 'No results found' : 'No emails sent yet'}
+            </p>
+            <p className="empty-desc">
               {search
-                ? 'No emails match your search'
-                : 'No emails sent yet'}
+                ? 'Try a different search term'
+                : 'Send your first email to see it logged here'}
             </p>
           </div>
         ) : (
           <>
             <div className="table-container"
-              style={{ borderRadius: '12px' }}>
+              style={{ border: 'none', borderRadius: 0 }}>
               <table>
                 <thead>
                   <tr>
@@ -295,10 +337,9 @@ export default function EmailLogPage() {
                     <th>Business</th>
                     <th>Email</th>
                     <th>Niche</th>
-                    <th>Country</th>
                     <th>Status</th>
                     <th>Replied</th>
-                    <th>Actions</th>
+                    <th>View</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -311,18 +352,10 @@ export default function EmailLogPage() {
                       }}>
                         {new Date(email.sent_at)
                           .toLocaleDateString()}
-                        <br />
-                        <span style={{ fontSize: '11px' }}>
-                          {new Date(email.sent_at)
-                            .toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                        </span>
                       </td>
                       <td style={{
                         fontWeight: '500',
-                        maxWidth: '150px',
+                        maxWidth: '140px',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
@@ -331,8 +364,8 @@ export default function EmailLogPage() {
                       </td>
                       <td style={{
                         color: 'var(--muted-foreground)',
-                        fontSize: '13px',
-                        maxWidth: '180px',
+                        fontSize: '12px',
+                        maxWidth: '160px',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
@@ -346,12 +379,6 @@ export default function EmailLogPage() {
                           </span>
                         )}
                       </td>
-                      <td style={{
-                        fontSize: '13px',
-                        color: 'var(--muted-foreground)',
-                      }}>
-                        {email.country || '—'}
-                      </td>
                       <td>
                         <span className={`badge ${
                           email.status === 'sent'
@@ -359,8 +386,8 @@ export default function EmailLogPage() {
                             : 'badge-danger'
                         }`}>
                           {email.status === 'sent'
-                            ? '✅ Sent'
-                            : '❌ Failed'}
+                            ? '✓ Sent'
+                            : '✕ Failed'}
                         </span>
                       </td>
                       <td>
@@ -371,10 +398,10 @@ export default function EmailLogPage() {
                             padding: '4px 10px',
                             borderRadius: '999px',
                             border: email.replied
-                              ? '1px solid var(--success)'
-                              : '1px solid var(--border)',
-                            backgroundColor: email.replied
-                              ? 'rgba(34,197,94,0.1)'
+                              ? '1px solid rgba(16,185,129,0.3)'
+                              : '1px solid var(--card-border)',
+                            background: email.replied
+                              ? 'rgba(16,185,129,0.1)'
                               : 'transparent',
                             color: email.replied
                               ? 'var(--success)'
@@ -382,25 +409,23 @@ export default function EmailLogPage() {
                             fontSize: '12px',
                             cursor: 'pointer',
                             fontWeight: email.replied ? '600' : '400',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
                           }}
                         >
-                          {email.replied ? '💬 Yes' : 'No'}
+                          {email.replied
+                            ? <><Icons.Check /> Yes</>
+                            : 'No'}
                         </button>
                       </td>
                       <td>
                         <button
                           onClick={() => setSelectedEmail(email)}
-                          style={{
-                            padding: '4px 10px',
-                            borderRadius: '6px',
-                            border: '1px solid var(--border)',
-                            backgroundColor: 'var(--secondary)',
-                            color: 'var(--foreground)',
-                            fontSize: '12px',
-                            cursor: 'pointer',
-                          }}
+                          className="btn-icon"
+                          title="View email"
                         >
-                          👁️ View
+                          <Icons.Eye />
                         </button>
                       </td>
                     </tr>
@@ -415,8 +440,8 @@ export default function EmailLogPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '16px 20px',
-                borderTop: '1px solid var(--border)',
+                padding: '14px 20px',
+                borderTop: '1px solid var(--card-border)',
               }}>
                 <button
                   onClick={() => setPage((p) => Math.max(p - 1, 1))}
@@ -455,35 +480,14 @@ export default function EmailLogPage() {
 
       {/* Email Detail Modal */}
       {selectedEmail && (
-        <>
-          {/* Backdrop */}
+        <div
+          className="modal-backdrop"
+          onClick={() => setSelectedEmail(null)}
+        >
           <div
-            onClick={() => setSelectedEmail(null)}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              backgroundColor: 'rgba(0,0,0,0.6)',
-              zIndex: 200,
-            }}
-          />
-
-          {/* Modal */}
-          <div style={{
-            position: 'fixed',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: '90%',
-            maxWidth: '600px',
-            maxHeight: '80vh',
-            overflowY: 'auto',
-            backgroundColor: 'var(--card)',
-            borderRadius: '16px',
-            padding: '24px',
-            zIndex: 201,
-            border: '1px solid var(--card-border)',
-          }}>
-
+            className="modal"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* Modal Header */}
             <div style={{
               display: 'flex',
@@ -491,107 +495,92 @@ export default function EmailLogPage() {
               justifyContent: 'space-between',
               marginBottom: '20px',
             }}>
-              <h3 style={{
-                fontSize: '16px',
-                fontWeight: '700',
-                color: 'var(--foreground)',
-                margin: 0,
-              }}>
-                📧 Email Details
-              </h3>
+              <h3 className="section-title">Email details</h3>
               <button
                 onClick={() => setSelectedEmail(null)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--muted-foreground)',
-                  cursor: 'pointer',
-                  fontSize: '20px',
-                }}
+                className="btn-icon"
               >
-                ✕
+                <Icons.X />
               </button>
             </div>
 
-            {/* Details */}
+            {/* Meta Info */}
             <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-              marginBottom: '20px',
-              fontSize: '14px',
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '10px',
+              marginBottom: '16px',
             }}>
               {[
-                {
-                  label: 'To',
-                  value: selectedEmail.recipient_email,
-                },
-                {
-                  label: 'Business',
-                  value: selectedEmail.business_name || '—',
-                },
-                {
-                  label: 'Niche',
-                  value: selectedEmail.niche || '—',
-                },
+                { label: 'To', value: selectedEmail.recipient_email },
+                { label: 'Business', value: selectedEmail.business_name || '—' },
+                { label: 'Niche', value: selectedEmail.niche || '—' },
                 {
                   label: 'Location',
                   value: [selectedEmail.city, selectedEmail.country]
                     .filter(Boolean).join(', ') || '—',
                 },
                 {
-                  label: 'Sent At',
+                  label: 'Status',
+                  value: selectedEmail.status === 'sent'
+                    ? '✓ Sent'
+                    : '✕ Failed',
+                },
+                {
+                  label: 'Date',
                   value: new Date(selectedEmail.sent_at)
                     .toLocaleString(),
                 },
-                {
-                  label: 'Status',
-                  value: selectedEmail.status === 'sent'
-                    ? '✅ Sent'
-                    : '❌ Failed',
-                },
-                {
-                  label: 'Replied',
-                  value: selectedEmail.replied ? '💬 Yes' : 'No',
-                },
               ].map((item) => (
                 <div key={item.label} style={{
-                  display: 'flex',
-                  gap: '12px',
+                  padding: '10px 12px',
+                  background: 'var(--background)',
+                  borderRadius: '8px',
+                  border: '1px solid var(--card-border)',
                 }}>
-                  <span style={{
+                  <p style={{
+                    fontSize: '11px',
                     color: 'var(--muted-foreground)',
-                    minWidth: '80px',
-                    fontSize: '13px',
+                    margin: '0 0 3px',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
                   }}>
-                    {item.label}:
-                  </span>
-                  <span style={{
-                    color: 'var(--foreground)',
+                    {item.label}
+                  </p>
+                  <p style={{
+                    fontSize: '13px',
                     fontWeight: '500',
+                    color: 'var(--foreground)',
+                    margin: 0,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
                   }}>
                     {item.value}
-                  </span>
+                  </p>
                 </div>
               ))}
             </div>
 
             {/* Subject */}
             {selectedEmail.email_subject && (
-              <div style={{ marginBottom: '16px' }}>
+              <div style={{ marginBottom: '14px' }}>
                 <p style={{
-                  fontSize: '12px',
+                  fontSize: '11px',
                   color: 'var(--muted-foreground)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
                   marginBottom: '6px',
                 }}>
-                  SUBJECT
+                  Subject
                 </p>
                 <p style={{
                   fontSize: '14px',
                   fontWeight: '600',
                   color: 'var(--foreground)',
                   padding: '10px 14px',
-                  backgroundColor: 'var(--muted)',
+                  background: 'var(--background)',
+                  border: '1px solid var(--card-border)',
                   borderRadius: '8px',
                   margin: 0,
                 }}>
@@ -600,15 +589,17 @@ export default function EmailLogPage() {
               </div>
             )}
 
-            {/* Email Body */}
+            {/* Body */}
             {selectedEmail.email_body && (
-              <div>
+              <div style={{ marginBottom: '16px' }}>
                 <p style={{
-                  fontSize: '12px',
+                  fontSize: '11px',
                   color: 'var(--muted-foreground)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
                   marginBottom: '6px',
                 }}>
-                  EMAIL BODY
+                  Email body
                 </p>
                 <pre style={{
                   fontFamily: 'inherit',
@@ -617,10 +608,11 @@ export default function EmailLogPage() {
                   lineHeight: '1.7',
                   whiteSpace: 'pre-wrap',
                   padding: '14px',
-                  backgroundColor: 'var(--muted)',
+                  background: 'var(--background)',
+                  border: '1px solid var(--card-border)',
                   borderRadius: '8px',
                   margin: 0,
-                  maxHeight: '300px',
+                  maxHeight: '240px',
                   overflowY: 'auto',
                 }}>
                   {selectedEmail.email_body}
@@ -629,11 +621,7 @@ export default function EmailLogPage() {
             )}
 
             {/* Actions */}
-            <div style={{
-              display: 'flex',
-              gap: '10px',
-              marginTop: '20px',
-            }}>
+            <div style={{ display: 'flex', gap: '8px' }}>
               <button
                 onClick={() => {
                   markReplied(
@@ -645,9 +633,10 @@ export default function EmailLogPage() {
                 className="btn-secondary"
                 style={{ fontSize: '13px' }}
               >
+                <Icons.MessageCircle />
                 {selectedEmail.replied
-                  ? '✕ Mark Not Replied'
-                  : '💬 Mark as Replied'}
+                  ? 'Mark not replied'
+                  : 'Mark as replied'}
               </button>
               <button
                 onClick={() => {
@@ -658,12 +647,21 @@ export default function EmailLogPage() {
                 className="btn-secondary"
                 style={{ fontSize: '13px' }}
               >
-                📋 Copy Email
+                <Icons.Copy />
+                Copy email
               </button>
             </div>
           </div>
-        </>
+        </div>
       )}
+
+      <style jsx global>{`
+        @media (max-width: 640px) {
+          .log-stats-grid {
+            grid-template-columns: repeat(2, 1fr) !important;
+          }
+        }
+      `}</style>
     </div>
   )
 }

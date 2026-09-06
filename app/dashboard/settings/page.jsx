@@ -3,17 +3,73 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 
+const Icons = {
+  User: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  ),
+  Mail: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+      <polyline points="22,6 12,13 2,6" />
+    </svg>
+  ),
+  Lock: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  ),
+  Check: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  ),
+  Trash: () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6M14 11v6" />
+      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+    </svg>
+  ),
+  Building: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <rect x="2" y="3" width="20" height="14" rx="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </svg>
+  ),
+  Server: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <rect x="2" y="2" width="20" height="8" rx="2" />
+      <rect x="2" y="14" width="20" height="8" rx="2" />
+      <line x1="6" y1="6" x2="6.01" y2="6" />
+      <line x1="6" y1="18" x2="6.01" y2="18" />
+    </svg>
+  ),
+}
+
 export default function SettingsPage() {
   const { user, profile } = useAuth()
   const [activeTab, setActiveTab] = useState('profile')
 
-  // Profile state
+  // Profile
   const [fullName, setFullName] = useState('')
   const [agencyName, setAgencyName] = useState('')
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileMsg, setProfileMsg] = useState('')
 
-  // Sender email state
+  // Email
   const [senderEmail, setSenderEmail] = useState('')
   const [smtpHost, setSmtpHost] = useState('')
   const [smtpPort, setSmtpPort] = useState('587')
@@ -22,15 +78,14 @@ export default function SettingsPage() {
   const [emailSaving, setEmailSaving] = useState(false)
   const [emailMsg, setEmailMsg] = useState('')
   const [emailConnected, setEmailConnected] = useState(false)
-  const [emailMethod, setEmailMethod] = useState('gmail')
+  const [emailMethod, setEmailMethod] = useState('smtp')
 
-  // Password state
+  // Password
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [passwordSaving, setPasswordSaving] = useState(false)
   const [passwordMsg, setPasswordMsg] = useState('')
 
-  // Load profile data on mount
   useEffect(() => {
     if (profile) {
       setFullName(profile.full_name || '')
@@ -40,54 +95,25 @@ export default function SettingsPage() {
     }
   }, [profile])
 
-  // Save profile info
   async function saveProfile(e) {
     e.preventDefault()
     setProfileSaving(true)
     setProfileMsg('')
-
     const supabase = createClient()
     const { error } = await supabase
       .from('profiles')
-      .update({
-        full_name: fullName,
-        agency_name: agencyName,
-      })
+      .update({ full_name: fullName, agency_name: agencyName })
       .eq('id', user.id)
-
-    if (error) {
-      setProfileMsg('❌ Failed to save. Try again.')
-    } else {
-      setProfileMsg('✅ Profile saved successfully!')
-    }
+    setProfileMsg(error ? '❌ Failed to save.' : '✅ Profile saved!')
     setProfileSaving(false)
-
-    // Clear message after 3 seconds
     setTimeout(() => setProfileMsg(''), 3000)
   }
 
-  // Connect Gmail via OAuth
-  async function connectGmail() {
-    const supabase = createClient()
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-        scopes: 'https://www.googleapis.com/auth/gmail.send',
-      },
-    })
-  }
-
-  // Save custom SMTP email
   async function saveEmailSettings(e) {
     e.preventDefault()
     setEmailSaving(true)
     setEmailMsg('')
-
     const supabase = createClient()
-
-    // Save to profiles table
-    // Note: In production encrypt the password
     const { error } = await supabase
       .from('profiles')
       .update({
@@ -102,19 +128,16 @@ export default function SettingsPage() {
         }),
       })
       .eq('id', user.id)
-
     if (error) {
       setEmailMsg('❌ Failed to save email settings.')
     } else {
-      setEmailMsg('✅ Sender email connected successfully!')
+      setEmailMsg('✅ Sender email connected!')
       setEmailConnected(true)
     }
-
     setEmailSaving(false)
     setTimeout(() => setEmailMsg(''), 3000)
   }
 
-  // Remove sender email
   async function removeSenderEmail() {
     const supabase = createClient()
     await supabase
@@ -125,58 +148,45 @@ export default function SettingsPage() {
         sender_email_token: null,
       })
       .eq('id', user.id)
-
     setSenderEmail('')
     setEmailConnected(false)
-    setEmailMsg('✅ Sender email removed.')
-    setTimeout(() => setEmailMsg(''), 3000)
+    setSmtpHost('')
+    setSmtpUser('')
+    setSmtpPass('')
   }
 
-  // Change password
   async function changePassword(e) {
     e.preventDefault()
     setPasswordSaving(true)
     setPasswordMsg('')
-
     if (newPassword !== confirmPassword) {
       setPasswordMsg('❌ Passwords do not match.')
       setPasswordSaving(false)
       return
     }
-
     if (newPassword.length < 8) {
       setPasswordMsg('❌ Password must be at least 8 characters.')
       setPasswordSaving(false)
       return
     }
-
     const supabase = createClient()
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword,
-    })
-
-    if (error) {
-      setPasswordMsg('❌ Failed to update password.')
-    } else {
-      setPasswordMsg('✅ Password updated successfully!')
-      setNewPassword('')
-      setConfirmPassword('')
-    }
-
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    setPasswordMsg(error ? '❌ Failed to update.' : '✅ Password updated!')
+    if (!error) { setNewPassword(''); setConfirmPassword('') }
     setPasswordSaving(false)
     setTimeout(() => setPasswordMsg(''), 3000)
   }
 
   const tabs = [
-    { id: 'profile', label: '👤 Profile' },
-    { id: 'email', label: '📧 Sender Email' },
-    { id: 'password', label: '🔒 Password' },
+    { id: 'profile', label: 'Profile', icon: Icons.User },
+    { id: 'email', label: 'Sender Email', icon: Icons.Mail },
+    { id: 'password', label: 'Password', icon: Icons.Lock },
   ]
 
   return (
     <div className="animate-fade-in">
 
-      {/* Page Header */}
+      {/* Header */}
       <div className="page-header">
         <h1 className="page-title">Settings</h1>
         <p className="page-subtitle">
@@ -184,459 +194,631 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      {/* Tabs */}
       <div style={{
-        display: 'flex',
-        gap: '4px',
-        marginBottom: '24px',
-        borderBottom: '1px solid var(--border)',
-        overflowX: 'auto',
-      }}>
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            style={{
-              padding: '10px 20px',
-              border: 'none',
-              borderBottom: activeTab === tab.id
-                ? '2px solid var(--primary)'
-                : '2px solid transparent',
-              backgroundColor: 'transparent',
-              color: activeTab === tab.id
-                ? 'var(--primary)'
-                : 'var(--muted-foreground)',
-              fontWeight: activeTab === tab.id ? '600' : '400',
-              fontSize: '14px',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+        display: 'grid',
+        gridTemplateColumns: '200px 1fr',
+        gap: '20px',
+        alignItems: 'start',
+      }}
+        className="settings-grid"
+      >
 
-      {/* ==================== */}
-      {/* TAB 1 — PROFILE      */}
-      {/* ==================== */}
-      {activeTab === 'profile' && (
-        <div className="card" style={{ maxWidth: '520px' }}>
-          <h3 style={{
-            fontSize: '16px',
-            fontWeight: '700',
-            marginBottom: '20px',
-            color: 'var(--foreground)',
-          }}>
-            Profile Information
-          </h3>
-
-          <form onSubmit={saveProfile}>
-            <div className="form-group">
-              <label className="label">Full Name</label>
-              <input
-                className="input"
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Your full name"
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="label">Agency Name</label>
-              <input
-                className="input"
-                type="text"
-                value={agencyName}
-                onChange={(e) => setAgencyName(e.target.value)}
-                placeholder="Your agency name"
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="label">Email Address</label>
-              <input
-                className="input"
-                type="email"
-                value={user?.email || ''}
-                disabled
-                style={{ opacity: 0.6, cursor: 'not-allowed' }}
-              />
-              <p style={{
-                fontSize: '12px',
-                color: 'var(--muted-foreground)',
-                marginTop: '4px',
-              }}>
-                Email cannot be changed here
-              </p>
-            </div>
-
-            {profileMsg && (
-              <div style={{
-                padding: '10px 14px',
-                borderRadius: '8px',
-                backgroundColor: profileMsg.includes('✅')
-                  ? 'rgba(34,197,94,0.1)'
-                  : 'rgba(239,68,68,0.1)',
-                color: profileMsg.includes('✅')
-                  ? 'var(--success)'
-                  : 'var(--destructive)',
-                fontSize: '13px',
-                marginBottom: '16px',
-              }}>
-                {profileMsg}
-              </div>
-            )}
-
+        {/* Tab Navigation */}
+        <div className="card" style={{ padding: '8px' }}>
+          {tabs.map((tab) => (
             <button
-              type="submit"
-              className="btn-primary"
-              disabled={profileSaving}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: 'none',
+                backgroundColor: activeTab === tab.id
+                  ? 'rgba(99,102,241,0.1)'
+                  : 'transparent',
+                color: activeTab === tab.id
+                  ? 'var(--primary)'
+                  : 'var(--muted-foreground)',
+                fontSize: '13px',
+                fontWeight: activeTab === tab.id ? '600' : '500',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+                textAlign: 'left',
+                marginBottom: '2px',
+              }}
             >
-              {profileSaving ? (
-                <>
-                  <div className="spinner"
-                    style={{ width: '14px', height: '14px' }} />
-                  Saving...
-                </>
-              ) : 'Save Profile'}
+              <span style={{
+                color: activeTab === tab.id
+                  ? 'var(--primary)'
+                  : 'var(--muted-foreground)',
+                display: 'flex',
+              }}>
+                <tab.icon />
+              </span>
+              {tab.label}
             </button>
-          </form>
+          ))}
         </div>
-      )}
 
-      {/* ====================== */}
-      {/* TAB 2 — SENDER EMAIL   */}
-      {/* ====================== */}
-      {activeTab === 'email' && (
-        <div style={{ maxWidth: '520px' }}>
+        {/* Tab Content */}
+        <div>
 
-          {/* Already Connected Banner */}
-          {emailConnected && (
-            <div style={{
-              padding: '16px',
-              borderRadius: '12px',
-              backgroundColor: 'rgba(34,197,94,0.1)',
-              border: '1px solid rgba(34,197,94,0.2)',
-              marginBottom: '20px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px',
-            }}>
-              <div>
-                <p style={{
-                  fontWeight: '600',
-                  color: 'var(--success)',
-                  fontSize: '14px',
-                  margin: 0,
-                }}>
-                  ✅ Sender Email Connected
-                </p>
+          {/* PROFILE TAB */}
+          {activeTab === 'profile' && (
+            <div className="card">
+              <div style={{ marginBottom: '20px' }}>
+                <h2 className="section-title">Profile information</h2>
                 <p style={{
                   fontSize: '13px',
                   color: 'var(--muted-foreground)',
-                  margin: '4px 0 0',
+                  marginTop: '4px',
                 }}>
-                  {senderEmail}
+                  Update your name and agency details
                 </p>
               </div>
-              <button
-                onClick={removeSenderEmail}
-                className="btn-danger"
-                style={{ fontSize: '12px', padding: '6px 12px' }}
-              >
-                Remove
-              </button>
-            </div>
-          )}
 
-          <div className="card">
-            <h3 style={{
-              fontSize: '16px',
-              fontWeight: '700',
-              marginBottom: '8px',
-              color: 'var(--foreground)',
-            }}>
-              Connect Sender Email
-            </h3>
-            <p style={{
-              fontSize: '13px',
-              color: 'var(--muted-foreground)',
-              marginBottom: '20px',
-              lineHeight: '1.5',
-            }}>
-              This is the email your outreach will be sent from.
-              Set it once — never asked again unless you remove it.
-            </p>
-
-            {/* Method Selector */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '8px',
-              marginBottom: '20px',
-            }}>
-              {[
-                { id: 'gmail', label: '📬 Gmail', desc: 'Connect via OAuth' },
-                { id: 'smtp', label: '⚙️ Custom SMTP', desc: 'Any email provider' },
-              ].map((method) => (
-                <button
-                  key={method.id}
-                  onClick={() => setEmailMethod(method.id)}
-                  style={{
-                    padding: '12px',
-                    borderRadius: '8px',
-                    border: emailMethod === method.id
-                      ? '2px solid var(--primary)'
-                      : '1px solid var(--border)',
-                    backgroundColor: emailMethod === method.id
-                      ? 'rgba(108,71,255,0.05)'
-                      : 'var(--secondary)',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
+              {/* Avatar */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '16px',
+                padding: '16px',
+                background: 'var(--background)',
+                borderRadius: '10px',
+                border: '1px solid var(--card-border)',
+                marginBottom: '20px',
+              }}>
+                <div style={{
+                  width: '52px',
+                  height: '52px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #6366F1, #885CF6)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'white',
+                  fontWeight: '700',
+                  fontSize: '20px',
+                  flexShrink: 0,
+                }}>
+                  {fullName?.charAt(0)?.toUpperCase() || 'S'}
+                </div>
+                <div>
                   <p style={{
-                    fontSize: '13px',
+                    fontSize: '15px',
                     fontWeight: '600',
                     color: 'var(--foreground)',
                     margin: 0,
                   }}>
-                    {method.label}
+                    {fullName || 'Your Name'}
                   </p>
                   <p style={{
-                    fontSize: '11px',
+                    fontSize: '13px',
                     color: 'var(--muted-foreground)',
                     margin: '2px 0 0',
                   }}>
-                    {method.desc}
-                  </p>
-                </button>
-              ))}
-            </div>
-
-            {/* Gmail Method */}
-            {emailMethod === 'gmail' && (
-              <div>
-                <div style={{
-                  padding: '12px',
-                  borderRadius: '8px',
-                  backgroundColor: 'rgba(108,71,255,0.05)',
-                  border: '1px solid rgba(108,71,255,0.1)',
-                  marginBottom: '16px',
-                }}>
-                  <p style={{
-                    fontSize: '13px',
-                    color: 'var(--muted-foreground)',
-                    lineHeight: '1.6',
-                    margin: 0,
-                  }}>
-                    🔐 Click below to connect your Gmail account.
-                    You will be redirected to Google to approve
-                    permission. <strong>Your password is never
-                    shared with us.</strong>
+                    {user?.email}
                   </p>
                 </div>
-                <button
-                  onClick={connectGmail}
-                  className="btn-primary"
-                  style={{ width: '100%', justifyContent: 'center' }}
-                >
-                  Connect Gmail Account
-                </button>
               </div>
-            )}
 
-            {/* SMTP Method */}
-            {emailMethod === 'smtp' && (
-              <form onSubmit={saveEmailSettings}>
-                <div className="form-group">
-                  <label className="label">Sender Email Address</label>
+              <form onSubmit={saveProfile}>
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '14px',
+                }}
+                  className="profile-grid"
+                >
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="label">Full name</label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{
+                        position: 'absolute', left: '10px',
+                        top: '50%', transform: 'translateY(-50%)',
+                        color: 'var(--muted-foreground)', display: 'flex',
+                      }}>
+                        <Icons.User />
+                      </span>
+                      <input
+                        className="input"
+                        type="text"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Your full name"
+                        style={{ paddingLeft: '34px' }}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="label">Agency name</label>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{
+                        position: 'absolute', left: '10px',
+                        top: '50%', transform: 'translateY(-50%)',
+                        color: 'var(--muted-foreground)', display: 'flex',
+                      }}>
+                        <Icons.Building />
+                      </span>
+                      <input
+                        className="input"
+                        type="text"
+                        value={agencyName}
+                        onChange={(e) => setAgencyName(e.target.value)}
+                        placeholder="Your agency"
+                        style={{ paddingLeft: '34px' }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="form-group" style={{ marginTop: '14px' }}>
+                  <label className="label">Email address</label>
                   <input
                     className="input"
                     type="email"
-                    value={senderEmail}
-                    onChange={(e) => setSenderEmail(e.target.value)}
-                    placeholder="hello@youragency.com"
-                    required
-                  />
-                </div>
-
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 100px',
-                  gap: '12px',
-                }}>
-                  <div className="form-group">
-                    <label className="label">SMTP Host</label>
-                    <input
-                      className="input"
-                      type="text"
-                      value={smtpHost}
-                      onChange={(e) => setSmtpHost(e.target.value)}
-                      placeholder="smtp.gmail.com"
-                      required
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label className="label">Port</label>
-                    <input
-                      className="input"
-                      type="text"
-                      value={smtpPort}
-                      onChange={(e) => setSmtpPort(e.target.value)}
-                      placeholder="587"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label className="label">SMTP Username</label>
-                  <input
-                    className="input"
-                    type="text"
-                    value={smtpUser}
-                    onChange={(e) => setSmtpUser(e.target.value)}
-                    placeholder="your@email.com"
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="label">App Password</label>
-                  <input
-                    className="input"
-                    type="password"
-                    value={smtpPass}
-                    onChange={(e) => setSmtpPass(e.target.value)}
-                    placeholder="Your app password"
-                    required
+                    value={user?.email || ''}
+                    disabled
+                    style={{ opacity: 0.5, cursor: 'not-allowed' }}
                   />
                   <p style={{
-                    fontSize: '12px',
+                    fontSize: '11px',
                     color: 'var(--muted-foreground)',
                     marginTop: '4px',
                   }}>
-                    Use an App Password — not your real password.
-                    For Gmail: Google Account → Security → App Passwords
+                    Email cannot be changed here
                   </p>
                 </div>
 
-                {emailMsg && (
-                  <div style={{
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    backgroundColor: emailMsg.includes('✅')
-                      ? 'rgba(34,197,94,0.1)'
-                      : 'rgba(239,68,68,0.1)',
-                    color: emailMsg.includes('✅')
-                      ? 'var(--success)'
-                      : 'var(--destructive)',
-                    fontSize: '13px',
-                    marginBottom: '16px',
-                  }}>
-                    {emailMsg}
+                {profileMsg && (
+                  <div className={`alert ${profileMsg.includes('✅')
+                    ? 'alert-success' : 'alert-danger'}`}
+                    style={{ marginBottom: '14px' }}>
+                    {profileMsg}
                   </div>
                 )}
 
                 <button
                   type="submit"
                   className="btn-primary"
-                  disabled={emailSaving}
-                  style={{ width: '100%', justifyContent: 'center' }}
+                  disabled={profileSaving}
                 >
-                  {emailSaving ? (
+                  {profileSaving ? (
                     <>
                       <div className="spinner"
                         style={{ width: '14px', height: '14px' }} />
-                      Connecting...
+                      Saving...
                     </>
-                  ) : 'Save & Connect Email'}
+                  ) : (
+                    <>
+                      <Icons.Check />
+                      Save profile
+                    </>
+                  )}
                 </button>
               </form>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ==================== */}
-      {/* TAB 3 — PASSWORD     */}
-      {/* ==================== */}
-      {activeTab === 'password' && (
-        <div className="card" style={{ maxWidth: '520px' }}>
-          <h3 style={{
-            fontSize: '16px',
-            fontWeight: '700',
-            marginBottom: '20px',
-            color: 'var(--foreground)',
-          }}>
-            Change Password
-          </h3>
-
-          <form onSubmit={changePassword}>
-            <div className="form-group">
-              <label className="label">New Password</label>
-              <input
-                className="input"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
-                required
-              />
             </div>
+          )}
 
-            <div className="form-group">
-              <label className="label">Confirm New Password</label>
-              <input
-                className="input"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Repeat new password"
-                required
-              />
-            </div>
+          {/* EMAIL TAB */}
+          {activeTab === 'email' && (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}>
 
-            {passwordMsg && (
-              <div style={{
-                padding: '10px 14px',
-                borderRadius: '8px',
-                backgroundColor: passwordMsg.includes('✅')
-                  ? 'rgba(34,197,94,0.1)'
-                  : 'rgba(239,68,68,0.1)',
-                color: passwordMsg.includes('✅')
-                  ? 'var(--success)'
-                  : 'var(--destructive)',
-                fontSize: '13px',
-                marginBottom: '16px',
-              }}>
-                {passwordMsg}
+              {/* Connected Banner */}
+              {emailConnected && (
+                <div style={{
+                  padding: '14px 16px',
+                  borderRadius: '10px',
+                  background: 'rgba(16,185,129,0.08)',
+                  border: '1px solid rgba(16,185,129,0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                  }}>
+                    <div style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      background: 'rgba(16,185,129,0.15)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'var(--success)',
+                    }}>
+                      <Icons.Check />
+                    </div>
+                    <div>
+                      <p style={{
+                        fontWeight: '600',
+                        color: 'var(--success)',
+                        fontSize: '13px',
+                        margin: 0,
+                      }}>
+                        Sender email connected
+                      </p>
+                      <p style={{
+                        fontSize: '12px',
+                        color: 'var(--muted-foreground)',
+                        margin: '2px 0 0',
+                      }}>
+                        {senderEmail}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={removeSenderEmail}
+                    className="btn-danger"
+                    style={{
+                      fontSize: '12px',
+                      padding: '6px 12px',
+                    }}
+                  >
+                    <Icons.Trash />
+                    Remove
+                  </button>
+                </div>
+              )}
+
+              <div className="card">
+                <div style={{ marginBottom: '20px' }}>
+                  <h2 className="section-title">
+                    Connect sender email
+                  </h2>
+                  <p style={{
+                    fontSize: '13px',
+                    color: 'var(--muted-foreground)',
+                    marginTop: '4px',
+                  }}>
+                    Set it once — never asked again unless
+                    you remove it yourself
+                  </p>
+                </div>
+
+                {/* Method Selector */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '10px',
+                  marginBottom: '20px',
+                }}>
+                  {[
+                    {
+                      id: 'gmail',
+                      label: 'Gmail OAuth',
+                      desc: 'One click — no password',
+                      icon: '📬',
+                    },
+                    {
+                      id: 'smtp',
+                      label: 'Custom SMTP',
+                      desc: 'Any email provider',
+                      icon: '⚙️',
+                    },
+                  ].map((method) => (
+                    <button
+                      key={method.id}
+                      onClick={() => setEmailMethod(method.id)}
+                      style={{
+                        padding: '14px',
+                        borderRadius: '10px',
+                        border: emailMethod === method.id
+                          ? '2px solid var(--primary)'
+                          : '1px solid var(--card-border)',
+                        background: emailMethod === method.id
+                          ? 'rgba(99,102,241,0.06)'
+                          : 'var(--background)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      <div style={{ fontSize: '20px', marginBottom: '6px' }}>
+                        {method.icon}
+                      </div>
+                      <p style={{
+                        fontSize: '13px',
+                        fontWeight: '600',
+                        color: 'var(--foreground)',
+                        margin: '0 0 2px',
+                      }}>
+                        {method.label}
+                      </p>
+                      <p style={{
+                        fontSize: '11px',
+                        color: 'var(--muted-foreground)',
+                        margin: 0,
+                      }}>
+                        {method.desc}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Gmail Method */}
+                {emailMethod === 'gmail' && (
+                  <div>
+                    <div className="alert alert-info"
+                      style={{ marginBottom: '16px' }}>
+                      Click below to connect Gmail.
+                      Your password is never shared.
+                    </div>
+                    <button
+                      onClick={async () => {
+                        const supabase = createClient()
+                        await supabase.auth.signInWithOAuth({
+                          provider: 'google',
+                          options: {
+                            redirectTo: `${window.location.origin}/auth/callback`,
+                            scopes: 'https://www.googleapis.com/auth/gmail.send',
+                          },
+                        })
+                      }}
+                      className="btn-primary"
+                      style={{
+                        width: '100%',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      Connect Gmail account
+                    </button>
+                  </div>
+                )}
+
+                {/* SMTP Method */}
+                {emailMethod === 'smtp' && (
+                  <form onSubmit={saveEmailSettings}>
+                    <div className="form-group">
+                      <label className="label">
+                        Sender email address
+                      </label>
+                      <div style={{ position: 'relative' }}>
+                        <span style={{
+                          position: 'absolute', left: '10px',
+                          top: '50%', transform: 'translateY(-50%)',
+                          color: 'var(--muted-foreground)',
+                          display: 'flex',
+                        }}>
+                          <Icons.Mail />
+                        </span>
+                        <input
+                          className="input"
+                          type="email"
+                          value={senderEmail}
+                          onChange={(e) => setSenderEmail(e.target.value)}
+                          placeholder="hello@youragency.com"
+                          style={{ paddingLeft: '34px' }}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 100px',
+                      gap: '12px',
+                    }}>
+                      <div className="form-group">
+                        <label className="label">SMTP host</label>
+                        <div style={{ position: 'relative' }}>
+                          <span style={{
+                            position: 'absolute', left: '10px',
+                            top: '50%', transform: 'translateY(-50%)',
+                            color: 'var(--muted-foreground)',
+                            display: 'flex',
+                          }}>
+                            <Icons.Server />
+                          </span>
+                          <input
+                            className="input"
+                            type="text"
+                            value={smtpHost}
+                            onChange={(e) => setSmtpHost(e.target.value)}
+                            placeholder="smtp.gmail.com"
+                            style={{ paddingLeft: '34px' }}
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div className="form-group">
+                        <label className="label">Port</label>
+                        <input
+                          className="input"
+                          type="text"
+                          value={smtpPort}
+                          onChange={(e) => setSmtpPort(e.target.value)}
+                          placeholder="587"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label className="label">SMTP username</label>
+                      <input
+                        className="input"
+                        type="text"
+                        value={smtpUser}
+                        onChange={(e) => setSmtpUser(e.target.value)}
+                        placeholder="your@email.com"
+                        required
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label className="label">App password</label>
+                      <input
+                        className="input"
+                        type="password"
+                        value={smtpPass}
+                        onChange={(e) => setSmtpPass(e.target.value)}
+                        placeholder="16 character app password"
+                        required
+                      />
+                      <p style={{
+                        fontSize: '11px',
+                        color: 'var(--muted-foreground)',
+                        marginTop: '4px',
+                        lineHeight: '1.5',
+                      }}>
+                        For Gmail: Google Account → Security →
+                        App Passwords. Never use your real password.
+                      </p>
+                    </div>
+
+                    {emailMsg && (
+                      <div className={`alert ${emailMsg.includes('✅')
+                        ? 'alert-success' : 'alert-danger'}`}
+                        style={{ marginBottom: '14px' }}>
+                        {emailMsg}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="btn-primary"
+                      disabled={emailSaving}
+                      style={{
+                        width: '100%',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {emailSaving ? (
+                        <>
+                          <div className="spinner"
+                            style={{ width: '14px', height: '14px' }} />
+                          Connecting...
+                        </>
+                      ) : (
+                        <>
+                          <Icons.Check />
+                          Save and connect
+                        </>
+                      )}
+                    </button>
+                  </form>
+                )}
               </div>
-            )}
+            </div>
+          )}
 
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={passwordSaving}
-            >
-              {passwordSaving ? (
-                <>
-                  <div className="spinner"
-                    style={{ width: '14px', height: '14px' }} />
-                  Updating...
-                </>
-              ) : 'Update Password'}
-            </button>
-          </form>
+          {/* PASSWORD TAB */}
+          {activeTab === 'password' && (
+            <div className="card">
+              <div style={{ marginBottom: '20px' }}>
+                <h2 className="section-title">Change password</h2>
+                <p style={{
+                  fontSize: '13px',
+                  color: 'var(--muted-foreground)',
+                  marginTop: '4px',
+                }}>
+                  Choose a strong password of at least 8 characters
+                </p>
+              </div>
+
+              <form onSubmit={changePassword}
+                style={{ maxWidth: '400px' }}>
+                <div className="form-group">
+                  <label className="label">New password</label>
+                  <div style={{ position: 'relative' }}>
+                    <span style={{
+                      position: 'absolute', left: '10px',
+                      top: '50%', transform: 'translateY(-50%)',
+                      color: 'var(--muted-foreground)', display: 'flex',
+                    }}>
+                      <Icons.Lock />
+                    </span>
+                    <input
+                      className="input"
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Min. 8 characters"
+                      style={{ paddingLeft: '34px' }}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="label">Confirm new password</label>
+                  <div style={{ position: 'relative' }}>
+                    <span style={{
+                      position: 'absolute', left: '10px',
+                      top: '50%', transform: 'translateY(-50%)',
+                      color: 'var(--muted-foreground)', display: 'flex',
+                    }}>
+                      <Icons.Lock />
+                    </span>
+                    <input
+                      className="input"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Repeat password"
+                      style={{ paddingLeft: '34px' }}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {passwordMsg && (
+                  <div className={`alert ${passwordMsg.includes('✅')
+                    ? 'alert-success' : 'alert-danger'}`}
+                    style={{ marginBottom: '14px' }}>
+                    {passwordMsg}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={passwordSaving}
+                >
+                  {passwordSaving ? (
+                    <>
+                      <div className="spinner"
+                        style={{ width: '14px', height: '14px' }} />
+                      Updating...
+                    </>
+                  ) : (
+                    <>
+                      <Icons.Check />
+                      Update password
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          )}
         </div>
-      )}
+      </div>
+
+      <style jsx global>{`
+        @media (max-width: 768px) {
+          .settings-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .profile-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
+      `}</style>
     </div>
   )
 }
