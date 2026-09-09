@@ -1,6 +1,8 @@
 // it's for openStreetMap
 
 import { createClient } from '@/lib/supabase/server'
+// just to check error ---------------------------------1
+// console.log("BUSINESSES ROUTE FILE LOADED")
 
 // Convert niche name to OpenStreetMap amenity/shop tag
 function nicheToOSMTag(niche) {
@@ -52,7 +54,7 @@ async function getCityCoordinates(city, country) {
     const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`
 
     const response = await fetch(url, {
-      headers: { 'User-Agent': 'ColdE-App/1.0 (colde.vercel.app)' },
+      headers: { 'User-Agent': 'ColdE-App/1.0 (https://colde-indol.vercel.app)' },
     })
 
     const data = await response.json()
@@ -74,28 +76,55 @@ async function getCityCoordinates(city, country) {
 async function searchBusinesses(osmTag, lat, lon, radiusKm = 10) {
   const radiusMeters = radiusKm * 1000
 
-  const query = `
-    [out:json][timeout:25];
-    (
-      node["${osmTag.key}"="${osmTag.value}"](around:${radiusMeters},${lat},${lon});
-      way["${osmTag.key}"="${osmTag.value}"](around:${radiusMeters},${lat},${lon});
-    );
-    out body;
-    >;
-    out skt qt;
-  `
+  // Simplified clean query that works reliably
+  const query = `[out:json][timeout:30];(node["${osmTag.key}"="${osmTag.value}"](around:${radiusMeters},${lat},${lon});way["${osmTag.key}"="${osmTag.value}"](around:${radiusMeters},${lat},${lon}););out tags;`
 
-  const response = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `data=${encodeURIComponent(query)}`,
-    signal: AbortSignal.timeout(30000),
-  })
+  console.log('Overpass query:', query)
 
-  if (!response.ok) throw new Error('Overpass API error')
+  // Try primary server first then fallback
+  const servers = [
+    'https://overpass-api.de/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+  ]
 
-  const data = await response.json()
-  return data.elements || []
+  let lastError = null
+
+  for (const server of servers) {
+    try {
+      console.log(`Trying server: ${server}`)
+
+      const response = await fetch(server, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': 'ColdE-App/1.0',
+        },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: AbortSignal.timeout(25000),
+      })
+
+      console.log(`Server response status: ${response.status}`)
+
+      if (!response.ok) {
+        lastError = new Error(`Server ${server} returned ${response.status}`)
+        continue
+      }
+
+      const text = await response.text()
+      console.log('Raw response length:', text.length)
+
+      const data = JSON.parse(text)
+      return data.elements || []
+
+    } catch (err) {
+      console.error(`Server ${server} failed:`, err.message)
+      lastError = err
+      continue
+    }
+  }
+
+  throw lastError || new Error('All Overpass servers failed')
 }
 
 // Check if business has a website
@@ -137,10 +166,15 @@ function extractBusinessInfo(element, niche, country, city) {
 }
 
 export async function POST(request) {
+  // to fix the issue of openStreetMap is not working//--------1
+  // console.log("BUSINESS FINDER ROUTE HIT")
   try {
     // Verify user is logged in
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
+
+    //just to check the error ----------------1
+    console.log("User:", user?.email)
 
     if (!user) {
       return Response.json(
@@ -162,6 +196,9 @@ export async function POST(request) {
     console.log(`Finding coordinates for: ${city || country}`)
     const coords = await getCityCoordinates(city, country)
 
+    //check ------------------------1
+    // console.log("Coordinates:", coords)
+
     if (!coords) {
       return Response.json(
         { error: `Could not find location: ${city || country}` },
@@ -182,6 +219,9 @@ export async function POST(request) {
       coords.lon,
       15 // 15km radius
     )
+
+    // check -----------------1
+    // console.log("OSM Results:", elements.length)
 
     console.log(`Found ${elements.length} raw results from OSM`)
 
