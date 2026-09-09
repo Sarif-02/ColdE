@@ -8,6 +8,7 @@ import nodemailer from 'nodemailer'
 export async function GET(request) {
   try {
     // Security check — only Vercel can call this
+    // vercel need pro to use job schedular there now i am using github action schedular
     // or you manually with the secret
     const authHeader = request.headers.get('authorization')
     if (

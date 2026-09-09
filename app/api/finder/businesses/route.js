@@ -1,4 +1,140 @@
+// it's for openStreetMap
+
 import { createClient } from '@/lib/supabase/server'
+
+// Convert niche name to OpenStreetMap amenity/shop tag
+function nicheToOSMTag(niche) {
+  const map = {
+    'Restaurant': { key: 'amenity', value: 'restaurant' },
+    'Bakery': { key: 'shop', value: 'bakery' },
+    'Cafe': { key: 'amenity', value: 'cafe' },
+    'Pizza Shop': { key: 'amenity', value: 'restaurant' },
+    'Dentist': { key: 'amenity', value: 'dentist' },
+    'Doctor': { key: 'amenity', value: 'doctors' },
+    'Physiotherapist': { key: 'amenity', value: 'physiotherapist' },
+    'Optician': { key: 'shop', value: 'optician' },
+    'Gym': { key: 'leisure', value: 'fitness_centre' },
+    'Yoga Studio': { key: 'sport', value: 'yoga' },
+    'Spa': { key: 'leisure', value: 'spa' },
+    'Salon': { key: 'shop', value: 'hairdresser' },
+    'Barber': { key: 'shop', value: 'hairdresser' },
+    'Lawyer': { key: 'amenity', value: 'lawyers' },
+    'Accountant': { key: 'office', value: 'accountant' },
+    'Real Estate Agent': { key: 'office', value: 'estate_agent' },
+    'Plumber': { key: 'craft', value: 'plumber' },
+    'Electrician': { key: 'craft', value: 'electrician' },
+    'Carpenter': { key: 'craft', value: 'carpenter' },
+    'Painter': { key: 'craft', value: 'painter' },
+    'Florist': { key: 'shop', value: 'florist' },
+    'Boutique': { key: 'shop', value: 'clothes' },
+    'Jewelry Store': { key: 'shop', value: 'jewelry' },
+    'Shoe Store': { key: 'shop', value: 'shoes' },
+    'Hotel': { key: 'tourism', value: 'hotel' },
+    'Guest House': { key: 'tourism', value: 'guest_house' },
+    'Travel Agency': { key: 'shop', value: 'travel_agency' },
+    'Photographer': { key: 'craft', value: 'photographer' },
+    'Caterer': { key: 'amenity', value: 'restaurant' },
+    'Tailor': { key: 'shop', value: 'tailor' },
+    'Mechanic': { key: 'shop', value: 'car_repair' },
+    'Car Wash': { key: 'amenity', value: 'car_wash' },
+    'Pet Shop': { key: 'shop', value: 'pet' },
+    'Furniture Store': { key: 'shop', value: 'furniture' },
+    'Interior Designer': { key: 'office', value: 'interior_design' },
+    'Architect': { key: 'office', value: 'architect' },
+  }
+  return map[niche] || { key: 'amenity', value: 'restaurant' }
+}
+
+// Get city coordinates using Nominatim
+async function getCityCoordinates(city, country) {
+  try {
+    const query = city ? `${city}, ${country}` : country
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`
+
+    const response = await fetch(url, {
+      headers: { 'User-Agent': 'ColdE-App/1.0 (colde.vercel.app)' },
+    })
+
+    const data = await response.json()
+
+    if (data.length === 0) return null
+
+    return {
+      lat: parseFloat(data[0].lat),
+      lon: parseFloat(data[0].lon),
+      displayName: data[0].display_name,
+    }
+  } catch (err) {
+    console.error('Geocoding error:', err)
+    return null
+  }
+}
+
+// Search businesses using Overpass API
+async function searchBusinesses(osmTag, lat, lon, radiusKm = 10) {
+  const radiusMeters = radiusKm * 1000
+
+  const query = `
+    [out:json][timeout:25];
+    (
+      node["${osmTag.key}"="${osmTag.value}"](around:${radiusMeters},${lat},${lon});
+      way["${osmTag.key}"="${osmTag.value}"](around:${radiusMeters},${lat},${lon});
+    );
+    out body;
+    >;
+    out skt qt;
+  `
+
+  const response = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `data=${encodeURIComponent(query)}`,
+    signal: AbortSignal.timeout(30000),
+  })
+
+  if (!response.ok) throw new Error('Overpass API error')
+
+  const data = await response.json()
+  return data.elements || []
+}
+
+// Check if business has a website
+function hasWebsite(tags) {
+  return !!(
+    tags?.website ||
+    tags?.['contact:website'] ||
+    tags?.url
+  )
+}
+
+// Extract useful info from OSM tags
+function extractBusinessInfo(element, niche, country, city) {
+  const tags = element.tags || {}
+
+  const name = tags.name || tags['name:en'] || 'Unknown Business'
+  const phone = tags.phone || tags['contact:phone'] || tags['contact:mobile'] || null
+  const email = tags.email || tags['contact:email'] || null
+  const street = tags['addr:street'] || ''
+  const housenumber = tags['addr:housenumber'] || ''
+  const postcode = tags['addr:postcode'] || ''
+  const district = tags['addr:suburb'] || tags['addr:district'] || city || ''
+
+  const address = [housenumber, street, district, postcode, country]
+    .filter(Boolean)
+    .join(', ')
+
+  return {
+    name,
+    address: address || `${city || country}`,
+    phone,
+    email,
+    niche,
+    country,
+    city: city || '',
+    hasWebsite: false,
+    source: 'OpenStreetMap',
+  }
+}
 
 export async function POST(request) {
   try {
@@ -13,8 +149,7 @@ export async function POST(request) {
       )
     }
 
-    const { niche, country, city, limit = 20 } =
-      await request.json()
+    const { niche, country, city, limit = 20 } = await request.json()
 
     if (!niche || !country) {
       return Response.json(
@@ -23,80 +158,178 @@ export async function POST(request) {
       )
     }
 
-    // Build search query
-    const searchQuery = city
-      ? `${niche} in ${city} ${country}`
-      : `${niche} in ${country}`
+    // Step 1 — Get coordinates for the location
+    console.log(`Finding coordinates for: ${city || country}`)
+    const coords = await getCityCoordinates(city, country)
 
-    // Call Google Places Text Search API
-    const placesResponse = await fetch(
-      `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(searchQuery)}&key=${process.env.GOOGLE_PLACES_API_KEY}`
-    )
-
-    const placesData = await placesResponse.json()
-
-    if (placesData.status !== 'OK' && placesData.status !== 'ZERO_RESULTS') {
-      console.error('Places API error:', placesData.status)
+    if (!coords) {
       return Response.json(
-        { error: `Places API error: ${placesData.status}` },
-        { status: 500 }
+        { error: `Could not find location: ${city || country}` },
+        { status: 400 }
       )
     }
 
-    const places = placesData.results || []
+    console.log(`Coordinates found: ${coords.lat}, ${coords.lon}`)
 
-    // Filter businesses that have NO website
-    // and get their details
+    // Step 2 — Get OSM tag for this niche
+    const osmTag = nicheToOSMTag(niche)
+    console.log(`Searching OSM for: ${osmTag.key}=${osmTag.value}`)
+
+    // Step 3 — Search businesses on OpenStreetMap
+    const elements = await searchBusinesses(
+      osmTag,
+      coords.lat,
+      coords.lon,
+      15 // 15km radius
+    )
+
+    console.log(`Found ${elements.length} raw results from OSM`)
+
+    // Step 4 — Filter businesses WITHOUT websites
     const businessesWithoutWebsite = []
 
-    for (const place of places) {
+    for (const element of elements) {
       if (businessesWithoutWebsite.length >= limit) break
 
-      try {
-        // Get full details for each place
-        const detailsResponse = await fetch(
-          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,website,formatted_phone_number,rating,types&key=${process.env.GOOGLE_PLACES_API_KEY}`
-        )
+      const tags = element.tags || {}
 
-        const detailsData = await detailsResponse.json()
-        const details = detailsData.result
+      // Skip if no name
+      if (!tags.name) continue
 
-        // Only include if NO website found
-        if (!details.website) {
-          businessesWithoutWebsite.push({
-            name: details.name || place.name,
-            address: details.formatted_address
-              || place.formatted_address,
-            phone: details.formatted_phone_number || null,
-            rating: details.rating || place.rating || null,
-            placeId: place.place_id,
-            niche,
-            country,
-            city: city || '',
-            hasWebsite: false,
-          })
-        }
-      } catch (err) {
-        console.error('Place details error:', err)
-        continue
-      }
+      // Skip if has website
+      if (hasWebsite(tags)) continue
 
-      // Small delay to respect API rate limits
-      await new Promise((r) => setTimeout(r, 200))
+      const business = extractBusinessInfo(
+        element, niche, country, city
+      )
+      businessesWithoutWebsite.push(business)
     }
+
+    console.log(`Businesses without website: ${businessesWithoutWebsite.length}`)
 
     return Response.json({
       success: true,
       businesses: businessesWithoutWebsite,
       total: businessesWithoutWebsite.length,
-      searched: places.length,
+      searched: elements.length,
+      location: coords.displayName,
+      source: 'OpenStreetMap (Overpass API)',
     })
 
   } catch (error) {
     console.error('Business finder error:', error)
     return Response.json(
-      { error: 'Failed to find businesses' },
+      { error: 'Failed to find businesses: ' + error.message },
       { status: 500 }
     )
   }
 }
+
+
+
+// google place API billing is not working so that's why i am using openStreetMap
+
+
+
+// import { createClient } from '@/lib/supabase/server'
+
+// export async function POST(request) {
+//   try {
+//     // Verify user is logged in
+//     const supabase = await createClient()
+//     const { data: { user } } = await supabase.auth.getUser()
+
+//     if (!user) {
+//       return Response.json(
+//         { error: 'Unauthorized' },
+//         { status: 401 }
+//       )
+//     }
+
+//     const { niche, country, city, limit = 20 } =
+//       await request.json()
+
+//     if (!niche || !country) {
+//       return Response.json(
+//         { error: 'Niche and country are required' },
+//         { status: 400 }
+//       )
+//     }
+
+//     // Build search query
+//     const searchQuery = city
+//       ? `${niche} in ${city} ${country}`
+//       : `${niche} in ${country}`
+
+//     // Call Google Places Text Search API
+//     const placesResponse = await fetch(
+//       `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(searchQuery)}&key=${process.env.GOOGLE_PLACES_API_KEY}`
+//     )
+
+//     const placesData = await placesResponse.json()
+
+//     if (placesData.status !== 'OK' && placesData.status !== 'ZERO_RESULTS') {
+//       console.error('Places API error:', placesData.status)
+//       return Response.json(
+//         { error: `Places API error: ${placesData.status}` },
+//         { status: 500 }
+//       )
+//     }
+
+//     const places = placesData.results || []
+
+//     // Filter businesses that have NO website
+//     // and get their details
+//     const businessesWithoutWebsite = []
+
+//     for (const place of places) {
+//       if (businessesWithoutWebsite.length >= limit) break
+
+//       try {
+//         // Get full details for each place
+//         const detailsResponse = await fetch(
+//           `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,website,formatted_phone_number,rating,types&key=${process.env.GOOGLE_PLACES_API_KEY}`
+//         )
+
+//         const detailsData = await detailsResponse.json()
+//         const details = detailsData.result
+
+//         // Only include if NO website found
+//         if (!details.website) {
+//           businessesWithoutWebsite.push({
+//             name: details.name || place.name,
+//             address: details.formatted_address
+//               || place.formatted_address,
+//             phone: details.formatted_phone_number || null,
+//             rating: details.rating || place.rating || null,
+//             placeId: place.place_id,
+//             niche,
+//             country,
+//             city: city || '',
+//             hasWebsite: false,
+//           })
+//         }
+//       } catch (err) {
+//         console.error('Place details error:', err)
+//         continue
+//       }
+
+//       // Small delay to respect API rate limits
+//       await new Promise((r) => setTimeout(r, 200))
+//     }
+
+//     return Response.json({
+//       success: true,
+//       businesses: businessesWithoutWebsite,
+//       total: businessesWithoutWebsite.length,
+//       searched: places.length,
+//     })
+
+//   } catch (error) {
+//     console.error('Business finder error:', error)
+//     return Response.json(
+//       { error: 'Failed to find businesses' },
+//       { status: 500 }
+//     )
+//   }
+// }
