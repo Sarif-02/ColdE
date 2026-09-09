@@ -171,6 +171,8 @@ export default function NewCampaignPage() {
     saturday: false, sunday: false,
   })
 
+  const [sendFollowUp, setSendFollowUp] = useState(true)
+
   // Step 6
   const [previewEmail, setPreviewEmail] = useState('')
   const [previewSubject, setPreviewSubject] = useState('')
@@ -293,6 +295,8 @@ export default function NewCampaignPage() {
         send_sunday: sendDays.sunday,
         status: 'active',
         emails_sent_today: 0,
+        send_follow_up: sendFollowUp,
+        follow_up_days: 3,
       })
     if (error) {
       setError('Failed to create campaign.')
@@ -1143,6 +1147,46 @@ export default function NewCampaignPage() {
                     {day.slice(0, 3)}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* Follow-up Settings */}
+            <div className="form-group">
+              <label className="label">Follow-up emails</label>
+              <div style={{
+                padding: '14px 16px',
+                borderRadius: '10px',
+                background: 'var(--background)',
+                border: '1px solid var(--card-border)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}>
+                <div>
+                  <p style={{
+                    fontSize: '14px',
+                    fontWeight: '500',
+                    color: 'var(--foreground)',
+                    margin: 0,
+                  }}>
+                    Send follow-up if no reply
+                  </p>
+                  <p style={{
+                    fontSize: '12px',
+                    color: 'var(--muted-foreground)',
+                    margin: '3px 0 0',
+                  }}>
+                    Automatically follow up after 3 days
+                  </p>
+                </div>
+                <label className="toggle">
+                  <input
+                    type="checkbox"
+                    checked={sendFollowUp}
+                    onChange={(e) => setSendFollowUp(e.target.checked)}
+                  />
+                  <span className="toggle-slider" />
+                </label>
               </div>
             </div>
 
