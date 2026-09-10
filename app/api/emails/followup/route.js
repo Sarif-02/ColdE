@@ -1,23 +1,23 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import nodemailer from 'nodemailer'
 
-// Allow both scheduler calls and authenticated users
-const authHeader = request.headers.get('authorization')
-const isScheduler = authHeader === `Bearer ${process.env.CRON_SECRET}`
-
-if (!isScheduler) {
-    // Check if regular user is logged in
-    const { createClient } = await import('@/lib/supabase/server')
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-        return Response.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-}
-
-
 export async function POST(request) {
     try {
+
+        // Allow both scheduler calls and authenticated users
+        const authHeader = request.headers.get('authorization')
+        const isScheduler = authHeader === `Bearer ${process.env.CRON_SECRET}`
+
+        if (!isScheduler) {
+            // Check if regular user is logged in
+            const { createClient } = await import('@/lib/supabase/server')
+            const supabase = await createClient()
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) {
+                return Response.json({ error: 'Unauthorized' }, { status: 401 })
+            }
+        }
+
         const adminSupabase = createAdminClient()
 
         // Get all emails sent 3+ days ago

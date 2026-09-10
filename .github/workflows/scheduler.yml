@@ -17,16 +17,25 @@ jobs:
             -X GET \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             "https://colde.vercel.app/api/scheduler")
-          echo "Scheduler status: $response"
+          echo "✅ Scheduler status: $response"
 
-      - name: Run follow-up emails
+      - name: Check for replies
+        run: |
+          response=$(curl -s -o /dev/null -w "%{http_code}" \
+            -X POST \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json" \
+            "https://colde.vercel.app/api/replies/detect")
+          echo "✅ Reply detection status: $response"
+
+      - name: Send follow-up emails
         run: |
           response=$(curl -s -o /dev/null -w "%{http_code}" \
             -X POST \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             "https://colde.vercel.app/api/emails/followup")
-          echo "Follow-up status: $response"
+          echo "✅ Follow-up status: $response"
 
       - name: Done
-        run: echo "✅ All jobs completed at $(date)"
+        run: echo "🎉 All jobs completed at $(date)"

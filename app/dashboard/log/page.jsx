@@ -204,6 +204,30 @@ export default function EmailLogPage() {
         </button>
       </div>
 
+      {/* Check Replies button after expoer Csv button*/}
+      <button
+        onClick={async () => {
+          try {
+            const res = await fetch('/api/replies/detect', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+            })
+            const data = await res.json()
+            if (data.repliesFound > 0) {
+              alert(`✅ Found ${data.repliesFound} new replies!`)
+              loadEmails()
+            } else {
+              alert('No new replies found')
+            }
+          } catch {
+            alert('Failed to check replies')
+          }
+        }}
+        className="btn-secondary"
+      >
+        🔄 Check Replies
+      </button>
+
       {/* Stats */}
       <div style={{
         display: 'grid',
@@ -380,11 +404,10 @@ export default function EmailLogPage() {
                         )}
                       </td>
                       <td>
-                        <span className={`badge ${
-                          email.status === 'sent'
+                        <span className={`badge ${email.status === 'sent'
                             ? 'badge-success'
                             : 'badge-danger'
-                        }`}>
+                          }`}>
                           {email.status === 'sent'
                             ? '✓ Sent'
                             : '✕ Failed'}
