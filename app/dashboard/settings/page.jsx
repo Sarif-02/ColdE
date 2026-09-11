@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
+import { useSearchParams } from 'next/navigation'
 
 const Icons = {
   User: () => (
@@ -61,6 +62,12 @@ const Icons = {
 
 export default function SettingsPage() {
   const { user, profile } = useAuth()
+
+  const searchParams = useSearchParams()
+
+  const error = searchParams.get('error')
+  const connected = searchParams.get('connected')
+
   const [activeTab, setActiveTab] = useState('profile')
 
   // Profile
@@ -183,7 +190,9 @@ export default function SettingsPage() {
     { id: 'password', label: 'Password', icon: Icons.Lock },
   ]
 
+
   return (
+
     <div className="animate-fade-in">
 
       {/* Header */}
@@ -558,27 +567,17 @@ export default function SettingsPage() {
                       Click below to connect Gmail.
                       Your password is never shared.
                     </div>
-                    <button
-                      onClick={async () => {
-                        const supabase = createClient()
-                        await supabase.auth.signInWithOAuth({
-                          provider: 'google',
-                          options: {
-                            redirectTo: `${window.location.origin}/auth/callback`,
-                            scopes: 'https://www.googleapis.com/auth/gmail.send',
-                          },
-                        })
-                      }}
-                      className="btn-primary"
-                      style={{
-                        width: '100%',
-                        justifyContent: 'center',
-                      }}
-                    >
+                    <a href="/api/emails/connect" className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
                       Connect Gmail account
-                    </button>
+                    </a>
                   </div>
                 )}
+
+                {error === 'gmail_denied' && <div className="alert alert-error">You cancelled the Gmail connection.</div>}
+                {error === 'gmail_token_failed' && <div className="alert alert-error">Google rejected the connection. Please try again.</div>}
+                {error === 'gmail_save_failed' && <div className="alert alert-error">Connected to Google, but saving failed. Try again.</div>}
+                {error && !['gmail_denied', 'gmail_token_failed', 'gmail_save_failed'].includes(error) && <div className="alert alert-error">Something went wrong connecting Gmail.</div>}
+                {connected === 'success' && <div className="alert alert-success">Gmail connected successfully!</div>}
 
                 {/* SMTP Method */}
                 {emailMethod === 'smtp' && (
