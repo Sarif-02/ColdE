@@ -559,6 +559,12 @@ export default function SettingsPage() {
                   ))}
                 </div>
 
+                {error === 'gmail_denied' && <div className="alert alert-error">You cancelled the Gmail connection.</div>}
+                {error === 'gmail_token_failed' && <div className="alert alert-error">Google rejected the connection. Please try again.</div>}
+                {error === 'gmail_save_failed' && <div className="alert alert-error">Connected to Google, but saving failed. Try again.</div>}
+                {error && !['gmail_denied', 'gmail_token_failed', 'gmail_save_failed'].includes(error) && <div className="alert alert-error">Something went wrong connecting Gmail.</div>}
+                {connected === 'success' && <div className="alert alert-success">Gmail connected successfully!</div>}
+
                 {/* Gmail Method */}
                 {emailMethod === 'gmail' && (
                   <div>
@@ -567,17 +573,12 @@ export default function SettingsPage() {
                       Click below to connect Gmail.
                       Your password is never shared.
                     </div>
-                    <a href="/api/emails/connect" className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+                    <a href="/api/gmail/connect" className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
                       Connect Gmail account
                     </a>
                   </div>
                 )}
 
-                {error === 'gmail_denied' && <div className="alert alert-error">You cancelled the Gmail connection.</div>}
-                {error === 'gmail_token_failed' && <div className="alert alert-error">Google rejected the connection. Please try again.</div>}
-                {error === 'gmail_save_failed' && <div className="alert alert-error">Connected to Google, but saving failed. Try again.</div>}
-                {error && !['gmail_denied', 'gmail_token_failed', 'gmail_save_failed'].includes(error) && <div className="alert alert-error">Something went wrong connecting Gmail.</div>}
-                {connected === 'success' && <div className="alert alert-success">Gmail connected successfully!</div>}
 
                 {/* SMTP Method */}
                 {emailMethod === 'smtp' && (

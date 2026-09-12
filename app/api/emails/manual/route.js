@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import nodemailer from 'nodemailer'
+import { getTransporterForProfile } from '@/lib/mailer'
+import { sendEmailForProfile } from '@/lib/mailer'
 
 export async function POST(request) {
   try {
@@ -14,6 +15,8 @@ export async function POST(request) {
         { status: 401 }
       )
     }
+
+    const adminSupabase = createAdminClient()
 
     const {
       recipientEmail,
@@ -131,10 +134,9 @@ Respond ONLY in this exact JSON format with no extra text:
     }
 
     // Step 2 — Get sender config from database
-    const adminSupabase = createAdminClient()
     const { data: profile } = await adminSupabase
       .from('profiles')
-      .select('sender_email, sender_email_token, sender_connected')
+      .select('id, sender_email, sender_email_token, sender_connected, sender_refresh_token, sender_token_expires_at')
       .eq('id', user.id)
       .single()
 
@@ -145,56 +147,28 @@ Respond ONLY in this exact JSON format with no extra text:
       )
     }
 
-    // Step 3 — Send the email directly with Nodemailer
-    const config = typeof profile.sender_email_token === 'string'
-      ? JSON.parse(profile.sender_email_token)
-      : profile.sender_email_token
+    // temperary error checking of email sending ----------------
+    // console.log('Access token (FULL):', profile.sender_email_token)
+    // console.log('Sender email:', profile.sender_email)
+    // console.log('Token expires at:', profile.sender_token_expires_at)
+    // console.log('Current time:', new Date().toISOString())
+    //--------------------------------------
 
-    let transporter
 
-    if (
-      config?.method === 'gmail' ||
-      config?.smtp_host?.includes('gmail')
-    ) {
-      transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-          user: config.smtp_user,
-          pass: config.smtp_pass,
-        },
-      })
-    } else {
-      transporter = nodemailer.createTransport({
-        host: config.smtp_host,
-        port: parseInt(config.smtp_port || '587'),
-        secure: config.smtp_port === '465',
-        auth: {
-          user: config.smtp_user,
-          pass: config.smtp_pass,
-        },
-      })
-    }
-
-    // Send email
-    await transporter.sendMail({
-      from: `${senderName || 'ColdE'} <${profile.sender_email}>`,
+    // ...
+    await sendEmailForProfile(adminSupabase, profile, {
       to: recipientEmail,
       subject,
-      text: body,
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; 
-          margin: 0 auto; padding: 20px; color: #333;">
-          ${body.split('\n').map((line) =>
-        line.trim()
-          ? `<p style="margin: 0 0 12px; line-height: 1.6;">${line}</p>`
-          : '<br/>'
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
+      ${body.split('\n').map((line) =>
+        line.trim() ? `<p style="margin: 0 0 12px; line-height: 1.6;">${line}</p>` : '<br/>'
       ).join('')}
-          <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
-          <p style="font-size: 11px; color: #999;">
-            Sent via ColdE — AI Email Outreach
-          </p>
-        </div>
-      `,
+      <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
+      <p style="font-size: 11px; color: #999;">Sent via ColdE — AI Email Outreach</p>
+    </div>
+  `,
+      text: body,
     })
 
     // Step 4 — Log to database
@@ -249,10 +223,11 @@ Respond ONLY in this exact JSON format with no extra text:
     })
 
   } catch (error) {
-    console.error('Manual email error:', error)
+    console.error(error)
+
     return Response.json(
-      { error: error.message || 'Server error' },
+      { error: error.message },
       { status: 500 }
     )
   }
-}
+} 

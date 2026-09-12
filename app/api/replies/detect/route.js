@@ -1,20 +1,18 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getValidAccessToken } from '@/lib/mailer'
 import { google } from 'googleapis'
 
 // Check Gmail inbox for replies to sent emails
-async function checkGmailReplies(senderConfig, sentEmails) {
+async function checkGmailReplies(
+  adminSupabase,
+  profile,
+  sentEmails
+) {
   try {
-    const config = typeof senderConfig === 'string'
-      ? JSON.parse(senderConfig)
-      : senderConfig
-
-    // Only works with Gmail OAuth or Gmail SMTP
-    if (
-      config?.method !== 'gmail' &&
-      !config?.smtp_host?.includes('gmail')
-    ) {
-      return []
-    }
+    const accessToken = await getValidAccessToken(
+      adminSupabase,
+      profile
+    )
 
     // Set up Gmail API with OAuth2
     const oauth2Client = new google.auth.OAuth2(
@@ -23,17 +21,10 @@ async function checkGmailReplies(senderConfig, sentEmails) {
       `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`
     )
 
-    // Use the stored token
-    if (config.access_token) {
-      oauth2Client.setCredentials({
-        access_token: config.access_token,
-        refresh_token: config.refresh_token,
-      })
-    } else {
-      // Fall back to App Password method
-      // We check by searching Gmail for replies
-      return await checkRepliesViaIMAP(config, sentEmails)
-    }
+    oauth2Client.setCredentials({
+      access_token: accessToken,
+      refresh_token: profile.sender_refresh_token,
+    })
 
     const gmail = google.gmail({ version: 'v1', auth: oauth2Client })
 
@@ -70,13 +61,10 @@ async function checkGmailReplies(senderConfig, sentEmails) {
 
         const headers = fullMsg.payload?.headers || []
         const from = headers.find(h => h.name === 'From')?.value || ''
-        const subject = headers.find(h => h.name === 'Subject')?.value || ''
 
-        // Extract email from From field
         const fromEmailMatch = from.match(/<(.+?)>/) || [null, from]
         const fromEmail = fromEmailMatch[1]?.toLowerCase().trim()
 
-        // Check if this is a reply from someone we emailed
         if (fromEmail && sentAddresses.has(fromEmail)) {
           repliedEmails.push(fromEmail)
         }
@@ -117,7 +105,7 @@ export async function POST(request) {
       // Check all users
       const { data: profiles } = await adminSupabase
         .from('profiles')
-        .select('id, sender_email, sender_email_token, sender_connected')
+        .select('id, sender_email, sender_email_token, sender_refresh_token, sender_token_expires_at, sender_connected')
         .eq('sender_connected', true)
 
       usersToCheck = profiles || []
@@ -136,7 +124,7 @@ export async function POST(request) {
 
       const { data: profile } = await adminSupabase
         .from('profiles')
-        .select('id, sender_email, sender_email_token, sender_connected')
+        .select('id, sender_email, sender_email_token, sender_refresh_token, sender_token_expires_at, sender_connected')
         .eq('id', user.id)
         .single()
 
@@ -165,7 +153,8 @@ export async function POST(request) {
 
         // Check Gmail for replies
         const repliedAddresses = await checkGmailReplies(
-          profile.sender_email_token,
+          adminSupabase,
+          profile,
           sentEmails
         )
 

@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import nodemailer from 'nodemailer'
+import { sendEmailForProfile } from '@/lib/mailer'
+
 
 export async function POST(request) {
     try {
@@ -39,8 +40,11 @@ export async function POST(request) {
           email_type
         ),
         profiles(
+          id,
           sender_email,
           sender_email_token,
+          sender_refresh_token,
+          sender_token_expires_at,
           sender_connected,
           full_name,
           agency_name,
@@ -74,10 +78,6 @@ export async function POST(request) {
 
                 // Skip if sender not connected
                 if (!email.profiles?.sender_connected) continue
-
-                const senderConfig = typeof email.profiles.sender_email_token === 'string'
-                    ? JSON.parse(email.profiles.sender_email_token)
-                    : email.profiles.sender_email_token
 
                 // Generate follow-up email content
                 let followUpSubject = `Re: ${email.email_subject}`
@@ -126,48 +126,22 @@ export async function POST(request) {
                     }
                 }
 
-                // Create transporter
-                let transporter
-                if (
-                    senderConfig?.method === 'gmail' ||
-                    senderConfig?.smtp_host?.includes('gmail')
-                ) {
-                    transporter = nodemailer.createTransport({
-                        service: 'gmail',
-                        auth: {
-                            user: senderConfig.smtp_user,
-                            pass: senderConfig.smtp_pass,
-                        },
-                    })
-                } else {
-                    transporter = nodemailer.createTransport({
-                        host: senderConfig.smtp_host,
-                        port: parseInt(senderConfig.smtp_port || '587'),
-                        secure: senderConfig.smtp_port === '465',
-                        auth: {
-                            user: senderConfig.smtp_user,
-                            pass: senderConfig.smtp_pass,
-                        },
-                    })
-                }
 
-                // Send follow-up
-                await transporter.sendMail({
-                    from: `${email.profiles?.full_name || 'Sarif'} <${email.profiles.sender_email}>`,
+                // ...
+
+                await sendEmailForProfile(adminSupabase, email.profiles, {
                     to: email.recipient_email,
                     subject: followUpSubject,
                     text: followUpBody,
                     html: `
-            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;color:#333;">
-              ${followUpBody.split('\n').map(line =>
-                        line.trim()
-                            ? `<p style="margin:0 0 12px;line-height:1.6;">${line}</p>`
-                            : '<br/>'
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
+      ${followUpBody.split('\n').map((line) =>
+                        line.trim() ? `<p style="margin: 0 0 12px; line-height: 1.6;">${line}</p>` : '<br/>'
                     ).join('')}
-              <hr style="border:none;border-top:1px solid #eee;margin:24px 0;"/>
-              <p style="font-size:11px;color:#999;">Sent via ColdE</p>
-            </div>
-          `,
+      <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
+      <p style="font-size: 11px; color: #999;">Sent via ColdE — AI Email Outreach</p>
+    </div>
+  `,
                 })
 
                 // Mark follow-up as sent in database

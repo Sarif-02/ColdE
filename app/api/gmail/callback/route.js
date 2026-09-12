@@ -7,10 +7,10 @@ export async function GET(request) {
     const googleError = searchParams.get('error') // e.g. 'access_denied' if user clicks Cancel
 
     if (googleError) {
-        return NextResponse.redirect(`${origin}/settings?error=gmail_denied`)
+        return NextResponse.redirect(`${origin}/dashboard/settings?error=gmail_denied`)
     }
     if (!code) {
-        return NextResponse.redirect(`${origin}/settings?error=gmail_no_code`)
+        return NextResponse.redirect(`${origin}/dashboard/settings?error=gmail_no_code`)
     }
 
     try {
@@ -36,7 +36,7 @@ export async function GET(request) {
 
         if (!tokenRes.ok || !tokens.access_token) {
             console.error('Google token exchange failed:', tokens)
-            return NextResponse.redirect(`${origin}/settings?error=gmail_token_failed`)
+            return NextResponse.redirect(`${origin}/dashboard/settings?error=gmail_token_failed`)
         }
 
         // Get the connected Gmail address
@@ -44,7 +44,7 @@ export async function GET(request) {
             headers: { Authorization: `Bearer ${tokens.access_token}` },
         })
         if (!profileRes.ok) {
-            return NextResponse.redirect(`${origin}/settings?error=gmail_profile_failed`)
+            return NextResponse.redirect(`${origin}/dashboard/settings?error=gmail_profile_failed`)
         }
         const profile = await profileRes.json()
 
@@ -54,23 +54,25 @@ export async function GET(request) {
             console.warn('No refresh_token returned for', profile.email)
         }
 
-        const { error: dbError } = await supabase.from('sender_emails').upsert({
-            user_id: user.id,
-            email: profile.email,
-            provider: 'gmail_oauth',
-            access_token: tokens.access_token,
-            refresh_token: tokens.refresh_token,
-            expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
-        }, { onConflict: 'user_id,email' })
+        const { error: dbError } = await supabase
+            .from('profiles')
+            .update({
+                sender_email: profile.email,
+                sender_email_token: tokens.access_token,
+                sender_refresh_token: tokens.refresh_token,
+                sender_token_expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
+                sender_connected: true,
+            })
+            .eq('id', user.id)
 
         if (dbError) {
             console.error('Failed to save sender email:', dbError)
-            return NextResponse.redirect(`${origin}/settings?error=gmail_save_failed`)
+            return NextResponse.redirect(`${origin}/dashboard/settings?error=gmail_save_failed`)
         }
 
-        return NextResponse.redirect(`${origin}/settings?connected=success`)
+        return NextResponse.redirect(`${origin}/dashboard/settings?connected=success`)
     } catch (err) {
         console.error('Unexpected error in Gmail callback:', err)
-        return NextResponse.redirect(`${origin}/settings?error=gmail_unexpected`)
+        return NextResponse.redirect(`${origin}/dashboard/settings?error=gmail_unexpected`)
     }
 }

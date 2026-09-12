@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import nodemailer from 'nodemailer'
+import { sendEmailForProfile } from '@/lib/mailer'
 
 // This runs every 30 minutes automatically via Vercel Cron
 // It checks all active campaigns and sends emails
@@ -8,7 +8,7 @@ import nodemailer from 'nodemailer'
 export async function GET(request) {
   try {
     // Security check — only Vercel can call this
-    // vercel need pro to use job schedular there now i am using github action schedular
+    // vercel need pro to use job schedular there now i am using github action schedular            
     // or you manually with the secret
     const authHeader = request.headers.get('authorization')
     if (
@@ -241,16 +241,10 @@ export async function GET(request) {
 
             if (!subject || !body) continue
 
-            // Send the email
-            const senderConfig = typeof userProfile
-              .sender_email_token === 'string'
-              ? JSON.parse(userProfile.sender_email_token)
-              : userProfile.sender_email_token
 
-            const transporter = createTransporter(senderConfig)
+            // ...
 
-            await transporter.sendMail({
-              from: `${userProfile.full_name || 'ColdE'} <${userProfile.sender_email}>`,
+            await sendEmailForProfile(adminSupabase, userProfile, {
               to: recipientEmail,
               subject,
               text: body,
@@ -356,34 +350,6 @@ export async function GET(request) {
       { status: 500 }
     )
   }
-}
-
-// Create nodemailer transporter from saved config
-function createTransporter(config) {
-  if (!config) throw new Error('No email config found')
-
-  if (
-    config.method === 'gmail' ||
-    config.smtp_host?.includes('gmail')
-  ) {
-    return nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: config.smtp_user,
-        pass: config.smtp_pass,
-      },
-    })
-  }
-
-  return nodemailer.createTransport({
-    host: config.smtp_host,
-    port: parseInt(config.smtp_port || '587'),
-    secure: config.smtp_port === '465',
-    auth: {
-      user: config.smtp_user,
-      pass: config.smtp_pass,
-    },
-  })
 }
 
 // Format email body as HTML
