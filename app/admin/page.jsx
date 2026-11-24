@@ -171,7 +171,7 @@ export default function AdminOverviewPage() {
   ]
 
   return (
-    <div className="animate-fade-in">
+    <div className="workspace-view">
 
       {/* Header */}
       <div className="page-header">
@@ -181,67 +181,7 @@ export default function AdminOverviewPage() {
         </p>
       </div>
 
-      {/* Stats Grid */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-        gap: '12px',
-        marginBottom: '24px',
-      }}>
-        {statCards.map((stat) => (
-          <Link
-            key={stat.label}
-            href={stat.href}
-            style={{ textDecoration: 'none' }}
-          >
-            <div className="stat-card" style={{
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              height: '100%',
-            }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = stat.color
-                e.currentTarget.style.transform = 'translateY(-2px)'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor =
-                  'var(--card-border)'
-                e.currentTarget.style.transform = 'translateY(0)'
-              }}
-            >
-              <div style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                justifyContent: 'space-between',
-                marginBottom: '14px',
-              }}>
-                <p className="stat-label">{stat.label}</p>
-                <div style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '8px',
-                  background: stat.bg,
-                  color: stat.color,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}>
-                  <stat.icon />
-                </div>
-              </div>
-              <p className="stat-value" style={{ color: stat.color }}>
-                {loading ? '—' : stat.value.toLocaleString()}
-              </p>
-              <p className="stat-change neutral"
-                style={{ marginTop: '6px' }}>
-                {stat.change}
-              </p>
-            </div>
-          </Link>
-        ))}
-      </div>
-
+      <div className="admin-metrics">{statCards.map(stat => <Link key={stat.label} href={stat.href}><span>{stat.label}</span><strong>{loading ? '…' : stat.value.toLocaleString()}</strong><small>{stat.change}</small></Link>)}</div>
       {/* Two Column Layout */}
       <div style={{
         display: 'grid',
@@ -261,7 +201,7 @@ export default function AdminOverviewPage() {
           }}>
             <h3 className="section-title">Recent users</h3>
             <Link href="/admin/users" style={{
-              fontSize: '12px',
+              fontSize: 'var(--text-sm)',
               color: 'var(--primary)',
               textDecoration: 'none',
               fontWeight: '500',
@@ -281,7 +221,7 @@ export default function AdminOverviewPage() {
             {recentUsers.length === 0 ? (
               <p style={{
                 color: 'var(--muted-foreground)',
-                fontSize: '13px',
+                fontSize: 'var(--text-sm)',
                 textAlign: 'center',
                 padding: '20px',
               }}>
@@ -293,27 +233,27 @@ export default function AdminOverviewPage() {
                 alignItems: 'center',
                 gap: '10px',
                 padding: '8px 10px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-sm)',
                 background: 'var(--background)',
               }}>
                 <div style={{
                   width: '32px',
                   height: '32px',
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #6366F1, #885CF6)',
+                  background: 'var(--accent)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: 'white',
                   fontWeight: '700',
-                  fontSize: '12px',
+                  fontSize: 'var(--text-sm)',
                   flexShrink: 0,
                 }}>
                   {user.full_name?.charAt(0)?.toUpperCase() || 'U'}
                 </div>
                 <div style={{ flex: 1, overflow: 'hidden' }}>
                   <p style={{
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: '500',
                     color: 'var(--foreground)',
                     margin: 0,
@@ -324,7 +264,7 @@ export default function AdminOverviewPage() {
                     {user.full_name || 'Unknown'}
                   </p>
                   <p style={{
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
                     margin: 0,
                   }}>
@@ -357,7 +297,7 @@ export default function AdminOverviewPage() {
               Recent emails
             </h3>
             <Link href="/admin/emails" style={{
-              fontSize: '12px',
+              fontSize: 'var(--text-sm)',
               color: 'var(--primary)',
               textDecoration: 'none',
               fontWeight: '500',
@@ -377,7 +317,7 @@ export default function AdminOverviewPage() {
             {recentEmails.length === 0 ? (
               <p style={{
                 color: 'var(--muted-foreground)',
-                fontSize: '13px',
+                fontSize: 'var(--text-sm)',
                 textAlign: 'center',
                 padding: '20px',
               }}>
@@ -389,7 +329,7 @@ export default function AdminOverviewPage() {
                 alignItems: 'center',
                 gap: '10px',
                 padding: '8px 10px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-sm)',
                 background: 'var(--background)',
               }}>
                 <span className={`badge ${
@@ -405,7 +345,7 @@ export default function AdminOverviewPage() {
                   overflow: 'hidden',
                 }}>
                   <p style={{
-                    fontSize: '12px',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: '500',
                     color: 'var(--foreground)',
                     margin: 0,
@@ -416,7 +356,7 @@ export default function AdminOverviewPage() {
                     {email.recipient_email}
                   </p>
                   <p style={{
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
                     margin: 0,
                   }}>

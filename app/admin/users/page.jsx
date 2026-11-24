@@ -51,6 +51,7 @@ const Icons = {
 export default function AdminUsersPage() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [search, setSearch] = useState('')
   const [selectedUser, setSelectedUser] = useState(null)
   const [userEmails, setUserEmails] = useState([])
@@ -64,10 +65,11 @@ export default function AdminUsersPage() {
 
   async function loadUsers() {
     const supabase = createClient()
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .order('created_at', { ascending: false })
+    setLoadError(error ? 'Could not load users. Refresh to try again.' : '')
     setUsers(data || [])
     setLoading(false)
   }
@@ -119,11 +121,13 @@ export default function AdminUsersPage() {
 
   async function changeRole(userId, newRole) {
     const supabase = createClient()
-    await supabase
+    const { error } = await supabase
       .from('profiles')
       .update({ role: newRole })
       .eq('id', userId)
-    setActionMsg(`✅ Role updated to ${newRole}`)
+    if (error) { setLoadError('Could not save this account change. Try again.'); return }
+    setLoadError('')
+    setActionMsg(`Role updated to ${newRole}`)
     setSelectedUser((prev) =>
       prev ? { ...prev, role: newRole } : prev
     )
@@ -133,11 +137,13 @@ export default function AdminUsersPage() {
 
   async function changeLimit(userId) {
     const supabase = createClient()
-    await supabase
+    const { error } = await supabase
       .from('profiles')
       .update({ daily_limit: parseInt(newLimit) })
       .eq('id', userId)
-    setActionMsg(`✅ Daily limit updated to ${newLimit}`)
+    if (error) { setLoadError('Could not save this account change. Try again.'); return }
+    setLoadError('')
+    setActionMsg(`Daily limit updated to ${newLimit}`)
     loadUsers()
     setTimeout(() => setActionMsg(''), 3000)
   }
@@ -152,7 +158,8 @@ export default function AdminUsersPage() {
   })
 
   return (
-    <div className="animate-fade-in">
+    <div className="workspace-view">
+      {loadError && <p role="alert" className="alert alert-danger">{loadError}</p>}
 
       <div className="page-header">
         <h1 className="page-title">All users</h1>
@@ -193,7 +200,7 @@ export default function AdminUsersPage() {
             }}>
               <Icons.Search />
             </span>
-            <input
+            <input aria-label="Search"
               className="input"
               type="text"
               value={search}
@@ -205,17 +212,10 @@ export default function AdminUsersPage() {
 
           <div className="card" style={{ padding: 0 }}>
             {loading ? (
-              <div style={{
-                display: 'flex',
-                justifyContent: 'center',
-                padding: '40px',
-              }}>
-                <div className="spinner"
-                  style={{ width: '24px', height: '24px' }} />
-              </div>
+              <div className="loading-rows" role="status"><span className="sr-only">Loading records…</span><div className="skeleton" /><div className="skeleton short" /></div>
             ) : (
               <div className="table-container"
-                style={{ border: 'none', borderRadius: '12px' }}>
+                style={{ border: 'none', borderRadius: 'var(--radius-sm)' }}>
                 <table>
                   <thead>
                     <tr>
@@ -228,13 +228,14 @@ export default function AdminUsersPage() {
                     </tr>
                   </thead>
                   <tbody>
+                    {filteredUsers.length === 0 && !loadError && <tr><td colSpan={12}>{search ? "No matches. Try a different search." : "New signups will appear here."}</td></tr>}
                     {filteredUsers.map((user) => (
                       <tr
                         key={user.id}
                         style={{
                           backgroundColor:
                             selectedUser?.id === user.id
-                              ? 'rgba(99,102,241,0.04)'
+                              ? 'var(--accent-soft)'
                               : 'transparent',
                         }}
                       >
@@ -249,12 +250,12 @@ export default function AdminUsersPage() {
                               height: '28px',
                               borderRadius: '50%',
                               background:
-                                'linear-gradient(135deg, #6366F1, #885CF6)',
+                                'var(--accent)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
                               color: 'white',
-                              fontSize: '11px',
+                              fontSize: 'var(--text-xs)',
                               fontWeight: '700',
                               flexShrink: 0,
                             }}>
@@ -262,7 +263,7 @@ export default function AdminUsersPage() {
                                 ?.toUpperCase() || 'U'}
                             </div>
                             <span style={{
-                              fontSize: '13px',
+                              fontSize: 'var(--text-sm)',
                               fontWeight: '500',
                             }}>
                               {user.full_name || 'Unknown'}
@@ -270,7 +271,7 @@ export default function AdminUsersPage() {
                           </div>
                         </td>
                         <td style={{
-                          fontSize: '12px',
+                          fontSize: 'var(--text-sm)',
                           color: 'var(--muted-foreground)',
                         }}>
                           {user.agency_name || '—'}
@@ -287,14 +288,14 @@ export default function AdminUsersPage() {
                           </span>
                         </td>
                         <td style={{
-                          fontSize: '12px',
+                          fontSize: 'var(--text-sm)',
                           color: 'var(--muted-foreground)',
                         }}>
                           {user.daily_limit || 50}/day
                         </td>
                         <td>
                           <span style={{
-                            fontSize: '11px',
+                            fontSize: 'var(--text-xs)',
                             color: user.sender_connected
                               ? 'var(--success)'
                               : 'var(--destructive)',
@@ -310,7 +311,7 @@ export default function AdminUsersPage() {
                             onClick={() => loadUserDetail(user)}
                             className="btn-secondary"
                             style={{
-                              fontSize: '12px',
+                              fontSize: 'var(--text-sm)',
                               padding: '5px 10px',
                             }}
                           >
@@ -347,20 +348,20 @@ export default function AdminUsersPage() {
                   height: '38px',
                   borderRadius: '50%',
                   background:
-                    'linear-gradient(135deg, #6366F1, #885CF6)',
+                    'var(--accent)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: 'white',
                   fontWeight: '700',
-                  fontSize: '15px',
+                  fontSize: 'var(--text-sm)',
                 }}>
                   {selectedUser.full_name?.charAt(0)
                     ?.toUpperCase() || 'U'}
                 </div>
                 <div>
                   <p style={{
-                    fontSize: '14px',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: '600',
                     color: 'var(--foreground)',
                     margin: 0,
@@ -368,7 +369,7 @@ export default function AdminUsersPage() {
                     {selectedUser.full_name || 'Unknown'}
                   </p>
                   <p style={{
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
                     margin: 0,
                   }}>
@@ -376,7 +377,7 @@ export default function AdminUsersPage() {
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setSelectedUser(null)}
                 className="btn-icon"
               >
@@ -435,7 +436,7 @@ export default function AdminUsersPage() {
                     ].map((s) => (
                       <div key={s.label} style={{
                         padding: '10px',
-                        borderRadius: '8px',
+                        borderRadius: 'var(--radius-sm)',
                         background: 'var(--background)',
                         border: '1px solid var(--card-border)',
                         display: 'flex',
@@ -445,7 +446,7 @@ export default function AdminUsersPage() {
                         <div style={{
                           width: '28px',
                           height: '28px',
-                          borderRadius: '6px',
+                          borderRadius: 'var(--radius-sm)',
                           background: s.bg,
                           color: s.color,
                           display: 'flex',
@@ -457,7 +458,7 @@ export default function AdminUsersPage() {
                         </div>
                         <div>
                           <p style={{
-                            fontSize: '16px',
+                            fontSize: 'var(--text-base)',
                             fontWeight: '700',
                             color: s.color,
                             margin: 0,
@@ -466,7 +467,7 @@ export default function AdminUsersPage() {
                             {s.value}
                           </p>
                           <p style={{
-                            fontSize: '10px',
+                            fontSize: 'var(--text-xs)',
                             color: 'var(--muted-foreground)',
                             margin: '2px 0 0',
                           }}>
@@ -481,7 +482,7 @@ export default function AdminUsersPage() {
                 {/* Role Control */}
                 <div style={{ marginBottom: '14px' }}>
                   <label className="label"
-                    style={{ fontSize: '11px', marginBottom: '6px' }}>
+                    style={{ fontSize: 'var(--text-xs)', marginBottom: '6px' }}>
                     Change role
                   </label>
                   <div style={{
@@ -511,12 +512,12 @@ export default function AdminUsersPage() {
 
                 {/* Limit Control */}
                 <div style={{ marginBottom: '16px' }}>
-                  <label className="label"
-                    style={{ fontSize: '11px', marginBottom: '6px' }}>
+                  <label htmlFor="newLimit" className="label"
+                    style={{ fontSize: 'var(--text-xs)', marginBottom: '6px' }}>
                     Daily email limit
                   </label>
                   <div style={{ display: 'flex', gap: '8px' }}>
-                    <input
+                    <input id="newLimit"
                       className="input"
                       type="number"
                       value={newLimit}
@@ -538,11 +539,11 @@ export default function AdminUsersPage() {
                 {/* Sender Email */}
                 <div style={{
                   padding: '10px 12px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-sm)',
                   background: 'var(--background)',
                   border: '1px solid var(--card-border)',
                   marginBottom: '16px',
-                  fontSize: '12px',
+                  fontSize: 'var(--text-sm)',
                 }}>
                   <span style={{ color: 'var(--muted-foreground)' }}>
                     Sender:{' '}
@@ -562,7 +563,7 @@ export default function AdminUsersPage() {
                 {/* Recent Emails */}
                 <div>
                   <p style={{
-                    fontSize: '12px',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: '600',
                     color: 'var(--foreground)',
                     marginBottom: '8px',
@@ -578,9 +579,9 @@ export default function AdminUsersPage() {
                   }}>
                     {userEmails.length === 0 ? (
                       <p style={{
-                        fontSize: '12px',
+                        fontSize: 'var(--text-sm)',
                         color: 'var(--muted-foreground)',
-                        fontStyle: 'italic',
+                        fontStyle: 'normal',
                       }}>
                         No emails sent yet
                       </p>
@@ -590,16 +591,16 @@ export default function AdminUsersPage() {
                         alignItems: 'center',
                         gap: '8px',
                         padding: '7px 10px',
-                        borderRadius: '6px',
+                        borderRadius: 'var(--radius-sm)',
                         background: 'var(--background)',
-                        fontSize: '12px',
+                        fontSize: 'var(--text-sm)',
                       }}>
                         <span className={`badge ${
                           email.status === 'sent'
                             ? 'badge-success'
                             : 'badge-danger'
                         }`}
-                          style={{ flexShrink: 0, fontSize: '10px' }}>
+                          style={{ flexShrink: 0, fontSize: 'var(--text-xs)' }}>
                           {email.status === 'sent' ? '✓' : '✕'}
                         </span>
                         <div style={{
@@ -612,14 +613,14 @@ export default function AdminUsersPage() {
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
                             color: 'var(--foreground)',
-                            fontSize: '11px',
+                            fontSize: 'var(--text-xs)',
                           }}>
                             {email.recipient_email}
                           </p>
                           <p style={{
                             margin: 0,
                             color: 'var(--muted-foreground)',
-                            fontSize: '10px',
+                            fontSize: 'var(--text-xs)',
                           }}>
                             {email.niche} •{' '}
                             {new Date(email.sent_at)
@@ -635,7 +636,7 @@ export default function AdminUsersPage() {
                 {userCampaigns.length > 0 && (
                   <div style={{ marginTop: '14px' }}>
                     <p style={{
-                      fontSize: '12px',
+                      fontSize: 'var(--text-sm)',
                       fontWeight: '600',
                       color: 'var(--foreground)',
                       marginBottom: '8px',
@@ -653,9 +654,9 @@ export default function AdminUsersPage() {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           padding: '7px 10px',
-                          borderRadius: '6px',
+                          borderRadius: 'var(--radius-sm)',
                           background: 'var(--background)',
-                          fontSize: '12px',
+                          fontSize: 'var(--text-sm)',
                         }}>
                           <span style={{
                             color: 'var(--foreground)',
@@ -673,7 +674,7 @@ export default function AdminUsersPage() {
                               ? 'badge-success'
                               : 'badge-warning'
                           }`}
-                            style={{ fontSize: '10px' }}>
+                            style={{ fontSize: 'var(--text-xs)' }}>
                             {c.status}
                           </span>
                         </div>

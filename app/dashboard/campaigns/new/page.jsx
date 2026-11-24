@@ -19,16 +19,16 @@ const NICHES = [
 ]
 
 const COUNTRIES = [
-  { label: '🇺🇸 United States', value: 'United States' },
-  { label: '🇬🇧 United Kingdom', value: 'United Kingdom' },
-  { label: '🇨🇦 Canada', value: 'Canada' },
-  { label: '🇦🇺 Australia', value: 'Australia' },
-  { label: '🇳🇿 New Zealand', value: 'New Zealand' },
-  { label: '🇩🇪 Germany', value: 'Germany' },
-  { label: '🇫🇷 France', value: 'France' },
-  { label: '🇦🇪 UAE', value: 'UAE' },
-  { label: '🇸🇬 Singapore', value: 'Singapore' },
-  { label: '🇿🇦 South Africa', value: 'South Africa' },
+  { label: 'United States', value: 'United States' },
+  { label: 'United Kingdom', value: 'United Kingdom' },
+  { label: 'Canada', value: 'Canada' },
+  { label: 'Australia', value: 'Australia' },
+  { label: 'New Zealand', value: 'New Zealand' },
+  { label: 'Germany', value: 'Germany' },
+  { label: 'France', value: 'France' },
+  { label: 'UAE', value: 'UAE' },
+  { label: 'Singapore', value: 'Singapore' },
+  { label: 'South Africa', value: 'South Africa' },
 ]
 
 const TIMEZONES = [
@@ -252,6 +252,7 @@ export default function NewCampaignPage() {
         }),
       })
       const data = await res.json()
+      if (!res.ok || data.error) throw new Error('Preview unavailable')
       setPreviewSubject(data.subject || '')
       setPreviewEmail(data.body || '')
     } catch {
@@ -355,7 +356,7 @@ export default function NewCampaignPage() {
   }
 
   return (
-    <div className="animate-fade-in">
+    <div className="workspace-view">
 
       {/* Header */}
       <div style={{
@@ -365,7 +366,7 @@ export default function NewCampaignPage() {
         marginBottom: '24px',
       }}>
         <Link
-          href="/dashboard/campaigns"
+          href="/dashboard/campaigns" aria-label="Back to campaigns"
           className="btn-icon"
         >
           <Icons.ArrowLeft />
@@ -378,86 +379,7 @@ export default function NewCampaignPage() {
         </div>
       </div>
 
-      {/* Step Progress */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        marginBottom: '28px',
-        overflowX: 'auto',
-        paddingBottom: '4px',
-        gap: '0',
-      }}>
-        {STEP_LABELS.map((label, index) => {
-          const stepNum = index + 1
-          const isActive = stepNum === step
-          const isDone = stepNum < step
-          return (
-            <div key={label} style={{
-              display: 'flex',
-              alignItems: 'center',
-              flexShrink: 0,
-            }}>
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '5px',
-              }}>
-                <div style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  background: isDone
-                    ? 'var(--success)'
-                    : isActive
-                      ? 'var(--primary)'
-                      : 'var(--muted)',
-                  color: isDone || isActive
-                    ? 'white'
-                    : 'var(--muted-foreground)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '12px',
-                  fontWeight: '700',
-                  flexShrink: 0,
-                  transition: 'all 0.2s ease',
-                  boxShadow: isActive
-                    ? '0 0 0 4px rgba(99,102,241,0.15)'
-                    : 'none',
-                }}>
-                  {isDone ? <Icons.Check /> : stepNum}
-                </div>
-                <span style={{
-                  fontSize: '10px',
-                  color: isActive
-                    ? 'var(--primary)'
-                    : 'var(--muted-foreground)',
-                  fontWeight: isActive ? '600' : '400',
-                  whiteSpace: 'nowrap',
-                }}>
-                  {label}
-                </span>
-              </div>
-
-              {index < STEP_LABELS.length - 1 && (
-                <div style={{
-                  height: '2px',
-                  width: '40px',
-                  background: isDone
-                    ? 'var(--success)'
-                    : 'var(--muted)',
-                  margin: '0 4px',
-                  marginBottom: '18px',
-                  flexShrink: 0,
-                  transition: 'background 0.2s ease',
-                }} />
-              )}
-            </div>
-          )
-        })}
-      </div>
-
+      <ol className="wizard-steps" aria-label="Campaign steps">{STEP_LABELS.map((label,index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined}><span>{index + 1}</span>{label}</li>)}</ol>
       {/* Step Content */}
       <div className="card" style={{ marginBottom: '16px' }}>
 
@@ -474,11 +396,11 @@ export default function NewCampaignPage() {
           <div>
             <div style={{ marginBottom: '20px' }}>
               <h2 className="section-title"
-                style={{ fontSize: '17px', marginBottom: '4px' }}>
-                🎯 Who are you targeting?
+                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                Who are you targeting?
               </h2>
               <p style={{
-                fontSize: '13px',
+                fontSize: 'var(--text-sm)',
                 color: 'var(--muted-foreground)',
               }}>
                 Choose the type of business and location
@@ -486,11 +408,11 @@ export default function NewCampaignPage() {
             </div>
 
             <div className="form-group">
-              <label className="label">
+              <label htmlFor="campaignName" className="label">
                 Campaign name
                 <span className="label-optional">optional</span>
               </label>
-              <input
+              <input id="campaignName"
                 className="input"
                 type="text"
                 value={campaignName}
@@ -500,7 +422,7 @@ export default function NewCampaignPage() {
             </div>
 
             <div className="form-group">
-              <label className="label">Business niche</label>
+              <label htmlFor="customNiche" className="label">Business niche</label>
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
@@ -521,7 +443,7 @@ export default function NewCampaignPage() {
                   </button>
                 ))}
               </div>
-              <input
+              <input id="customNiche"
                 className="input"
                 type="text"
                 value={customNiche}
@@ -557,13 +479,13 @@ export default function NewCampaignPage() {
             </div>
 
             <div className="form-group">
-              <label className="label">
+              <label htmlFor="city" className="label">
                 City
                 <span className="label-optional">
                   optional — leave blank for whole country
                 </span>
               </label>
-              <input
+              <input id="city"
                 className="input"
                 type="text"
                 value={city}
@@ -579,11 +501,11 @@ export default function NewCampaignPage() {
           <div>
             <div style={{ marginBottom: '20px' }}>
               <h2 className="section-title"
-                style={{ fontSize: '17px', marginBottom: '4px' }}>
-                📋 Brief the AI
+                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                Brief the AI
               </h2>
               <p style={{
-                fontSize: '13px',
+                fontSize: 'var(--text-sm)',
                 color: 'var(--muted-foreground)',
               }}>
                 More detail = better emails. Be specific.
@@ -591,10 +513,10 @@ export default function NewCampaignPage() {
             </div>
 
             <div className="form-group">
-              <label className="label">
+              <label htmlFor="briefingWhy" className="label">
                 Why are you contacting them?
               </label>
-              <textarea
+              <textarea id="briefingWhy"
                 className="textarea"
                 value={briefingWhy}
                 onChange={(e) => setBriefingWhy(e.target.value)}
@@ -604,10 +526,10 @@ export default function NewCampaignPage() {
             </div>
 
             <div className="form-group">
-              <label className="label">
+              <label htmlFor="briefingOffer" className="label">
                 What are you offering?
               </label>
-              <textarea
+              <textarea id="briefingOffer"
                 className="textarea"
                 value={briefingOffer}
                 onChange={(e) => setBriefingOffer(e.target.value)}
@@ -617,11 +539,11 @@ export default function NewCampaignPage() {
             </div>
 
             <div className="form-group">
-              <label className="label">
+              <label htmlFor="briefingInstructions" className="label">
                 Special instructions for AI
                 <span className="label-optional">optional</span>
               </label>
-              <textarea
+              <textarea id="briefingInstructions"
                 className="textarea"
                 value={briefingInstructions}
                 onChange={(e) => setBriefingInstructions(e.target.value)}
@@ -639,50 +561,50 @@ export default function NewCampaignPage() {
                 className="must-grid"
               >
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="label" style={{
+                  <label htmlFor="mustInclude" className="label" style={{
                     color: 'var(--success)',
                   }}>
-                    ✅ Must include
+                    Must include
                     <span className="label-optional">optional</span>
                   </label>
                   <p style={{
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
                     marginBottom: '6px',
                   }}>
                     AI must always mention these
                   </p>
-                  <textarea
+                  <textarea id="mustInclude"
                     className="textarea"
                     value={mustInclude}
                     onChange={(e) => setMustInclude(e.target.value)}
                     placeholder="e.g. Always mention free mockup offer. Always include portfolio link."
                     rows={3}
-                    style={{ borderColor: 'rgba(16,185,129,0.25)' }}
+                    style={{ borderColor: 'var(--success-soft)' }}
                   />
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="label" style={{
+                  <label htmlFor="mustNotInclude" className="label" style={{
                     color: 'var(--destructive)',
                   }}>
-                    ❌ Must not include
+                    Must not include
                     <span className="label-optional">optional</span>
                   </label>
                   <p style={{
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
                     marginBottom: '6px',
                   }}>
                     AI must never say these
                   </p>
-                  <textarea
+                  <textarea id="mustNotInclude"
                     className="textarea"
                     value={mustNotInclude}
                     onChange={(e) => setMustNotInclude(e.target.value)}
                     placeholder="e.g. Don't mention pricing. Don't use the word cheap."
                     rows={3}
-                    style={{ borderColor: 'rgba(239,68,68,0.25)' }}
+                    style={{ borderColor: 'var(--danger-soft)' }}
                   />
                 </div>
               </div>
@@ -695,11 +617,11 @@ export default function NewCampaignPage() {
           <div>
             <div style={{ marginBottom: '20px' }}>
               <h2 className="section-title"
-                style={{ fontSize: '17px', marginBottom: '4px' }}>
-                ✉️ Choose email type
+                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                Choose email type
               </h2>
               <p style={{
-                fontSize: '13px',
+                fontSize: 'var(--text-sm)',
                 color: 'var(--muted-foreground)',
               }}>
                 AI custom writes unique emails per business.
@@ -739,22 +661,22 @@ export default function NewCampaignPage() {
                   onClick={() => setEmailType(type.id)}
                   style={{
                     padding: '18px',
-                    borderRadius: '12px',
+                    borderRadius: 'var(--radius-sm)',
                     border: emailType === type.id
                       ? '2px solid var(--primary)'
                       : '1px solid var(--card-border)',
                     background: emailType === type.id
-                      ? 'rgba(99,102,241,0.04)'
+                      ? 'var(--accent-soft)'
                       : 'var(--background)',
                     cursor: 'pointer',
                     textAlign: 'left',
-                    transition: 'all 0.15s ease',
+                    transition: 'transform var(--motion-position) var(--ease-out)',
                   }}
                 >
                   <div style={{
                     width: '40px',
                     height: '40px',
-                    borderRadius: '10px',
+                    borderRadius: 'var(--radius-sm)',
                     background: type.bg,
                     color: type.color,
                     display: 'flex',
@@ -765,7 +687,7 @@ export default function NewCampaignPage() {
                     <type.icon />
                   </div>
                   <p style={{
-                    fontSize: '14px',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: '600',
                     color: 'var(--foreground)',
                     margin: '0 0 4px',
@@ -773,7 +695,7 @@ export default function NewCampaignPage() {
                     {type.title}
                   </p>
                   <p style={{
-                    fontSize: '12px',
+                    fontSize: 'var(--text-sm)',
                     color: 'var(--muted-foreground)',
                     margin: 0,
                     lineHeight: '1.5',
@@ -787,7 +709,7 @@ export default function NewCampaignPage() {
             {emailType === 'manual' && (
               <div>
                 <div className="alert alert-info"
-                  style={{ marginBottom: '16px', fontSize: '12px' }}>
+                  style={{ marginBottom: '16px', fontSize: 'var(--text-sm)' }}>
                   Variables:{' '}
                   <code style={{ color: 'var(--primary)' }}>
                     {'{{business_name}}'}
@@ -804,8 +726,8 @@ export default function NewCampaignPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="label">Subject line</label>
-                  <input
+                  <label htmlFor="manualSubject" className="label">Subject line</label>
+                  <input id="manualSubject"
                     className="input"
                     type="text"
                     value={manualSubject}
@@ -815,8 +737,8 @@ export default function NewCampaignPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="label">Email body</label>
-                  <textarea
+                  <label htmlFor="manualTemplate" className="label">Email body</label>
+                  <textarea id="manualTemplate"
                     className="textarea"
                     value={manualTemplate}
                     onChange={(e) => setManualTemplate(e.target.value)}
@@ -843,11 +765,11 @@ export default function NewCampaignPage() {
           <div>
             <div style={{ marginBottom: '20px' }}>
               <h2 className="section-title"
-                style={{ fontSize: '17px', marginBottom: '4px' }}>
-                🔗 Portfolio links
+                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                Portfolio links
               </h2>
               <p style={{
-                fontSize: '13px',
+                fontSize: 'var(--text-sm)',
                 color: 'var(--muted-foreground)',
               }}>
                 AI will reference these when writing emails.
@@ -860,18 +782,18 @@ export default function NewCampaignPage() {
                 textAlign: 'center',
                 padding: '32px',
                 background: 'var(--background)',
-                borderRadius: '12px',
+                borderRadius: 'var(--radius-sm)',
                 border: '1px solid var(--card-border)',
               }}>
                 <p style={{
-                  fontSize: '14px',
+                  fontSize: 'var(--text-sm)',
                   color: 'var(--muted-foreground)',
                   marginBottom: '12px',
                 }}>
                   No portfolio links added yet.
                 </p>
                 <p style={{
-                  fontSize: '13px',
+                  fontSize: 'var(--text-sm)',
                   color: 'var(--muted-foreground)',
                 }}>
                   You can continue — AI will use your briefing only.
@@ -884,7 +806,7 @@ export default function NewCampaignPage() {
                 gap: '10px',
               }}>
                 {portfolioLinks.map((link) => (
-                  <div
+                  <button type="button" aria-pressed={selectedLinks.includes(link.id)}
                     key={link.id}
                     onClick={() => toggleLink(link.id)}
                     style={{
@@ -892,15 +814,15 @@ export default function NewCampaignPage() {
                       alignItems: 'flex-start',
                       gap: '12px',
                       padding: '14px',
-                      borderRadius: '10px',
+                      borderRadius: 'var(--radius-sm)',
                       border: selectedLinks.includes(link.id)
                         ? '2px solid var(--primary)'
                         : '1px solid var(--card-border)',
                       background: selectedLinks.includes(link.id)
-                        ? 'rgba(99,102,241,0.04)'
+                        ? 'var(--accent-soft)'
                         : 'var(--background)',
                       cursor: 'pointer',
-                      transition: 'all 0.15s ease',
+                      transition: 'transform var(--motion-position) var(--ease-out)',
                     }}
                   >
                     <div style={{
@@ -935,7 +857,7 @@ export default function NewCampaignPage() {
                           {link.label}
                         </span>
                         <span style={{
-                          fontSize: '12px',
+                          fontSize: 'var(--text-sm)',
                           color: 'var(--primary)',
                         }}>
                           {link.url}
@@ -943,7 +865,7 @@ export default function NewCampaignPage() {
                       </div>
                       {link.ai_summary && (
                         <p style={{
-                          fontSize: '12px',
+                          fontSize: 'var(--text-sm)',
                           color: 'var(--muted-foreground)',
                           margin: 0,
                           lineHeight: '1.5',
@@ -952,7 +874,7 @@ export default function NewCampaignPage() {
                         </p>
                       )}
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -964,11 +886,11 @@ export default function NewCampaignPage() {
           <div>
             <div style={{ marginBottom: '20px' }}>
               <h2 className="section-title"
-                style={{ fontSize: '17px', marginBottom: '4px' }}>
-                ⏰ Set your schedule
+                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                Set your schedule
               </h2>
               <p style={{
-                fontSize: '13px',
+                fontSize: 'var(--text-sm)',
                 color: 'var(--muted-foreground)',
               }}>
                 Control when and how many emails are sent
@@ -977,7 +899,7 @@ export default function NewCampaignPage() {
 
             {/* Daily Limit */}
             <div className="form-group">
-              <label className="label">Daily email limit</label>
+              <label htmlFor="customLimit" className="label">Daily email limit</label>
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
@@ -1001,7 +923,7 @@ export default function NewCampaignPage() {
                   </button>
                 ))}
               </div>
-              <input
+              <input id="customLimit"
                 className="input"
                 type="number"
                 value={customLimit}
@@ -1015,7 +937,7 @@ export default function NewCampaignPage() {
               />
               {getFinalLimit() > 50 && (
                 <div className="alert alert-warning"
-                  style={{ marginTop: '10px', fontSize: '12px' }}>
+                  style={{ marginTop: '10px', fontSize: 'var(--text-sm)' }}>
                   <Icons.Warning />
                   High limit may trigger spam filters on new accounts.
                   Start with 10-20/day.
@@ -1053,11 +975,11 @@ export default function NewCampaignPage() {
                 gap: '12px',
               }}>
                 <div>
-                  <label className="label"
-                    style={{ fontSize: '11px' }}>
+                  <label htmlFor="durationStart" className="label"
+                    style={{ fontSize: 'var(--text-xs)' }}>
                     Start date
                   </label>
-                  <input
+                  <input id="durationStart"
                     className="input"
                     type="date"
                     value={durationStart}
@@ -1065,14 +987,14 @@ export default function NewCampaignPage() {
                   />
                 </div>
                 <div>
-                  <label className="label"
-                    style={{ fontSize: '11px' }}>
+                  <label htmlFor="durationEnd" className="label"
+                    style={{ fontSize: 'var(--text-xs)' }}>
                     End date
                     <span className="label-optional">
                       empty = ongoing
                     </span>
                   </label>
-                  <input
+                  <input id="durationEnd"
                     className="input"
                     type="date"
                     value={durationEnd}
@@ -1093,9 +1015,9 @@ export default function NewCampaignPage() {
                 className="time-grid"
               >
                 <div>
-                  <label className="label"
-                    style={{ fontSize: '11px' }}>From</label>
-                  <input
+                  <label htmlFor="sendTimeStart" className="label"
+                    style={{ fontSize: 'var(--text-xs)' }}>From</label>
+                  <input id="sendTimeStart"
                     className="input"
                     type="time"
                     value={sendTimeStart}
@@ -1103,9 +1025,9 @@ export default function NewCampaignPage() {
                   />
                 </div>
                 <div>
-                  <label className="label"
-                    style={{ fontSize: '11px' }}>To</label>
-                  <input
+                  <label htmlFor="sendTimeEnd" className="label"
+                    style={{ fontSize: 'var(--text-xs)' }}>To</label>
+                  <input id="sendTimeEnd"
                     className="input"
                     type="time"
                     value={sendTimeEnd}
@@ -1113,9 +1035,9 @@ export default function NewCampaignPage() {
                   />
                 </div>
                 <div>
-                  <label className="label"
-                    style={{ fontSize: '11px' }}>Timezone</label>
-                  <select
+                  <label htmlFor="timezone" className="label"
+                    style={{ fontSize: 'var(--text-xs)' }}>Timezone</label>
+                  <select id="timezone"
                     className="input"
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
@@ -1155,7 +1077,7 @@ export default function NewCampaignPage() {
               <label className="label">Follow-up emails</label>
               <div style={{
                 padding: '14px 16px',
-                borderRadius: '10px',
+                borderRadius: 'var(--radius-sm)',
                 background: 'var(--background)',
                 border: '1px solid var(--card-border)',
                 display: 'flex',
@@ -1164,7 +1086,7 @@ export default function NewCampaignPage() {
               }}>
                 <div>
                   <p style={{
-                    fontSize: '14px',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: '500',
                     color: 'var(--foreground)',
                     margin: 0,
@@ -1172,7 +1094,7 @@ export default function NewCampaignPage() {
                     Send follow-up if no reply
                   </p>
                   <p style={{
-                    fontSize: '12px',
+                    fontSize: 'var(--text-sm)',
                     color: 'var(--muted-foreground)',
                     margin: '3px 0 0',
                   }}>
@@ -1180,7 +1102,7 @@ export default function NewCampaignPage() {
                   </p>
                 </div>
                 <label className="toggle">
-                  <input
+                  <input aria-label="Automatic follow up"
                     type="checkbox"
                     checked={sendFollowUp}
                     onChange={(e) => setSendFollowUp(e.target.checked)}
@@ -1193,12 +1115,12 @@ export default function NewCampaignPage() {
             {/* Summary Box */}
             <div style={{
               padding: '14px 16px',
-              borderRadius: '10px',
+              borderRadius: 'var(--radius-sm)',
               background: 'var(--background)',
               border: '1px solid var(--card-border)',
             }}>
               <p style={{
-                fontSize: '12px',
+                fontSize: 'var(--text-sm)',
                 fontWeight: '600',
                 color: 'var(--foreground)',
                 marginBottom: '8px',
@@ -1209,22 +1131,22 @@ export default function NewCampaignPage() {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '4px',
-                fontSize: '12px',
+                fontSize: 'var(--text-sm)',
                 color: 'var(--muted-foreground)',
               }}>
-                <span>📧 {getFinalLimit()} emails/day</span>
+                <span>{getFinalLimit()} emails/day</span>
                 <span>
-                  ⏰ {sendTimeStart} — {sendTimeEnd} ({timezone})
+                  {sendTimeStart} — {sendTimeEnd} ({timezone})
                 </span>
                 <span>
-                  📅 {selectedDuration}
+                  {selectedDuration}
                   {durationEnd
                     ? ` (until ${new Date(durationEnd)
                       .toLocaleDateString()})`
                     : ' (ongoing)'}
                 </span>
                 <span>
-                  📆 {Object.entries(sendDays)
+                  {Object.entries(sendDays)
                     .filter(([, v]) => v)
                     .map(([d]) => d.slice(0, 3))
                     .join(', ')}
@@ -1239,11 +1161,11 @@ export default function NewCampaignPage() {
           <div>
             <div style={{ marginBottom: '20px' }}>
               <h2 className="section-title"
-                style={{ fontSize: '17px', marginBottom: '4px' }}>
-                👁️ Preview and launch
+                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                Preview and launch
               </h2>
               <p style={{
-                fontSize: '13px',
+                fontSize: 'var(--text-sm)',
                 color: 'var(--muted-foreground)',
               }}>
                 Review a sample email before launching
@@ -1253,7 +1175,7 @@ export default function NewCampaignPage() {
             {/* Email Preview */}
             <div style={{
               border: '1px solid var(--card-border)',
-              borderRadius: '12px',
+              borderRadius: 'var(--radius-sm)',
               overflow: 'hidden',
               marginBottom: '20px',
             }}>
@@ -1263,14 +1185,14 @@ export default function NewCampaignPage() {
                 borderBottom: '1px solid var(--card-border)',
               }}>
                 <p style={{
-                  fontSize: '11px',
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
                   margin: '0 0 3px',
                 }}>
                   From: {profile?.sender_email || 'your@email.com'}
                 </p>
                 <p style={{
-                  fontSize: '11px',
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
                   margin: '0 0 6px',
                 }}>
@@ -1278,7 +1200,7 @@ export default function NewCampaignPage() {
                     .replace(/\s/g, '')}.com
                 </p>
                 <p style={{
-                  fontSize: '14px',
+                  fontSize: 'var(--text-sm)',
                   fontWeight: '600',
                   color: 'var(--foreground)',
                   margin: 0,
@@ -1297,7 +1219,7 @@ export default function NewCampaignPage() {
                     alignItems: 'center',
                     gap: '10px',
                     color: 'var(--muted-foreground)',
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                   }}>
                     <div className="spinner"
                       style={{ width: '18px', height: '18px' }} />
@@ -1306,7 +1228,7 @@ export default function NewCampaignPage() {
                 ) : previewEmail ? (
                   <pre style={{
                     fontFamily: 'inherit',
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                     color: 'var(--foreground)',
                     lineHeight: '1.7',
                     whiteSpace: 'pre-wrap',
@@ -1317,8 +1239,8 @@ export default function NewCampaignPage() {
                 ) : (
                   <p style={{
                     color: 'var(--muted-foreground)',
-                    fontSize: '13px',
-                    fontStyle: 'italic',
+                    fontSize: 'var(--text-sm)',
+                    fontStyle: 'normal',
                   }}>
                     No preview yet
                   </p>
@@ -1339,11 +1261,11 @@ export default function NewCampaignPage() {
             {/* Campaign Summary */}
             <div style={{
               padding: '14px 16px',
-              borderRadius: '10px',
+              borderRadius: 'var(--radius-sm)',
               background: 'var(--background)',
               border: '1px solid var(--card-border)',
               marginBottom: '20px',
-              fontSize: '13px',
+              fontSize: 'var(--text-sm)',
               color: 'var(--muted-foreground)',
               lineHeight: '1.8',
             }}>
@@ -1351,21 +1273,21 @@ export default function NewCampaignPage() {
                 fontWeight: '600',
                 color: 'var(--foreground)',
                 marginBottom: '6px',
-                fontSize: '13px',
+                fontSize: 'var(--text-sm)',
               }}>
                 Campaign settings
               </p>
-              <div>🏪 {niche || customNiche}</div>
+              <div>{niche || customNiche}</div>
               <div>
-                🌍 {country}{city ? `, ${city}` : ''}
+                {country}{city ? `, ${city}` : ''}
               </div>
               <div>
-                ✉️ {emailType === 'ai'
+                {emailType === 'ai'
                   ? 'AI custom email'
                   : 'Manual template'}
               </div>
-              <div>📧 {getFinalLimit()} emails/day</div>
-              <div>📅 {selectedDuration}</div>
+              <div>{getFinalLimit()} emails/day</div>
+              <div>{selectedDuration}</div>
             </div>
 
             {error && (
@@ -1384,7 +1306,7 @@ export default function NewCampaignPage() {
                 width: '100%',
                 justifyContent: 'center',
                 padding: '13px',
-                fontSize: '15px',
+                fontSize: 'var(--text-sm)',
               }}
             >
               {launching ? (
@@ -1421,7 +1343,7 @@ export default function NewCampaignPage() {
         </button>
 
         <span style={{
-          fontSize: '12px',
+          fontSize: 'var(--text-sm)',
           color: 'var(--muted-foreground)',
         }}>
           {step} / {totalSteps}

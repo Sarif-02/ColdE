@@ -37,6 +37,7 @@ const Icons = {
 export default function AdminEmailsPage() {
   const [emails, setEmails] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
   const [page, setPage] = useState(1)
@@ -60,7 +61,8 @@ export default function AdminEmailsPage() {
       query = query.eq('status', filterStatus)
     }
 
-    const { data, count } = await query
+    const { data, count, error } = await query
+    setLoadError(error ? 'Could not load email history. Refresh to try again.' : '')
     setEmails(data || [])
     setTotalCount(count || 0)
     setLoading(false)
@@ -112,7 +114,8 @@ export default function AdminEmailsPage() {
   const totalPages = Math.ceil(totalCount / perPage)
 
   return (
-    <div className="animate-fade-in">
+    <div className="workspace-view">
+      {loadError && <p role="alert" className="alert alert-danger">{loadError}</p>}
 
       {/* Header */}
       <div style={{
@@ -161,7 +164,7 @@ export default function AdminEmailsPage() {
           }}>
             <Icons.Search />
           </span>
-          <input
+          <input aria-label="Search"
             className="input"
             type="text"
             value={search}
@@ -223,29 +226,30 @@ export default function AdminEmailsPage() {
                   </tr>
                 </thead>
                 <tbody>
+                    {filteredEmails.length === 0 && !loadError && <tr><td colSpan={12}>{search ? "No matches. Try a different search." : "Email history will appear after a user sends an email. Clear filters to see other messages."}</td></tr>}
                   {filteredEmails.map((email) => (
                     <tr key={email.id}>
                       <td style={{
-                        fontSize: '12px',
+                        fontSize: 'var(--text-sm)',
                         color: 'var(--muted-foreground)',
                         whiteSpace: 'nowrap',
                       }}>
                         {new Date(email.sent_at)
                           .toLocaleDateString()}
                       </td>
-                      <td style={{ fontSize: '12px' }}>
+                      <td style={{ fontSize: 'var(--text-sm)' }}>
                         <div style={{ fontWeight: '500' }}>
                           {email.profiles?.full_name || '—'}
                         </div>
                         <div style={{
-                          fontSize: '11px',
+                          fontSize: 'var(--text-xs)',
                           color: 'var(--muted-foreground)',
                         }}>
                           {email.profiles?.agency_name || ''}
                         </div>
                       </td>
                       <td style={{
-                        fontSize: '12px',
+                        fontSize: 'var(--text-sm)',
                         maxWidth: '120px',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -254,7 +258,7 @@ export default function AdminEmailsPage() {
                         {email.business_name || '—'}
                       </td>
                       <td style={{
-                        fontSize: '12px',
+                        fontSize: 'var(--text-sm)',
                         color: 'var(--muted-foreground)',
                         maxWidth: '150px',
                         overflow: 'hidden',
@@ -291,7 +295,7 @@ export default function AdminEmailsPage() {
                         </span>
                       </td>
                       <td>
-                        <button
+                        <button aria-label="View details"
                           onClick={() => setSelectedEmail(email)}
                           className="btn-icon"
                         >
@@ -319,14 +323,14 @@ export default function AdminEmailsPage() {
                   disabled={page === 1}
                   className="btn-secondary"
                   style={{
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                     opacity: page === 1 ? 0.4 : 1,
                   }}
                 >
                   ← Previous
                 </button>
                 <span style={{
-                  fontSize: '13px',
+                  fontSize: 'var(--text-sm)',
                   color: 'var(--muted-foreground)',
                 }}>
                   Page {page} of {totalPages} —{' '}
@@ -338,7 +342,7 @@ export default function AdminEmailsPage() {
                   disabled={page === totalPages}
                   className="btn-secondary"
                   style={{
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                     opacity: page === totalPages ? 0.4 : 1,
                   }}
                 >
@@ -367,7 +371,7 @@ export default function AdminEmailsPage() {
               marginBottom: '18px',
             }}>
               <h3 className="section-title">Email details</h3>
-              <button
+              <button aria-label="Close"
                 onClick={() => setSelectedEmail(null)}
                 className="btn-icon"
               >
@@ -416,11 +420,11 @@ export default function AdminEmailsPage() {
                 <div key={item.label} style={{
                   padding: '10px 12px',
                   background: 'var(--background)',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--card-border)',
                 }}>
                   <p style={{
-                    fontSize: '10px',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
                     margin: '0 0 3px',
                     textTransform: 'uppercase',
@@ -429,7 +433,7 @@ export default function AdminEmailsPage() {
                     {item.label}
                   </p>
                   <p style={{
-                    fontSize: '12px',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: '500',
                     color: 'var(--foreground)',
                     margin: 0,
@@ -446,7 +450,7 @@ export default function AdminEmailsPage() {
             {selectedEmail.email_subject && (
               <div style={{ marginBottom: '12px' }}>
                 <p style={{
-                  fontSize: '10px',
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
@@ -455,13 +459,13 @@ export default function AdminEmailsPage() {
                   Subject
                 </p>
                 <p style={{
-                  fontSize: '14px',
+                  fontSize: 'var(--text-sm)',
                   fontWeight: '600',
                   color: 'var(--foreground)',
                   padding: '10px 14px',
                   background: 'var(--background)',
                   border: '1px solid var(--card-border)',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-sm)',
                   margin: 0,
                 }}>
                   {selectedEmail.email_subject}
@@ -472,7 +476,7 @@ export default function AdminEmailsPage() {
             {selectedEmail.email_body && (
               <div>
                 <p style={{
-                  fontSize: '10px',
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
@@ -482,14 +486,14 @@ export default function AdminEmailsPage() {
                 </p>
                 <pre style={{
                   fontFamily: 'inherit',
-                  fontSize: '12px',
+                  fontSize: 'var(--text-sm)',
                   color: 'var(--foreground)',
                   lineHeight: '1.7',
                   whiteSpace: 'pre-wrap',
                   padding: '14px',
                   background: 'var(--background)',
                   border: '1px solid var(--card-border)',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-sm)',
                   margin: 0,
                   maxHeight: '280px',
                   overflowY: 'auto',

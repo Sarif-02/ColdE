@@ -175,6 +175,7 @@ export default function EmailsPage() {
         }),
       })
       const data = await res.json()
+      if (!res.ok || data.error) throw new Error('Preview unavailable')
       setPreviewSubject(data.subject || '')
       setPreviewBody(data.body || '')
       setShowPreview(true)
@@ -266,7 +267,7 @@ export default function EmailsPage() {
     .filter((e) => e.includes('@')).length
 
   return (
-    <div className="animate-fade-in">
+    <div className="workspace-view">
 
       {/* Header */}
       <div className="page-header">
@@ -315,7 +316,7 @@ export default function EmailsPage() {
             display: 'flex',
             background: 'var(--card)',
             border: '1px solid var(--card-border)',
-            borderRadius: '10px',
+            borderRadius: 'var(--radius-sm)',
             padding: '4px',
             gap: '4px',
           }}>
@@ -338,7 +339,7 @@ export default function EmailsPage() {
                   justifyContent: 'center',
                   gap: '6px',
                   padding: '8px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-sm)',
                   border: 'none',
                   background: mode === m.id
                     ? 'var(--background)'
@@ -347,9 +348,9 @@ export default function EmailsPage() {
                     ? 'var(--foreground)'
                     : 'var(--muted-foreground)',
                   fontWeight: mode === m.id ? '600' : '500',
-                  fontSize: '13px',
+                  fontSize: 'var(--text-sm)',
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease',
+                  transition: 'transform var(--motion-position) var(--ease-out)',
                   boxShadow: mode === m.id
                     ? '0 1px 3px rgba(0,0,0,0.1)'
                     : 'none',
@@ -370,8 +371,8 @@ export default function EmailsPage() {
               </h3>
 
               <div className="form-group">
-                <label className="label">Recipient email</label>
-                <input
+                <label htmlFor="recipientEmail" className="label">Recipient email</label>
+                <input id="recipientEmail"
                   className="input"
                   type="email"
                   value={recipientEmail}
@@ -386,11 +387,11 @@ export default function EmailsPage() {
                 gap: '10px',
               }}>
                 <div className="form-group">
-                  <label className="label">
+                  <label htmlFor="businessName" className="label">
                     Business name
                     <span className="label-optional">optional</span>
                   </label>
-                  <input
+                  <input id="businessName"
                     className="input"
                     type="text"
                     value={businessName}
@@ -399,8 +400,8 @@ export default function EmailsPage() {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="label">Niche</label>
-                  <input
+                  <label htmlFor="niche" className="label">Niche</label>
+                  <input id="niche"
                     className="input"
                     type="text"
                     value={niche}
@@ -416,8 +417,8 @@ export default function EmailsPage() {
                 gap: '10px',
               }}>
                 <div className="form-group">
-                  <label className="label">Country</label>
-                  <input
+                  <label htmlFor="country" className="label">Country</label>
+                  <input id="country"
                     className="input"
                     type="text"
                     value={country}
@@ -426,11 +427,11 @@ export default function EmailsPage() {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="label">
+                  <label htmlFor="city" className="label">
                     City
                     <span className="label-optional">optional</span>
                   </label>
-                  <input
+                  <input id="city"
                     className="input"
                     type="text"
                     value={city}
@@ -460,10 +461,10 @@ export default function EmailsPage() {
               </div>
 
               <div className="form-group">
-                <label className="label">
+                <label htmlFor="bulkEmails" className="label">
                   One email per line
                 </label>
-                <textarea
+                <textarea id="bulkEmails"
                   className="textarea"
                   value={bulkEmails}
                   onChange={(e) => setBulkEmails(e.target.value)}
@@ -473,7 +474,7 @@ export default function EmailsPage() {
               </div>
 
               <div className="form-group">
-                <label className="label">Daily limit</label>
+                <label htmlFor="customLimit" className="label">Daily limit</label>
                 <div style={{
                   display: 'flex',
                   flexWrap: 'wrap',
@@ -497,7 +498,7 @@ export default function EmailsPage() {
                     </button>
                   ))}
                 </div>
-                <input
+                <input id="customLimit"
                   className="input"
                   type="number"
                   value={customLimit}
@@ -525,7 +526,7 @@ export default function EmailsPage() {
               display: 'flex',
               background: 'var(--background)',
               border: '1px solid var(--card-border)',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-sm)',
               padding: '3px',
               gap: '3px',
               marginBottom: '16px',
@@ -544,7 +545,7 @@ export default function EmailsPage() {
                     justifyContent: 'center',
                     gap: '6px',
                     padding: '7px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-sm)',
                     border: 'none',
                     background: emailType === t.id
                       ? 'var(--card)'
@@ -553,9 +554,9 @@ export default function EmailsPage() {
                       ? 'var(--foreground)'
                       : 'var(--muted-foreground)',
                     fontWeight: emailType === t.id ? '600' : '500',
-                    fontSize: '12px',
+                    fontSize: 'var(--text-sm)',
                     cursor: 'pointer',
-                    transition: 'all 0.15s ease',
+                    transition: 'transform var(--motion-position) var(--ease-out)',
                     boxShadow: emailType === t.id
                       ? '0 1px 3px rgba(0,0,0,0.08)'
                       : 'none',
@@ -575,10 +576,10 @@ export default function EmailsPage() {
                 gap: '12px',
               }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="label">
+                  <label htmlFor="briefingWhy" className="label">
                     Why are you contacting them?
                   </label>
-                  <textarea
+                  <textarea id="briefingWhy"
                     className="textarea"
                     value={briefingWhy}
                     onChange={(e) => setBriefingWhy(e.target.value)}
@@ -589,8 +590,8 @@ export default function EmailsPage() {
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="label">What are you offering?</label>
-                  <textarea
+                  <label htmlFor="briefingOffer" className="label">What are you offering?</label>
+                  <textarea id="briefingOffer"
                     className="textarea"
                     value={briefingOffer}
                     onChange={(e) => setBriefingOffer(e.target.value)}
@@ -601,11 +602,11 @@ export default function EmailsPage() {
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="label">
+                  <label htmlFor="briefingInstructions" className="label">
                     Special instructions
                     <span className="label-optional">optional</span>
                   </label>
-                  <textarea
+                  <textarea id="briefingInstructions"
                     className="textarea"
                     value={briefingInstructions}
                     onChange={(e) =>
@@ -625,7 +626,7 @@ export default function EmailsPage() {
                   className="must-grid"
                 >
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="label" style={{
+                    <label htmlFor="mustInclude" className="label" style={{
                       color: 'var(--success)',
                       display: 'flex',
                       alignItems: 'center',
@@ -635,7 +636,7 @@ export default function EmailsPage() {
                       Must include
                       <span className="label-optional">optional</span>
                     </label>
-                    <textarea
+                    <textarea id="mustInclude"
                       className="textarea"
                       value={mustInclude}
                       onChange={(e) => setMustInclude(e.target.value)}
@@ -643,12 +644,12 @@ export default function EmailsPage() {
                       rows={3}
                       style={{
                         minHeight: '80px',
-                        borderColor: 'rgba(16,185,129,0.25)',
+                        borderColor: 'var(--success-soft)',
                       }}
                     />
                   </div>
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="label" style={{
+                    <label htmlFor="mustNotInclude" className="label" style={{
                       color: 'var(--destructive)',
                       display: 'flex',
                       alignItems: 'center',
@@ -658,7 +659,7 @@ export default function EmailsPage() {
                       Must not include
                       <span className="label-optional">optional</span>
                     </label>
-                    <textarea
+                    <textarea id="mustNotInclude"
                       className="textarea"
                       value={mustNotInclude}
                       onChange={(e) => setMustNotInclude(e.target.value)}
@@ -666,7 +667,7 @@ export default function EmailsPage() {
                       rows={3}
                       style={{
                         minHeight: '80px',
-                        borderColor: 'rgba(239,68,68,0.25)',
+                        borderColor: 'var(--danger-soft)',
                       }}
                     />
                   </div>
@@ -678,7 +679,7 @@ export default function EmailsPage() {
             {emailType === 'manual' && (
               <div>
                 <div className="alert alert-info"
-                  style={{ marginBottom: '12px', fontSize: '12px' }}>
+                  style={{ marginBottom: '12px', fontSize: 'var(--text-sm)' }}>
                   Variables:{' '}
                   <code style={{ color: 'var(--primary)' }}>
                     {'{{business_name}}'}
@@ -692,8 +693,8 @@ export default function EmailsPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="label">Subject line</label>
-                  <input
+                  <label htmlFor="manualSubject" className="label">Subject line</label>
+                  <input id="manualSubject"
                     className="input"
                     type="text"
                     value={manualSubject}
@@ -703,8 +704,8 @@ export default function EmailsPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="label">Email body</label>
-                  <textarea
+                  <label htmlFor="manualTemplate" className="label">Email body</label>
+                  <textarea id="manualTemplate"
                     className="textarea"
                     value={manualTemplate}
                     onChange={(e) => setManualTemplate(e.target.value)}
@@ -733,7 +734,7 @@ export default function EmailsPage() {
                   gap: '6px',
                 }}>
                   {portfolioLinks.map((link) => (
-                    <div
+                    <button type="button" aria-pressed={selectedLinks.includes(link.id)}
                       key={link.id}
                       onClick={() => toggleLink(link.id)}
                       style={{
@@ -741,15 +742,15 @@ export default function EmailsPage() {
                         alignItems: 'center',
                         gap: '10px',
                         padding: '9px 12px',
-                        borderRadius: '8px',
+                        borderRadius: 'var(--radius-sm)',
                         border: selectedLinks.includes(link.id)
-                          ? '1px solid rgba(99,102,241,0.3)'
+                          ? '1px solid var(--accent-soft)'
                           : '1px solid var(--card-border)',
                         background: selectedLinks.includes(link.id)
-                          ? 'rgba(99,102,241,0.05)'
+                          ? 'var(--accent-soft)'
                           : 'var(--background)',
                         cursor: 'pointer',
-                        transition: 'all 0.15s ease',
+                        transition: 'transform var(--motion-position) var(--ease-out)',
                       }}
                     >
                       <div style={{
@@ -767,17 +768,17 @@ export default function EmailsPage() {
                         justifyContent: 'center',
                         flexShrink: 0,
                         color: 'white',
-                        fontSize: '10px',
+                        fontSize: 'var(--text-xs)',
                       }}>
                         {selectedLinks.includes(link.id) && '✓'}
                       </div>
                       <div style={{ flex: 1, overflow: 'hidden' }}>
                         <span className="badge badge-purple"
-                          style={{ fontSize: '10px' }}>
+                          style={{ fontSize: 'var(--text-xs)' }}>
                           {link.label}
                         </span>
                         <p style={{
-                          fontSize: '11px',
+                          fontSize: 'var(--text-xs)',
                           color: 'var(--muted-foreground)',
                           margin: '2px 0 0',
                           overflow: 'hidden',
@@ -787,7 +788,7 @@ export default function EmailsPage() {
                           {link.url}
                         </p>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -895,7 +896,7 @@ export default function EmailsPage() {
                   <div key={s.label} className="card-sm"
                     style={{ textAlign: 'center' }}>
                     <p style={{
-                      fontSize: '22px',
+                      fontSize: 'var(--text-xl)',
                       fontWeight: '700',
                       color: s.color,
                       margin: 0,
@@ -903,7 +904,7 @@ export default function EmailsPage() {
                       {s.value}
                     </p>
                     <p style={{
-                      fontSize: '11px',
+                      fontSize: 'var(--text-xs)',
                       color: 'var(--muted-foreground)',
                       margin: '3px 0 0',
                     }}>
@@ -926,9 +927,9 @@ export default function EmailsPage() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '7px 10px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-sm)',
                     background: 'var(--background)',
-                    fontSize: '12px',
+                    fontSize: 'var(--text-sm)',
                   }}>
                     <span style={{
                       color: 'var(--muted-foreground)',
@@ -965,7 +966,7 @@ export default function EmailsPage() {
                 marginBottom: '14px',
               }}>
                 <h3 className="section-title">Email preview</h3>
-                <button
+                <button aria-label="Close"
                   onClick={() => setShowPreview(false)}
                   className="btn-icon"
                 >
@@ -976,7 +977,7 @@ export default function EmailsPage() {
               {/* Email Shell */}
               <div style={{
                 border: '1px solid var(--card-border)',
-                borderRadius: '10px',
+                borderRadius: 'var(--radius-sm)',
                 overflow: 'hidden',
               }}>
                 <div style={{
@@ -985,7 +986,7 @@ export default function EmailsPage() {
                   borderBottom: '1px solid var(--card-border)',
                 }}>
                   <p style={{
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
                     margin: '0 0 3px',
                   }}>
@@ -993,14 +994,14 @@ export default function EmailsPage() {
                       || 'your@email.com'}
                   </p>
                   <p style={{
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
                     margin: '0 0 6px',
                   }}>
                     To: {recipientEmail || 'recipient@email.com'}
                   </p>
                   <p style={{
-                    fontSize: '14px',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: '600',
                     color: 'var(--foreground)',
                     margin: 0,
@@ -1011,7 +1012,7 @@ export default function EmailsPage() {
                 <div style={{ padding: '16px' }}>
                   <pre style={{
                     fontFamily: 'inherit',
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                     color: 'var(--foreground)',
                     lineHeight: '1.7',
                     whiteSpace: 'pre-wrap',
@@ -1029,7 +1030,7 @@ export default function EmailsPage() {
                   `Subject: ${previewSubject}\n\n${previewBody}`
                 )}
                 className="btn-secondary"
-                style={{ marginTop: '10px', fontSize: '12px' }}
+                style={{ marginTop: '10px', fontSize: 'var(--text-sm)' }}
               >
                 <Icons.Copy />
                 Copy email
@@ -1038,7 +1039,7 @@ export default function EmailsPage() {
           ) : !bulkResults && !result && (
             <div className="card">
               <div className="empty-state" style={{ padding: '32px' }}>
-                <div className="empty-icon">👁️</div>
+
                 <p className="empty-title">Email preview</p>
                 <p className="empty-desc">
                   Fill in the details and click Preview

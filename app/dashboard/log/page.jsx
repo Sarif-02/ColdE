@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 
@@ -70,6 +71,9 @@ export default function EmailLogPage() {
   const [page, setPage] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
   const [selectedEmail, setSelectedEmail] = useState(null)
+  const [replyNotice, setReplyNotice] = useState('')
+  const [checking, setChecking] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const perPage = 20
 
   useEffect(() => {
@@ -90,7 +94,8 @@ export default function EmailLogPage() {
       query = query.eq('status', filterStatus)
     }
 
-    const { data, count } = await query
+    const { data, count, error } = await query
+    setLoadError(error ? 'Could not load email history. Refresh to try again.' : '')
     setEmails(data || [])
     setTotalCount(count || 0)
     setLoading(false)
@@ -178,7 +183,7 @@ export default function EmailLogPage() {
   ]
 
   return (
-    <div className="animate-fade-in">
+    <div className="workspace-view">
 
       {/* Header */}
       <div style={{
@@ -206,77 +211,34 @@ export default function EmailLogPage() {
 
       {/* Check Replies button after expoer Csv button*/}
       <button
+        disabled={checking}
         onClick={async () => {
+          setChecking(true)
           try {
             const res = await fetch('/api/replies/detect', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
             })
             const data = await res.json()
+            if (!res.ok || data.error) throw new Error()
             if (data.repliesFound > 0) {
-              alert(`✅ Found ${data.repliesFound} new replies!`)
+              setReplyNotice(`Found ${data.repliesFound} new replies.`)
               loadEmails()
             } else {
-              alert('No new replies found')
+              setReplyNotice('No new replies found')
             }
           } catch {
-            alert('Failed to check replies')
-          }
+            setReplyNotice('Could not check replies. Check the sender connection in Settings and try again.')
+          } finally { setChecking(false) }
         }}
         className="btn-secondary"
       >
-        🔄 Check Replies
+        {checking ? 'Checking replies…' : 'Check replies'}
       </button>
 
-      {/* Stats */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(4, 1fr)',
-        gap: '12px',
-        marginBottom: '20px',
-      }}
-        className="log-stats-grid"
-      >
-        {statsRow.map((s) => (
-          <div key={s.label} className="card-sm" style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-          }}>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '8px',
-              background: s.bg,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}>
-              <Icons.Mail style={{ color: s.color }} />
-            </div>
-            <div>
-              <p style={{
-                fontSize: '20px',
-                fontWeight: '700',
-                color: s.color,
-                margin: 0,
-                lineHeight: 1,
-              }}>
-                {s.value}
-              </p>
-              <p style={{
-                fontSize: '11px',
-                color: 'var(--muted-foreground)',
-                margin: '3px 0 0',
-              }}>
-                {s.label}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-
+      {replyNotice && <p role="status" className="alert alert-info">{replyNotice}</p>}
+      {loadError && <p role="alert" className="alert alert-danger">{loadError}</p>}
+      <dl className="metric-ledger log-ledger">{statsRow.map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd>{loading ? '…' : stat.value}</dd></div>)}</dl>
       {/* Filters */}
       <div style={{
         display: 'flex',
@@ -300,7 +262,7 @@ export default function EmailLogPage() {
           }}>
             <Icons.Search />
           </span>
-          <input
+          <input aria-label="Search"
             className="input"
             type="text"
             value={search}
@@ -330,24 +292,17 @@ export default function EmailLogPage() {
       {/* Table */}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {loading ? (
-          <div style={{
-            display: 'flex',
-            justifyContent: 'center',
-            padding: '40px',
-          }}>
-            <div className="spinner"
-              style={{ width: '28px', height: '28px' }} />
-          </div>
+          <div className="loading-rows" role="status"><span className="sr-only">Loading records…</span><div className="skeleton" /><div className="skeleton short" /></div>
         ) : filteredEmails.length === 0 ? (
           <div className="empty-state">
-            <div className="empty-icon">📭</div>
+
             <p className="empty-title">
-              {search ? 'No results found' : 'No emails sent yet'}
+              {search || filterStatus !== 'all' ? 'No matching emails' : 'No emails sent yet'}
             </p>
             <p className="empty-desc">
-              {search
-                ? 'Try a different search term'
-                : 'Send your first email to see it logged here'}
+              {search || filterStatus !== 'all'
+                ? 'Change the status filter or try a different search'
+                : <Link href="/dashboard/emails">Compose your first email</Link>}
             </p>
           </div>
         ) : (
@@ -370,7 +325,7 @@ export default function EmailLogPage() {
                   {filteredEmails.map((email) => (
                     <tr key={email.id}>
                       <td style={{
-                        fontSize: '12px',
+                        fontSize: 'var(--text-sm)',
                         color: 'var(--muted-foreground)',
                         whiteSpace: 'nowrap',
                       }}>
@@ -388,7 +343,7 @@ export default function EmailLogPage() {
                       </td>
                       <td style={{
                         color: 'var(--muted-foreground)',
-                        fontSize: '12px',
+                        fontSize: 'var(--text-sm)',
                         maxWidth: '160px',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -421,15 +376,15 @@ export default function EmailLogPage() {
                             padding: '4px 10px',
                             borderRadius: '999px',
                             border: email.replied
-                              ? '1px solid rgba(16,185,129,0.3)'
+                              ? '1px solid var(--success-soft)'
                               : '1px solid var(--card-border)',
                             background: email.replied
-                              ? 'rgba(16,185,129,0.1)'
+                              ? 'var(--success-soft)'
                               : 'transparent',
                             color: email.replied
                               ? 'var(--success)'
                               : 'var(--muted-foreground)',
-                            fontSize: '12px',
+                            fontSize: 'var(--text-sm)',
                             cursor: 'pointer',
                             fontWeight: email.replied ? '600' : '400',
                             display: 'flex',
@@ -471,14 +426,14 @@ export default function EmailLogPage() {
                   disabled={page === 1}
                   className="btn-secondary"
                   style={{
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                     opacity: page === 1 ? 0.4 : 1,
                   }}
                 >
                   ← Previous
                 </button>
                 <span style={{
-                  fontSize: '13px',
+                  fontSize: 'var(--text-sm)',
                   color: 'var(--muted-foreground)',
                 }}>
                   Page {page} of {totalPages}
@@ -489,7 +444,7 @@ export default function EmailLogPage() {
                   disabled={page === totalPages}
                   className="btn-secondary"
                   style={{
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                     opacity: page === totalPages ? 0.4 : 1,
                   }}
                 >
@@ -519,7 +474,7 @@ export default function EmailLogPage() {
               marginBottom: '20px',
             }}>
               <h3 className="section-title">Email details</h3>
-              <button
+              <button aria-label="Close"
                 onClick={() => setSelectedEmail(null)}
                 className="btn-icon"
               >
@@ -558,11 +513,11 @@ export default function EmailLogPage() {
                 <div key={item.label} style={{
                   padding: '10px 12px',
                   background: 'var(--background)',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--card-border)',
                 }}>
                   <p style={{
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
                     margin: '0 0 3px',
                     textTransform: 'uppercase',
@@ -571,7 +526,7 @@ export default function EmailLogPage() {
                     {item.label}
                   </p>
                   <p style={{
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: '500',
                     color: 'var(--foreground)',
                     margin: 0,
@@ -589,7 +544,7 @@ export default function EmailLogPage() {
             {selectedEmail.email_subject && (
               <div style={{ marginBottom: '14px' }}>
                 <p style={{
-                  fontSize: '11px',
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
@@ -598,13 +553,13 @@ export default function EmailLogPage() {
                   Subject
                 </p>
                 <p style={{
-                  fontSize: '14px',
+                  fontSize: 'var(--text-sm)',
                   fontWeight: '600',
                   color: 'var(--foreground)',
                   padding: '10px 14px',
                   background: 'var(--background)',
                   border: '1px solid var(--card-border)',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-sm)',
                   margin: 0,
                 }}>
                   {selectedEmail.email_subject}
@@ -616,7 +571,7 @@ export default function EmailLogPage() {
             {selectedEmail.email_body && (
               <div style={{ marginBottom: '16px' }}>
                 <p style={{
-                  fontSize: '11px',
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
@@ -626,14 +581,14 @@ export default function EmailLogPage() {
                 </p>
                 <pre style={{
                   fontFamily: 'inherit',
-                  fontSize: '13px',
+                  fontSize: 'var(--text-sm)',
                   color: 'var(--foreground)',
                   lineHeight: '1.7',
                   whiteSpace: 'pre-wrap',
                   padding: '14px',
                   background: 'var(--background)',
                   border: '1px solid var(--card-border)',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-sm)',
                   margin: 0,
                   maxHeight: '240px',
                   overflowY: 'auto',
@@ -654,7 +609,7 @@ export default function EmailLogPage() {
                   setSelectedEmail(null)
                 }}
                 className="btn-secondary"
-                style={{ fontSize: '13px' }}
+                style={{ fontSize: 'var(--text-sm)' }}
               >
                 <Icons.MessageCircle />
                 {selectedEmail.replied
@@ -668,7 +623,7 @@ export default function EmailLogPage() {
                   )
                 }}
                 className="btn-secondary"
-                style={{ fontSize: '13px' }}
+                style={{ fontSize: 'var(--text-sm)' }}
               >
                 <Icons.Copy />
                 Copy email

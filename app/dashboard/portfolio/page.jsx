@@ -80,6 +80,7 @@ export default function PortfolioPage() {
     const [newDescription, setNewDescription] = useState('')
     const [newHighlight, setNewHighlight] = useState('')
     const [adding, setAdding] = useState(false)
+    const [scanError, setScanError] = useState('')
     const [addMsg, setAddMsg] = useState('')
 
     useEffect(() => {
@@ -103,7 +104,7 @@ export default function PortfolioPage() {
         setAddMsg('')
 
         try { new URL(newUrl) } catch {
-            setAddMsg('❌ Please enter a valid URL including https://')
+            setAddMsg('Please enter a valid URL including https://')
             setAdding(false)
             return
         }
@@ -122,12 +123,12 @@ export default function PortfolioPage() {
             .single()
 
         if (error) {
-            setAddMsg('❌ Failed to add link.')
+            setAddMsg('Failed to add link.')
             setAdding(false)
             return
         }
 
-        setAddMsg('🔍 Scanning with AI...')
+        setAddMsg('Scanning with AI...')
         await scanLink(link.id, newUrl, newDescription, newHighlight)
         setAdding(false)
         setShowAddForm(false)
@@ -140,16 +141,18 @@ export default function PortfolioPage() {
     }
 
     async function scanLink(linkId, url, description = '', highlight = '') {
+        setScanError('')
         setScanning(linkId)
         try {
-            await fetch('/api/portfolio/scan', {
+            const response = await fetch('/api/portfolio/scan', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ linkId, url, description, highlight }),
             })
+            if (!response.ok) throw new Error('Scan failed')
             await loadLinks()
         } catch (err) {
-            console.error('Scan error:', err)
+            setScanError('ColdE could not scan this link. Check the URL and choose Rescan.')
         }
         setScanning(null)
     }
@@ -166,8 +169,9 @@ export default function PortfolioPage() {
     }
 
     return (
-        <div className="animate-fade-in">
+        <div className="workspace-view">
 
+            {scanError && <p className="alert alert-danger" role="alert">{scanError}</p>}
             {/* Header */}
             <div style={{
                 display: 'flex',
@@ -204,7 +208,7 @@ export default function PortfolioPage() {
                     <form onSubmit={handleAddLink}>
 
                         <div className="form-group">
-                            <label className="label">URL</label>
+                            <label htmlFor="newUrl" className="label">URL</label>
                             <div style={{ position: 'relative' }}>
                                 <span style={{
                                     position: 'absolute', left: '10px',
@@ -213,7 +217,7 @@ export default function PortfolioPage() {
                                 }}>
                                     <Icons.Link />
                                 </span>
-                                <input
+                                <input id="newUrl"
                                     className="input"
                                     type="text"
                                     value={newUrl}
@@ -254,11 +258,11 @@ export default function PortfolioPage() {
                             className="form-two-col"
                         >
                             <div className="form-group" style={{ marginBottom: 0 }}>
-                                <label className="label">
+                                <label htmlFor="newDescription" className="label">
                                     Your main service
                                     <span className="label-optional">optional</span>
                                 </label>
-                                <input
+                                <input id="newDescription"
                                     className="input"
                                     type="text"
                                     value={newDescription}
@@ -268,11 +272,11 @@ export default function PortfolioPage() {
                             </div>
 
                             <div className="form-group" style={{ marginBottom: 0 }}>
-                                <label className="label">
+                                <label htmlFor="newHighlight" className="label">
                                     Project to highlight
                                     <span className="label-optional">optional</span>
                                 </label>
-                                <input
+                                <input id="newHighlight"
                                     className="input"
                                     type="text"
                                     value={newHighlight}
@@ -283,7 +287,7 @@ export default function PortfolioPage() {
                         </div>
 
                         {addMsg && (
-                            <div className={`alert ${addMsg.includes('❌')
+                            <div className={`alert ${!addMsg.startsWith('Scanning')
                                 ? 'alert-danger' : 'alert-info'}`}
                                 style={{ marginTop: '14px' }}>
                                 {addMsg}
@@ -350,7 +354,7 @@ export default function PortfolioPage() {
             ) : links.length === 0 ? (
                 <div className="card">
                     <div className="empty-state">
-                        <div className="empty-icon">🔗</div>
+
                         <p className="empty-title">No links added yet</p>
                         <p className="empty-desc">
                             Add your portfolio or product links so AI can read
@@ -391,7 +395,7 @@ export default function PortfolioPage() {
                                         {link.label}
                                     </span>
                                     <p style={{
-                                        fontSize: '12px',
+                                        fontSize: 'var(--text-sm)',
                                         color: 'var(--primary)',
                                         margin: 0,
                                         overflow: 'hidden',
@@ -410,7 +414,7 @@ export default function PortfolioPage() {
                             {/* AI Summary */}
                             <div style={{
                                 padding: '10px 12px',
-                                borderRadius: '8px',
+                                borderRadius: 'var(--radius-sm)',
                                 background: 'var(--background)',
                                 border: '1px solid var(--card-border)',
                                 minHeight: '60px',
@@ -422,7 +426,7 @@ export default function PortfolioPage() {
                                         alignItems: 'center',
                                         gap: '8px',
                                         color: 'var(--muted-foreground)',
-                                        fontSize: '12px',
+                                        fontSize: 'var(--text-sm)',
                                     }}>
                                         <div className="spinner"
                                             style={{ width: '12px', height: '12px' }} />
@@ -430,7 +434,7 @@ export default function PortfolioPage() {
                                     </div>
                                 ) : link.ai_summary ? (
                                     <p style={{
-                                        fontSize: '12px',
+                                        fontSize: 'var(--text-sm)',
                                         color: 'var(--muted-foreground)',
                                         lineHeight: '1.6',
                                         margin: 0,
@@ -448,10 +452,10 @@ export default function PortfolioPage() {
                                     </p>
                                 ) : (
                                     <p style={{
-                                        fontSize: '12px',
+                                        fontSize: 'var(--text-sm)',
                                         color: 'var(--muted-foreground)',
                                         margin: 0,
-                                        fontStyle: 'italic',
+                                        fontStyle: 'normal',
                                     }}>
                                         Not scanned yet
                                     </p>
@@ -461,7 +465,7 @@ export default function PortfolioPage() {
                             {/* Last Scanned */}
                             {link.last_scanned && (
                                 <p style={{
-                                    fontSize: '11px',
+                                    fontSize: 'var(--text-xs)',
                                     color: 'var(--muted-foreground)',
                                     margin: 0,
                                 }}>
@@ -480,7 +484,7 @@ export default function PortfolioPage() {
                                     onClick={() => scanLink(link.id, link.url)}
                                     disabled={scanning === link.id}
                                     className="btn-secondary"
-                                    style={{ fontSize: '12px', padding: '6px 10px' }}
+                                    style={{ fontSize: 'var(--text-sm)', padding: '6px 10px' }}
                                 >
                                     <Icons.Refresh />
                                     Rescan
@@ -491,7 +495,7 @@ export default function PortfolioPage() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="btn-secondary"
-                                    style={{ fontSize: '12px', padding: '6px 10px' }}
+                                    style={{ fontSize: 'var(--text-sm)', padding: '6px 10px' }}
                                 >
                                     <Icons.ExternalLink />
                                     Open
@@ -502,23 +506,23 @@ export default function PortfolioPage() {
                                         <button
                                             onClick={() => deleteLink(link.id)}
                                             className="btn-danger"
-                                            style={{ fontSize: '12px', padding: '6px 10px' }}
+                                            style={{ fontSize: 'var(--text-sm)', padding: '6px 10px' }}
                                         >
                                             Confirm
                                         </button>
                                         <button
                                             onClick={() => setDeleteConfirm(null)}
                                             className="btn-secondary"
-                                            style={{ fontSize: '12px', padding: '6px 10px' }}
+                                            style={{ fontSize: 'var(--text-sm)', padding: '6px 10px' }}
                                         >
                                             Cancel
                                         </button>
                                     </>
                                 ) : (
-                                    <button
+                                    <button aria-label="Delete"
                                         onClick={() => setDeleteConfirm(link.id)}
                                         className="btn-danger"
-                                        style={{ fontSize: '12px', padding: '6px 10px' }}
+                                        style={{ fontSize: 'var(--text-sm)', padding: '6px 10px' }}
                                     >
                                         <Icons.Trash />
                                     </button>

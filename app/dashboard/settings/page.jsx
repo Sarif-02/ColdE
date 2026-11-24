@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams } from 'next/navigation'
@@ -60,7 +60,7 @@ const Icons = {
   ),
 }
 
-export default function SettingsPage() {
+function SettingsContent() {
   const { user, profile } = useAuth()
 
   const searchParams = useSearchParams()
@@ -68,7 +68,7 @@ export default function SettingsPage() {
   const error = searchParams.get('error')
   const connected = searchParams.get('connected')
 
-  const [activeTab, setActiveTab] = useState('profile')
+  const [activeTab, setActiveTab] = useState(error || connected ? 'email' : 'profile')
 
   // Profile
   const [fullName, setFullName] = useState('')
@@ -85,7 +85,7 @@ export default function SettingsPage() {
   const [emailSaving, setEmailSaving] = useState(false)
   const [emailMsg, setEmailMsg] = useState('')
   const [emailConnected, setEmailConnected] = useState(false)
-  const [emailMethod, setEmailMethod] = useState('smtp')
+  const [emailMethod, setEmailMethod] = useState(error || connected ? 'gmail' : 'smtp')
 
   // Password
   const [newPassword, setNewPassword] = useState('')
@@ -111,7 +111,7 @@ export default function SettingsPage() {
       .from('profiles')
       .update({ full_name: fullName, agency_name: agencyName })
       .eq('id', user.id)
-    setProfileMsg(error ? '❌ Failed to save.' : '✅ Profile saved!')
+    setProfileMsg(error ? 'Failed to save.' : 'Profile saved.')
     setProfileSaving(false)
     setTimeout(() => setProfileMsg(''), 3000)
   }
@@ -136,9 +136,9 @@ export default function SettingsPage() {
       })
       .eq('id', user.id)
     if (error) {
-      setEmailMsg('❌ Failed to save email settings.')
+      setEmailMsg('Failed to save email settings.')
     } else {
-      setEmailMsg('✅ Sender email connected!')
+      setEmailMsg('Sender email connected.')
       setEmailConnected(true)
     }
     setEmailSaving(false)
@@ -167,18 +167,18 @@ export default function SettingsPage() {
     setPasswordSaving(true)
     setPasswordMsg('')
     if (newPassword !== confirmPassword) {
-      setPasswordMsg('❌ Passwords do not match.')
+      setPasswordMsg('Passwords do not match.')
       setPasswordSaving(false)
       return
     }
     if (newPassword.length < 8) {
-      setPasswordMsg('❌ Password must be at least 8 characters.')
+      setPasswordMsg('Password must be at least 8 characters.')
       setPasswordSaving(false)
       return
     }
     const supabase = createClient()
     const { error } = await supabase.auth.updateUser({ password: newPassword })
-    setPasswordMsg(error ? '❌ Failed to update.' : '✅ Password updated!')
+    setPasswordMsg(error ? 'Failed to update.' : 'Password updated.')
     if (!error) { setNewPassword(''); setConfirmPassword('') }
     setPasswordSaving(false)
     setTimeout(() => setPasswordMsg(''), 3000)
@@ -193,8 +193,17 @@ export default function SettingsPage() {
 
   return (
 
-    <div className="animate-fade-in">
+    <div className="workspace-view">
 
+      {connected === 'success' && <p role="status" className="alert alert-success">Gmail connected. You can send from your Gmail address.</p>}
+      {error && <p role="alert" className="alert alert-danger">{({
+        gmail_denied: 'Gmail permission was declined. Choose Connect Gmail to try again.',
+        gmail_no_code: 'Google returned without a connection code. Start the connection again.',
+        gmail_token_failed: 'Google could not authorize this mailbox. Connect Gmail again.',
+        gmail_profile_failed: 'ColdE could not read the Gmail address. Reconnect and allow mailbox access.',
+        gmail_save_failed: 'ColdE could not save the sender connection. Connect Gmail again.',
+        gmail_unexpected: 'Gmail connection was interrupted. Start the connection again.',
+      })[error] || 'Could not connect Gmail. Try connecting your mailbox again.'}</p>}
       {/* Header */}
       <div className="page-header">
         <h1 className="page-title">Settings</h1>
@@ -224,18 +233,18 @@ export default function SettingsPage() {
                 gap: '10px',
                 width: '100%',
                 padding: '10px 12px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-sm)',
                 border: 'none',
                 backgroundColor: activeTab === tab.id
-                  ? 'rgba(99,102,241,0.1)'
+                  ? 'var(--accent-soft)'
                   : 'transparent',
                 color: activeTab === tab.id
                   ? 'var(--primary)'
                   : 'var(--muted-foreground)',
-                fontSize: '13px',
+                fontSize: 'var(--text-sm)',
                 fontWeight: activeTab === tab.id ? '600' : '500',
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
+                transition: 'transform var(--motion-position) var(--ease-out)',
                 textAlign: 'left',
                 marginBottom: '2px',
               }}
@@ -262,7 +271,7 @@ export default function SettingsPage() {
               <div style={{ marginBottom: '20px' }}>
                 <h2 className="section-title">Profile information</h2>
                 <p style={{
-                  fontSize: '13px',
+                  fontSize: 'var(--text-sm)',
                   color: 'var(--muted-foreground)',
                   marginTop: '4px',
                 }}>
@@ -277,7 +286,7 @@ export default function SettingsPage() {
                 gap: '16px',
                 padding: '16px',
                 background: 'var(--background)',
-                borderRadius: '10px',
+                borderRadius: 'var(--radius-sm)',
                 border: '1px solid var(--card-border)',
                 marginBottom: '20px',
               }}>
@@ -285,20 +294,20 @@ export default function SettingsPage() {
                   width: '52px',
                   height: '52px',
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #6366F1, #885CF6)',
+                  background: 'var(--accent)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: 'white',
                   fontWeight: '700',
-                  fontSize: '20px',
+                  fontSize: 'var(--text-xl)',
                   flexShrink: 0,
                 }}>
                   {fullName?.charAt(0)?.toUpperCase() || 'S'}
                 </div>
                 <div>
                   <p style={{
-                    fontSize: '15px',
+                    fontSize: 'var(--text-sm)',
                     fontWeight: '600',
                     color: 'var(--foreground)',
                     margin: 0,
@@ -306,7 +315,7 @@ export default function SettingsPage() {
                     {fullName || 'Your Name'}
                   </p>
                   <p style={{
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                     color: 'var(--muted-foreground)',
                     margin: '2px 0 0',
                   }}>
@@ -324,7 +333,7 @@ export default function SettingsPage() {
                   className="profile-grid"
                 >
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="label">Full name</label>
+                    <label htmlFor="fullName" className="label">Full name</label>
                     <div style={{ position: 'relative' }}>
                       <span style={{
                         position: 'absolute', left: '10px',
@@ -333,7 +342,7 @@ export default function SettingsPage() {
                       }}>
                         <Icons.User />
                       </span>
-                      <input
+                      <input id="fullName"
                         className="input"
                         type="text"
                         value={fullName}
@@ -346,7 +355,7 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="label">Agency name</label>
+                    <label htmlFor="agencyName" className="label">Agency name</label>
                     <div style={{ position: 'relative' }}>
                       <span style={{
                         position: 'absolute', left: '10px',
@@ -355,7 +364,7 @@ export default function SettingsPage() {
                       }}>
                         <Icons.Building />
                       </span>
-                      <input
+                      <input id="agencyName"
                         className="input"
                         type="text"
                         value={agencyName}
@@ -368,8 +377,8 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="form-group" style={{ marginTop: '14px' }}>
-                  <label className="label">Email address</label>
-                  <input
+                  <label htmlFor="accountEmail" className="label">Email address</label>
+                  <input id="accountEmail"
                     className="input"
                     type="email"
                     value={user?.email || ''}
@@ -377,7 +386,7 @@ export default function SettingsPage() {
                     style={{ opacity: 0.5, cursor: 'not-allowed' }}
                   />
                   <p style={{
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
                     marginTop: '4px',
                   }}>
@@ -386,7 +395,7 @@ export default function SettingsPage() {
                 </div>
 
                 {profileMsg && (
-                  <div className={`alert ${profileMsg.includes('✅')
+                  <div className={`alert ${profileMsg === 'Profile saved.'
                     ? 'alert-success' : 'alert-danger'}`}
                     style={{ marginBottom: '14px' }}>
                     {profileMsg}
@@ -427,9 +436,9 @@ export default function SettingsPage() {
               {emailConnected && (
                 <div style={{
                   padding: '14px 16px',
-                  borderRadius: '10px',
-                  background: 'rgba(16,185,129,0.08)',
-                  border: '1px solid rgba(16,185,129,0.2)',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--success-soft)',
+                  border: '1px solid var(--success-soft)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -443,8 +452,8 @@ export default function SettingsPage() {
                     <div style={{
                       width: '32px',
                       height: '32px',
-                      borderRadius: '8px',
-                      background: 'rgba(16,185,129,0.15)',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--success-soft)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -456,13 +465,13 @@ export default function SettingsPage() {
                       <p style={{
                         fontWeight: '600',
                         color: 'var(--success)',
-                        fontSize: '13px',
+                        fontSize: 'var(--text-sm)',
                         margin: 0,
                       }}>
                         Sender email connected
                       </p>
                       <p style={{
-                        fontSize: '12px',
+                        fontSize: 'var(--text-sm)',
                         color: 'var(--muted-foreground)',
                         margin: '2px 0 0',
                       }}>
@@ -474,7 +483,7 @@ export default function SettingsPage() {
                     onClick={removeSenderEmail}
                     className="btn-danger"
                     style={{
-                      fontSize: '12px',
+                      fontSize: 'var(--text-sm)',
                       padding: '6px 12px',
                     }}
                   >
@@ -490,12 +499,11 @@ export default function SettingsPage() {
                     Connect sender email
                   </h2>
                   <p style={{
-                    fontSize: '13px',
+                    fontSize: 'var(--text-sm)',
                     color: 'var(--muted-foreground)',
                     marginTop: '4px',
                   }}>
-                    Set it once — never asked again unless
-                    you remove it yourself
+                    Choose the mailbox to send introductions from.
                   </p>
                 </div>
 
@@ -511,13 +519,11 @@ export default function SettingsPage() {
                       id: 'gmail',
                       label: 'Gmail OAuth',
                       desc: 'One click — no password',
-                      icon: '📬',
                     },
                     {
                       id: 'smtp',
                       label: 'Custom SMTP',
                       desc: 'Any email provider',
-                      icon: '⚙️',
                     },
                   ].map((method) => (
                     <button
@@ -525,23 +531,21 @@ export default function SettingsPage() {
                       onClick={() => setEmailMethod(method.id)}
                       style={{
                         padding: '14px',
-                        borderRadius: '10px',
+                        borderRadius: 'var(--radius-sm)',
                         border: emailMethod === method.id
                           ? '2px solid var(--primary)'
                           : '1px solid var(--card-border)',
                         background: emailMethod === method.id
-                          ? 'rgba(99,102,241,0.06)'
+                          ? 'var(--accent-soft)'
                           : 'var(--background)',
                         cursor: 'pointer',
                         textAlign: 'left',
-                        transition: 'all 0.15s ease',
+                        transition: 'transform var(--motion-position) var(--ease-out)',
                       }}
                     >
-                      <div style={{ fontSize: '20px', marginBottom: '6px' }}>
-                        {method.icon}
-                      </div>
+
                       <p style={{
-                        fontSize: '13px',
+                        fontSize: 'var(--text-sm)',
                         fontWeight: '600',
                         color: 'var(--foreground)',
                         margin: '0 0 2px',
@@ -549,7 +553,7 @@ export default function SettingsPage() {
                         {method.label}
                       </p>
                       <p style={{
-                        fontSize: '11px',
+                        fontSize: 'var(--text-xs)',
                         color: 'var(--muted-foreground)',
                         margin: 0,
                       }}>
@@ -558,12 +562,6 @@ export default function SettingsPage() {
                     </button>
                   ))}
                 </div>
-
-                {error === 'gmail_denied' && <div className="alert alert-error">You cancelled the Gmail connection.</div>}
-                {error === 'gmail_token_failed' && <div className="alert alert-error">Google rejected the connection. Please try again.</div>}
-                {error === 'gmail_save_failed' && <div className="alert alert-error">Connected to Google, but saving failed. Try again.</div>}
-                {error && !['gmail_denied', 'gmail_token_failed', 'gmail_save_failed'].includes(error) && <div className="alert alert-error">Something went wrong connecting Gmail.</div>}
-                {connected === 'success' && <div className="alert alert-success">Gmail connected successfully!</div>}
 
                 {/* Gmail Method */}
                 {emailMethod === 'gmail' && (
@@ -584,7 +582,7 @@ export default function SettingsPage() {
                 {emailMethod === 'smtp' && (
                   <form onSubmit={saveEmailSettings}>
                     <div className="form-group">
-                      <label className="label">
+                      <label htmlFor="senderEmail" className="label">
                         Sender email address
                       </label>
                       <div style={{ position: 'relative' }}>
@@ -596,7 +594,7 @@ export default function SettingsPage() {
                         }}>
                           <Icons.Mail />
                         </span>
-                        <input
+                        <input id="senderEmail"
                           className="input"
                           type="email"
                           value={senderEmail}
@@ -614,7 +612,7 @@ export default function SettingsPage() {
                       gap: '12px',
                     }}>
                       <div className="form-group">
-                        <label className="label">SMTP host</label>
+                        <label htmlFor="smtpHost" className="label">SMTP host</label>
                         <div style={{ position: 'relative' }}>
                           <span style={{
                             position: 'absolute', left: '10px',
@@ -624,7 +622,7 @@ export default function SettingsPage() {
                           }}>
                             <Icons.Server />
                           </span>
-                          <input
+                          <input id="smtpHost"
                             className="input"
                             type="text"
                             value={smtpHost}
@@ -636,8 +634,8 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="form-group">
-                        <label className="label">Port</label>
-                        <input
+                        <label htmlFor="smtpPort" className="label">Port</label>
+                        <input id="smtpPort"
                           className="input"
                           type="text"
                           value={smtpPort}
@@ -649,8 +647,8 @@ export default function SettingsPage() {
                     </div>
 
                     <div className="form-group">
-                      <label className="label">SMTP username</label>
-                      <input
+                      <label htmlFor="smtpUser" className="label">SMTP username</label>
+                      <input id="smtpUser"
                         className="input"
                         type="text"
                         value={smtpUser}
@@ -661,8 +659,8 @@ export default function SettingsPage() {
                     </div>
 
                     <div className="form-group">
-                      <label className="label">App password</label>
-                      <input
+                      <label htmlFor="smtpPass" className="label">App password</label>
+                      <input id="smtpPass"
                         className="input"
                         type="password"
                         value={smtpPass}
@@ -671,7 +669,7 @@ export default function SettingsPage() {
                         required
                       />
                       <p style={{
-                        fontSize: '11px',
+                        fontSize: 'var(--text-xs)',
                         color: 'var(--muted-foreground)',
                         marginTop: '4px',
                         lineHeight: '1.5',
@@ -682,7 +680,7 @@ export default function SettingsPage() {
                     </div>
 
                     {emailMsg && (
-                      <div className={`alert ${emailMsg.includes('✅')
+                      <div className={`alert ${emailMsg === 'Sender email connected.'
                         ? 'alert-success' : 'alert-danger'}`}
                         style={{ marginBottom: '14px' }}>
                         {emailMsg}
@@ -723,7 +721,7 @@ export default function SettingsPage() {
               <div style={{ marginBottom: '20px' }}>
                 <h2 className="section-title">Change password</h2>
                 <p style={{
-                  fontSize: '13px',
+                  fontSize: 'var(--text-sm)',
                   color: 'var(--muted-foreground)',
                   marginTop: '4px',
                 }}>
@@ -734,7 +732,7 @@ export default function SettingsPage() {
               <form onSubmit={changePassword}
                 style={{ maxWidth: '400px' }}>
                 <div className="form-group">
-                  <label className="label">New password</label>
+                  <label htmlFor="newPassword" className="label">New password</label>
                   <div style={{ position: 'relative' }}>
                     <span style={{
                       position: 'absolute', left: '10px',
@@ -743,7 +741,7 @@ export default function SettingsPage() {
                     }}>
                       <Icons.Lock />
                     </span>
-                    <input
+                    <input id="newPassword"
                       className="input"
                       type="password"
                       value={newPassword}
@@ -756,7 +754,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="label">Confirm new password</label>
+                  <label htmlFor="confirmPassword" className="label">Confirm new password</label>
                   <div style={{ position: 'relative' }}>
                     <span style={{
                       position: 'absolute', left: '10px',
@@ -765,7 +763,7 @@ export default function SettingsPage() {
                     }}>
                       <Icons.Lock />
                     </span>
-                    <input
+                    <input id="confirmPassword"
                       className="input"
                       type="password"
                       value={confirmPassword}
@@ -778,7 +776,7 @@ export default function SettingsPage() {
                 </div>
 
                 {passwordMsg && (
-                  <div className={`alert ${passwordMsg.includes('✅')
+                  <div className={`alert ${passwordMsg === 'Password updated.'
                     ? 'alert-success' : 'alert-danger'}`}
                     style={{ marginBottom: '14px' }}>
                     {passwordMsg}
@@ -821,4 +819,7 @@ export default function SettingsPage() {
       `}</style>
     </div>
   )
+}
+export default function SettingsPage() {
+  return <Suspense fallback={<p role="status">Loading settings…</p>}><SettingsContent /></Suspense>
 }
