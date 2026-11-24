@@ -1,4 +1,5 @@
 'use client'
+import MessageDialog from '@/components/MessageDialog'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/hooks/useAuth'
@@ -190,9 +191,9 @@ export default function EmailLogPage() {
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'space-between',
-        marginBottom: '20px',
+        marginBottom: 'var(--space-200)',
         flexWrap: 'wrap',
-        gap: '12px',
+        gap: 'var(--space-100)',
       }}>
         <div className="page-header" style={{ marginBottom: 0 }}>
           <h1 className="page-title">Email log</h1>
@@ -242,8 +243,8 @@ export default function EmailLogPage() {
       {/* Filters */}
       <div style={{
         display: 'flex',
-        gap: '10px',
-        marginBottom: '16px',
+        gap: 'var(--space-75)',
+        marginBottom: 'var(--space-200)',
         flexWrap: 'wrap',
         alignItems: 'center',
       }}>
@@ -268,11 +269,11 @@ export default function EmailLogPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search emails, businesses, niches..."
-            style={{ paddingLeft: '34px' }}
+            style={{ paddingLeft: 'var(--space-400)' }}
           />
         </div>
 
-        <div style={{ display: 'flex', gap: '6px' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-50)' }}>
           {[
             { id: 'all', label: 'All' },
             { id: 'sent', label: '✓ Sent' },
@@ -373,7 +374,7 @@ export default function EmailLogPage() {
                           onClick={() =>
                             markReplied(email.id, email.replied)}
                           style={{
-                            padding: '4px 10px',
+                            padding: 'var(--space-50) var(--space-75)',
                             borderRadius: '999px',
                             border: email.replied
                               ? '1px solid var(--success-soft)'
@@ -389,7 +390,7 @@ export default function EmailLogPage() {
                             fontWeight: email.replied ? '600' : '400',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '4px',
+                            gap: 'var(--space-50)',
                           }}
                         >
                           {email.replied
@@ -418,7 +419,7 @@ export default function EmailLogPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '14px 20px',
+                padding: 'var(--space-100) var(--space-200)',
                 borderTop: '1px solid var(--card-border)',
               }}>
                 <button
@@ -458,20 +459,13 @@ export default function EmailLogPage() {
 
       {/* Email Detail Modal */}
       {selectedEmail && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setSelectedEmail(null)}
-        >
-          <div
-            className="modal"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <MessageDialog onClose={() => setSelectedEmail(null)}>
             {/* Modal Header */}
             <div style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              marginBottom: '20px',
+              marginBottom: 'var(--space-200)',
             }}>
               <h3 className="section-title">Email details</h3>
               <button aria-label="Close"
@@ -486,8 +480,8 @@ export default function EmailLogPage() {
             <div style={{
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
-              gap: '10px',
-              marginBottom: '16px',
+              gap: 'var(--space-75)',
+              marginBottom: 'var(--space-200)',
             }}>
               {[
                 { label: 'To', value: selectedEmail.recipient_email },
@@ -511,7 +505,7 @@ export default function EmailLogPage() {
                 },
               ].map((item) => (
                 <div key={item.label} style={{
-                  padding: '10px 12px',
+                  padding: 'var(--space-75) var(--space-100)',
                   background: 'var(--background)',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--card-border)',
@@ -519,7 +513,7 @@ export default function EmailLogPage() {
                   <p style={{
                     fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
-                    margin: '0 0 3px',
+                    margin: '0 0 var(--space-25)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.05em',
                   }}>
@@ -542,13 +536,13 @@ export default function EmailLogPage() {
 
             {/* Subject */}
             {selectedEmail.email_subject && (
-              <div style={{ marginBottom: '14px' }}>
+              <div style={{ marginBottom: 'var(--space-100)' }}>
                 <p style={{
                   fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
-                  marginBottom: '6px',
+                  marginBottom: 'var(--space-50)',
                 }}>
                   Subject
                 </p>
@@ -556,7 +550,7 @@ export default function EmailLogPage() {
                   fontSize: 'var(--text-sm)',
                   fontWeight: '600',
                   color: 'var(--foreground)',
-                  padding: '10px 14px',
+                  padding: 'var(--space-75) var(--space-100)',
                   background: 'var(--background)',
                   border: '1px solid var(--card-border)',
                   borderRadius: 'var(--radius-sm)',
@@ -569,13 +563,13 @@ export default function EmailLogPage() {
 
             {/* Body */}
             {selectedEmail.email_body && (
-              <div style={{ marginBottom: '16px' }}>
+              <div style={{ marginBottom: 'var(--space-200)' }}>
                 <p style={{
                   fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
-                  marginBottom: '6px',
+                  marginBottom: 'var(--space-50)',
                 }}>
                   Email body
                 </p>
@@ -585,7 +579,7 @@ export default function EmailLogPage() {
                   color: 'var(--foreground)',
                   lineHeight: '1.7',
                   whiteSpace: 'pre-wrap',
-                  padding: '14px',
+                  padding: 'var(--space-100)',
                   background: 'var(--background)',
                   border: '1px solid var(--card-border)',
                   borderRadius: 'var(--radius-sm)',
@@ -599,7 +593,7 @@ export default function EmailLogPage() {
             )}
 
             {/* Actions */}
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-75)' }}>
               <button
                 onClick={() => {
                   markReplied(
@@ -629,8 +623,7 @@ export default function EmailLogPage() {
                 Copy email
               </button>
             </div>
-          </div>
-        </div>
+        </MessageDialog>
       )}
 
       <style jsx global>{`

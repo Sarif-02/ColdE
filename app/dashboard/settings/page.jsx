@@ -215,24 +215,25 @@ function SettingsContent() {
       <div style={{
         display: 'grid',
         gridTemplateColumns: '200px 1fr',
-        gap: '20px',
+        gap: 'var(--space-200)',
         alignItems: 'start',
       }}
         className="settings-grid"
       >
 
         {/* Tab Navigation */}
-        <div className="card" style={{ padding: '8px' }}>
+        <div className="card" style={{ padding: 'var(--space-75)' }}>
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              aria-pressed={activeTab === tab.id}
+                    onClick={() => setActiveTab(tab.id)}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
+                gap: 'var(--space-75)',
                 width: '100%',
-                padding: '10px 12px',
+                padding: 'var(--space-75) var(--space-100)',
                 borderRadius: 'var(--radius-sm)',
                 border: 'none',
                 backgroundColor: activeTab === tab.id
@@ -246,7 +247,7 @@ function SettingsContent() {
                 cursor: 'pointer',
                 transition: 'transform var(--motion-position) var(--ease-out)',
                 textAlign: 'left',
-                marginBottom: '2px',
+                marginBottom: 'var(--space-25)',
               }}
             >
               <span style={{
@@ -268,12 +269,12 @@ function SettingsContent() {
           {/* PROFILE TAB */}
           {activeTab === 'profile' && (
             <div className="card">
-              <div style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: 'var(--space-200)' }}>
                 <h2 className="section-title">Profile information</h2>
                 <p style={{
                   fontSize: 'var(--text-sm)',
                   color: 'var(--muted-foreground)',
-                  marginTop: '4px',
+                  marginTop: 'var(--space-50)',
                 }}>
                   Update your name and agency details
                 </p>
@@ -283,12 +284,12 @@ function SettingsContent() {
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '16px',
-                padding: '16px',
+                gap: 'var(--space-200)',
+                padding: 'var(--space-200)',
                 background: 'var(--background)',
                 borderRadius: 'var(--radius-sm)',
                 border: '1px solid var(--card-border)',
-                marginBottom: '20px',
+                marginBottom: 'var(--space-200)',
               }}>
                 <div style={{
                   width: '52px',
@@ -298,7 +299,7 @@ function SettingsContent() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'white',
+                  color: 'var(--on-accent)',
                   fontWeight: '700',
                   fontSize: 'var(--text-xl)',
                   flexShrink: 0,
@@ -317,7 +318,7 @@ function SettingsContent() {
                   <p style={{
                     fontSize: 'var(--text-sm)',
                     color: 'var(--muted-foreground)',
-                    margin: '2px 0 0',
+                    margin: 'var(--space-25) 0 0',
                   }}>
                     {user?.email}
                   </p>
@@ -328,7 +329,7 @@ function SettingsContent() {
                 <div style={{
                   display: 'grid',
                   gridTemplateColumns: '1fr 1fr',
-                  gap: '14px',
+                  gap: 'var(--space-100)',
                 }}
                   className="profile-grid"
                 >
@@ -348,7 +349,7 @@ function SettingsContent() {
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="Your full name"
-                        style={{ paddingLeft: '34px' }}
+                        style={{ paddingLeft: 'var(--space-400)' }}
                         required
                       />
                     </div>
@@ -370,13 +371,13 @@ function SettingsContent() {
                         value={agencyName}
                         onChange={(e) => setAgencyName(e.target.value)}
                         placeholder="Your agency"
-                        style={{ paddingLeft: '34px' }}
+                        style={{ paddingLeft: 'var(--space-400)' }}
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="form-group" style={{ marginTop: '14px' }}>
+                <div className="form-group" style={{ marginTop: 'var(--space-100)' }}>
                   <label htmlFor="accountEmail" className="label">Email address</label>
                   <input id="accountEmail"
                     className="input"
@@ -388,16 +389,16 @@ function SettingsContent() {
                   <p style={{
                     fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
-                    marginTop: '4px',
+                    marginTop: 'var(--space-50)',
                   }}>
                     Email cannot be changed here
                   </p>
                 </div>
 
                 {profileMsg && (
-                  <div className={`alert ${profileMsg === 'Profile saved.'
+                  <div role="status" className={`alert ${profileMsg === 'Profile saved.'
                     ? 'alert-success' : 'alert-danger'}`}
-                    style={{ marginBottom: '14px' }}>
+                    style={{ marginBottom: 'var(--space-100)' }}>
                     {profileMsg}
                   </div>
                 )}
@@ -429,25 +430,25 @@ function SettingsContent() {
             <div style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: '14px',
+              gap: 'var(--space-100)',
             }}>
 
               {/* Connected Banner */}
               {emailConnected && (
                 <div style={{
-                  padding: '14px 16px',
+                  padding: 'var(--space-100) var(--space-200)',
                   borderRadius: 'var(--radius-sm)',
                   background: 'var(--success-soft)',
                   border: '1px solid var(--success-soft)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '12px',
+                  gap: 'var(--space-100)',
                 }}>
                   <div style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '10px',
+                    gap: 'var(--space-75)',
                   }}>
                     <div style={{
                       width: '32px',
@@ -473,7 +474,7 @@ function SettingsContent() {
                       <p style={{
                         fontSize: 'var(--text-sm)',
                         color: 'var(--muted-foreground)',
-                        margin: '2px 0 0',
+                        margin: 'var(--space-25) 0 0',
                       }}>
                         {senderEmail}
                       </p>
@@ -484,7 +485,7 @@ function SettingsContent() {
                     className="btn-danger"
                     style={{
                       fontSize: 'var(--text-sm)',
-                      padding: '6px 12px',
+                      padding: 'var(--space-50) var(--space-100)',
                     }}
                   >
                     <Icons.Trash />
@@ -494,14 +495,14 @@ function SettingsContent() {
               )}
 
               <div className="card">
-                <div style={{ marginBottom: '20px' }}>
+                <div style={{ marginBottom: 'var(--space-200)' }}>
                   <h2 className="section-title">
                     Connect sender email
                   </h2>
                   <p style={{
                     fontSize: 'var(--text-sm)',
                     color: 'var(--muted-foreground)',
-                    marginTop: '4px',
+                    marginTop: 'var(--space-50)',
                   }}>
                     Choose the mailbox to send introductions from.
                   </p>
@@ -511,8 +512,8 @@ function SettingsContent() {
                 <div style={{
                   display: 'grid',
                   gridTemplateColumns: '1fr 1fr',
-                  gap: '10px',
-                  marginBottom: '20px',
+                  gap: 'var(--space-75)',
+                  marginBottom: 'var(--space-200)',
                 }}>
                   {[
                     {
@@ -528,9 +529,10 @@ function SettingsContent() {
                   ].map((method) => (
                     <button
                       key={method.id}
-                      onClick={() => setEmailMethod(method.id)}
+                      aria-pressed={emailMethod === method.id}
+                    onClick={() => setEmailMethod(method.id)}
                       style={{
-                        padding: '14px',
+                        padding: 'var(--space-100)',
                         borderRadius: 'var(--radius-sm)',
                         border: emailMethod === method.id
                           ? '2px solid var(--primary)'
@@ -548,7 +550,7 @@ function SettingsContent() {
                         fontSize: 'var(--text-sm)',
                         fontWeight: '600',
                         color: 'var(--foreground)',
-                        margin: '0 0 2px',
+                        margin: '0 0 var(--space-25)',
                       }}>
                         {method.label}
                       </p>
@@ -567,7 +569,7 @@ function SettingsContent() {
                 {emailMethod === 'gmail' && (
                   <div>
                     <div className="alert alert-info"
-                      style={{ marginBottom: '16px' }}>
+                      style={{ marginBottom: 'var(--space-200)' }}>
                       Click below to connect Gmail.
                       Your password is never shared.
                     </div>
@@ -600,7 +602,7 @@ function SettingsContent() {
                           value={senderEmail}
                           onChange={(e) => setSenderEmail(e.target.value)}
                           placeholder="hello@youragency.com"
-                          style={{ paddingLeft: '34px' }}
+                          style={{ paddingLeft: 'var(--space-400)' }}
                           required
                         />
                       </div>
@@ -609,7 +611,7 @@ function SettingsContent() {
                     <div style={{
                       display: 'grid',
                       gridTemplateColumns: '1fr 100px',
-                      gap: '12px',
+                      gap: 'var(--space-100)',
                     }}>
                       <div className="form-group">
                         <label htmlFor="smtpHost" className="label">SMTP host</label>
@@ -628,7 +630,7 @@ function SettingsContent() {
                             value={smtpHost}
                             onChange={(e) => setSmtpHost(e.target.value)}
                             placeholder="smtp.gmail.com"
-                            style={{ paddingLeft: '34px' }}
+                            style={{ paddingLeft: 'var(--space-400)' }}
                             required
                           />
                         </div>
@@ -671,7 +673,7 @@ function SettingsContent() {
                       <p style={{
                         fontSize: 'var(--text-xs)',
                         color: 'var(--muted-foreground)',
-                        marginTop: '4px',
+                        marginTop: 'var(--space-50)',
                         lineHeight: '1.5',
                       }}>
                         For Gmail: Google Account → Security →
@@ -680,9 +682,9 @@ function SettingsContent() {
                     </div>
 
                     {emailMsg && (
-                      <div className={`alert ${emailMsg === 'Sender email connected.'
+                      <div role="status" className={`alert ${emailMsg === 'Sender email connected.'
                         ? 'alert-success' : 'alert-danger'}`}
-                        style={{ marginBottom: '14px' }}>
+                        style={{ marginBottom: 'var(--space-100)' }}>
                         {emailMsg}
                       </div>
                     )}
@@ -718,12 +720,12 @@ function SettingsContent() {
           {/* PASSWORD TAB */}
           {activeTab === 'password' && (
             <div className="card">
-              <div style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: 'var(--space-200)' }}>
                 <h2 className="section-title">Change password</h2>
                 <p style={{
                   fontSize: 'var(--text-sm)',
                   color: 'var(--muted-foreground)',
-                  marginTop: '4px',
+                  marginTop: 'var(--space-50)',
                 }}>
                   Choose a strong password of at least 8 characters
                 </p>
@@ -747,7 +749,7 @@ function SettingsContent() {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Min. 8 characters"
-                      style={{ paddingLeft: '34px' }}
+                      style={{ paddingLeft: 'var(--space-400)' }}
                       required
                     />
                   </div>
@@ -769,16 +771,16 @@ function SettingsContent() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Repeat password"
-                      style={{ paddingLeft: '34px' }}
+                      style={{ paddingLeft: 'var(--space-400)' }}
                       required
                     />
                   </div>
                 </div>
 
                 {passwordMsg && (
-                  <div className={`alert ${passwordMsg === 'Password updated.'
+                  <div role="status" className={`alert ${passwordMsg === 'Password updated.'
                     ? 'alert-success' : 'alert-danger'}`}
-                    style={{ marginBottom: '14px' }}>
+                    style={{ marginBottom: 'var(--space-100)' }}>
                     {passwordMsg}
                   </div>
                 )}

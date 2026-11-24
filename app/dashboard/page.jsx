@@ -42,10 +42,25 @@ export default function DashboardPage() {
       { count: activeCampaigns },
       { count: totalReplies },
     ] = await Promise.all([
-      supabase.from('emails_sent').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
-      supabase.from('emails_sent').select('*', { count: 'exact', head: true }).eq('user_id', user.id).gte('sent_at', `${today}T00:00:00`),
-      supabase.from('campaigns').select('*', { count: 'exact', head: true }).eq('user_id', user.id).eq('status', 'active'),
-      supabase.from('emails_sent').select('*', { count: 'exact', head: true }).eq('user_id', user.id).eq('replied', true),
+      supabase
+        .from('emails_sent')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id),
+      supabase
+        .from('emails_sent')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .gte('sent_at', `${today}T00:00:00`),
+      supabase
+        .from('campaigns')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('status', 'active'),
+      supabase
+        .from('emails_sent')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('replied', true),
     ])
 
     setStats({
@@ -70,15 +85,86 @@ export default function DashboardPage() {
     setRecentLoading(false)
   }
 
-
-  const metrics = [['Total sent', stats.totalSent], ['Sent today', stats.sentToday], ['Active campaigns', stats.activeCampaigns], ['Replies', stats.totalReplies]]
-  return <div className="work-page">
-    <header className="work-heading"><div><h1 className="page-title">{getGreeting(profile?.full_name)}</h1><p className="page-subtitle">Your outreach at a glance.</p></div><Link className="btn-primary" href="/dashboard/campaigns/new">New campaign</Link></header>
-    <dl className="metric-ledger">{metrics.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{loading ? '…' : value.toLocaleString()}</dd>{label === 'Replies' && stats.totalSent > 0 && <small>{(100 * value / stats.totalSent).toFixed(1)}% reply rate</small>}</div>)}</dl>
-    <section className="card"><header className="work-heading"><h2 className="section-title">Recent emails</h2><Link href="/dashboard/log">Open email log</Link></header>
-      {loadError ? <p role="alert" className="alert alert-danger">{loadError}</p> : recentLoading ? <p role="status">Loading recent emails…</p> : recentEmails.length ? <div className="table-container"><table><thead><tr>{['Business','Email','Niche','Status','Date'].map(col => <th key={col}>{col}</th>)}</tr></thead><tbody>{recentEmails.map(email => <tr key={email.id}><td>{email.business_name || '—'}</td><td>{email.recipient_email}</td><td>{email.niche || '—'}</td><td>{email.status}</td><td>{new Date(email.sent_at).toLocaleDateString()}</td></tr>)}</tbody></table></div> :
-      <div className="welcome-note"><h3 className="heading-5">Send your first introduction</h3><p>Connect your sender in Settings, then send a message to one business or set up a campaign.</p><Link href="/dashboard/settings">Open settings</Link></div>}
-    </section>
-    <nav className="work-shortcuts" aria-label="Quick actions"><Link href="/dashboard/emails">Compose an email</Link><Link href="/dashboard/portfolio">Add a portfolio link</Link><Link href="/dashboard/campaigns">Manage campaigns</Link></nav>
-  </div>
+  const metrics = [
+    ['Total sent', stats.totalSent],
+    ['Sent today', stats.sentToday],
+    ['Active campaigns', stats.activeCampaigns],
+    ['Replies', stats.totalReplies],
+  ]
+  return (
+    <div className="work-page">
+      <header className="work-heading">
+        <div>
+          <h1 className="page-title">{getGreeting(profile?.full_name)}</h1>
+          <p className="page-subtitle">Your outreach at a glance.</p>
+        </div>
+        <Link className="btn-primary" href="/dashboard/campaigns/new">
+          New campaign
+        </Link>
+      </header>
+      <dl className="metric-ledger">
+        {metrics.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              {loading ? '…' : value.toLocaleString()}
+              {label === 'Replies' && stats.totalSent > 0 && (
+                <small>{((100 * value) / stats.totalSent).toFixed(1)}% reply rate</small>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <section className="card">
+        <header className="work-heading">
+          <h2 className="section-title">Recent emails</h2>
+          <Link href="/dashboard/log">Open email log</Link>
+        </header>
+        {loadError ? (
+          <p role="alert" className="alert alert-danger">
+            {loadError}
+          </p>
+        ) : recentLoading ? (
+          <p role="status">Loading recent emails…</p>
+        ) : recentEmails.length ? (
+          <div className="table-container" role="region" aria-label="Recent emails" tabIndex={0}>
+            <table>
+              <thead>
+                <tr>
+                  {['Business', 'Email', 'Niche', 'Status', 'Date'].map((col) => (
+                    <th key={col}>{col}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {recentEmails.map((email) => (
+                  <tr key={email.id}>
+                    <td>{email.business_name || '—'}</td>
+                    <td>{email.recipient_email}</td>
+                    <td>{email.niche || '—'}</td>
+                    <td>{email.status}</td>
+                    <td>{new Date(email.sent_at).toLocaleDateString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="welcome-note">
+            <h3 className="heading-5">Send your first introduction</h3>
+            <p>
+              Connect your sender in Settings, then send a message to one business or set up a
+              campaign.
+            </p>
+            <Link href="/dashboard/settings">Open settings</Link>
+          </div>
+        )}
+      </section>
+      <nav className="work-shortcuts" aria-label="Quick actions">
+        <Link href="/dashboard/emails">Compose an email</Link>
+        <Link href="/dashboard/portfolio">Add a portfolio link</Link>
+        <Link href="/dashboard/campaigns">Manage campaigns</Link>
+      </nav>
+    </div>
+  )
 }

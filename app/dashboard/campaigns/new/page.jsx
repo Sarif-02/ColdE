@@ -362,8 +362,8 @@ export default function NewCampaignPage() {
       <div style={{
         display: 'flex',
         alignItems: 'center',
-        gap: '12px',
-        marginBottom: '24px',
+        gap: 'var(--space-100)',
+        marginBottom: 'var(--space-300)',
       }}>
         <Link
           href="/dashboard/campaigns" aria-label="Back to campaigns"
@@ -381,12 +381,12 @@ export default function NewCampaignPage() {
 
       <ol className="wizard-steps" aria-label="Campaign steps">{STEP_LABELS.map((label,index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined}><span>{index + 1}</span>{label}</li>)}</ol>
       {/* Step Content */}
-      <div className="card" style={{ marginBottom: '16px' }}>
+      <div className="card" style={{ marginBottom: 'var(--space-200)' }}>
 
         {/* Error */}
         {error && (
-          <div className="alert alert-danger"
-            style={{ marginBottom: '20px' }}>
+          <div role="alert" className="alert alert-danger"
+            style={{ marginBottom: 'var(--space-200)' }}>
             {error}
           </div>
         )}
@@ -394,9 +394,9 @@ export default function NewCampaignPage() {
         {/* STEP 1 — Target */}
         {step === 1 && (
           <div>
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: 'var(--space-200)' }}>
               <h2 className="section-title"
-                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-50)' }}>
                 Who are you targeting?
               </h2>
               <p style={{
@@ -426,13 +426,14 @@ export default function NewCampaignPage() {
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '6px',
-                marginBottom: '10px',
+                gap: 'var(--space-50)',
+                marginBottom: 'var(--space-75)',
               }}>
                 {NICHES.map((n) => (
                   <button
                     key={n}
                     type="button"
+                    aria-pressed={niche === n}
                     onClick={() => {
                       setNiche(n)
                       setCustomNiche('')
@@ -460,12 +461,13 @@ export default function NewCampaignPage() {
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '6px',
+                gap: 'var(--space-50)',
               }}>
                 {COUNTRIES.map((c) => (
                   <button
                     key={c.value}
                     type="button"
+                    aria-pressed={country === c.value}
                     onClick={() => setCountry(c.value)}
                     className={`pill ${country === c.value
                       ? 'active'
@@ -499,9 +501,9 @@ export default function NewCampaignPage() {
         {/* STEP 2 — Briefing */}
         {step === 2 && (
           <div>
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: 'var(--space-200)' }}>
               <h2 className="section-title"
-                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-50)' }}>
                 Brief the AI
               </h2>
               <p style={{
@@ -552,11 +554,11 @@ export default function NewCampaignPage() {
               />
             </div>
 
-            <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '16px', marginTop: '4px' }}>
+            <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 'var(--space-200)', marginTop: 'var(--space-50)' }}>
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
-                gap: '14px',
+                gap: 'var(--space-100)',
               }}
                 className="must-grid"
               >
@@ -570,7 +572,7 @@ export default function NewCampaignPage() {
                   <p style={{
                     fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
-                    marginBottom: '6px',
+                    marginBottom: 'var(--space-50)',
                   }}>
                     AI must always mention these
                   </p>
@@ -594,7 +596,7 @@ export default function NewCampaignPage() {
                   <p style={{
                     fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
-                    marginBottom: '6px',
+                    marginBottom: 'var(--space-50)',
                   }}>
                     AI must never say these
                   </p>
@@ -615,9 +617,9 @@ export default function NewCampaignPage() {
         {/* STEP 3 — Email Type */}
         {step === 3 && (
           <div>
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: 'var(--space-200)' }}>
               <h2 className="section-title"
-                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-50)' }}>
                 Choose email type
               </h2>
               <p style={{
@@ -632,8 +634,8 @@ export default function NewCampaignPage() {
             <div style={{
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
-              gap: '12px',
-              marginBottom: '24px',
+              gap: 'var(--space-100)',
+              marginBottom: 'var(--space-300)',
             }}
               className="type-grid"
             >
@@ -658,9 +660,10 @@ export default function NewCampaignPage() {
                 <button
                   key={type.id}
                   type="button"
-                  onClick={() => setEmailType(type.id)}
+                  aria-pressed={emailType === type.id}
+                    onClick={() => setEmailType(type.id)}
                   style={{
-                    padding: '18px',
+                    padding: 'var(--space-200)',
                     borderRadius: 'var(--radius-sm)',
                     border: emailType === type.id
                       ? '2px solid var(--primary)'
@@ -682,7 +685,7 @@ export default function NewCampaignPage() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    marginBottom: '12px',
+                    marginBottom: 'var(--space-100)',
                   }}>
                     <type.icon />
                   </div>
@@ -690,7 +693,7 @@ export default function NewCampaignPage() {
                     fontSize: 'var(--text-sm)',
                     fontWeight: '600',
                     color: 'var(--foreground)',
-                    margin: '0 0 4px',
+                    margin: '0 0 var(--space-50)',
                   }}>
                     {type.title}
                   </p>
@@ -709,7 +712,7 @@ export default function NewCampaignPage() {
             {emailType === 'manual' && (
               <div>
                 <div className="alert alert-info"
-                  style={{ marginBottom: '16px', fontSize: 'var(--text-sm)' }}>
+                  style={{ marginBottom: 'var(--space-200)', fontSize: 'var(--text-sm)' }}>
                   Variables:{' '}
                   <code style={{ color: 'var(--primary)' }}>
                     {'{{business_name}}'}
@@ -754,7 +757,7 @@ export default function NewCampaignPage() {
                 <Icons.Check />
                 AI will read your briefing and write a unique
                 personalized email for each business found.
-                You'll see a preview in Step 6.
+                Review the sample in the preview step.
               </div>
             )}
           </div>
@@ -763,9 +766,9 @@ export default function NewCampaignPage() {
         {/* STEP 4 — Portfolio */}
         {step === 4 && (
           <div>
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: 'var(--space-200)' }}>
               <h2 className="section-title"
-                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-50)' }}>
                 Portfolio links
               </h2>
               <p style={{
@@ -780,7 +783,7 @@ export default function NewCampaignPage() {
             {portfolioLinks.length === 0 ? (
               <div style={{
                 textAlign: 'center',
-                padding: '32px',
+                padding: 'var(--space-400)',
                 background: 'var(--background)',
                 borderRadius: 'var(--radius-sm)',
                 border: '1px solid var(--card-border)',
@@ -788,7 +791,7 @@ export default function NewCampaignPage() {
                 <p style={{
                   fontSize: 'var(--text-sm)',
                   color: 'var(--muted-foreground)',
-                  marginBottom: '12px',
+                  marginBottom: 'var(--space-100)',
                 }}>
                   No portfolio links added yet.
                 </p>
@@ -803,7 +806,7 @@ export default function NewCampaignPage() {
               <div style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '10px',
+                gap: 'var(--space-75)',
               }}>
                 {portfolioLinks.map((link) => (
                   <button type="button" aria-pressed={selectedLinks.includes(link.id)}
@@ -812,8 +815,8 @@ export default function NewCampaignPage() {
                     style={{
                       display: 'flex',
                       alignItems: 'flex-start',
-                      gap: '12px',
-                      padding: '14px',
+                      gap: 'var(--space-100)',
+                      padding: 'var(--space-100)',
                       borderRadius: 'var(--radius-sm)',
                       border: selectedLinks.includes(link.id)
                         ? '2px solid var(--primary)'
@@ -839,8 +842,8 @@ export default function NewCampaignPage() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
-                      color: 'white',
-                      marginTop: '1px',
+                      color: 'var(--on-accent)',
+                      marginTop: 'var(--space-0)',
                     }}>
                       {selectedLinks.includes(link.id) && (
                         <Icons.Check />
@@ -850,8 +853,8 @@ export default function NewCampaignPage() {
                       <div style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '8px',
-                        marginBottom: '4px',
+                        gap: 'var(--space-75)',
+                        marginBottom: 'var(--space-50)',
                       }}>
                         <span className="badge badge-purple">
                           {link.label}
@@ -884,9 +887,9 @@ export default function NewCampaignPage() {
         {/* STEP 5 — Schedule */}
         {step === 5 && (
           <div>
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: 'var(--space-200)' }}>
               <h2 className="section-title"
-                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-50)' }}>
                 Set your schedule
               </h2>
               <p style={{
@@ -903,13 +906,14 @@ export default function NewCampaignPage() {
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '6px',
-                marginBottom: '10px',
+                gap: 'var(--space-50)',
+                marginBottom: 'var(--space-75)',
               }}>
                 {LIMIT_OPTIONS.map((limit) => (
                   <button
                     key={limit}
                     type="button"
+                    aria-pressed={dailyLimit === limit && !customLimit}
                     onClick={() => {
                       setDailyLimit(limit)
                       setCustomLimit('')
@@ -937,7 +941,7 @@ export default function NewCampaignPage() {
               />
               {getFinalLimit() > 50 && (
                 <div className="alert alert-warning"
-                  style={{ marginTop: '10px', fontSize: 'var(--text-sm)' }}>
+                  style={{ marginTop: 'var(--space-75)', fontSize: 'var(--text-sm)' }}>
                   <Icons.Warning />
                   High limit may trigger spam filters on new accounts.
                   Start with 10-20/day.
@@ -951,13 +955,14 @@ export default function NewCampaignPage() {
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '6px',
-                marginBottom: '12px',
+                gap: 'var(--space-50)',
+                marginBottom: 'var(--space-100)',
               }}>
                 {DURATION_OPTIONS.map((opt) => (
                   <button
                     key={opt.label}
                     type="button"
+                    aria-pressed={selectedDuration === opt.label}
                     onClick={() => selectDuration(opt)}
                     className={`pill ${selectedDuration === opt.label
                       ? 'active'
@@ -972,7 +977,7 @@ export default function NewCampaignPage() {
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
-                gap: '12px',
+                gap: 'var(--space-100)',
               }}>
                 <div>
                   <label htmlFor="durationStart" className="label"
@@ -1010,7 +1015,7 @@ export default function NewCampaignPage() {
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr 1fr',
-                gap: '12px',
+                gap: 'var(--space-100)',
               }}
                 className="time-grid"
               >
@@ -1055,13 +1060,14 @@ export default function NewCampaignPage() {
               <label className="label">Send on these days</label>
               <div style={{
                 display: 'flex',
-                gap: '6px',
+                gap: 'var(--space-50)',
                 flexWrap: 'wrap',
               }}>
                 {Object.entries(sendDays).map(([day, active]) => (
                   <button
                     key={day}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleDay(day)}
                     className={`pill ${active ? 'active' : ''}`}
                     style={{ textTransform: 'capitalize' }}
@@ -1076,7 +1082,7 @@ export default function NewCampaignPage() {
             <div className="form-group">
               <label className="label">Follow-up emails</label>
               <div style={{
-                padding: '14px 16px',
+                padding: 'var(--space-100) var(--space-200)',
                 borderRadius: 'var(--radius-sm)',
                 background: 'var(--background)',
                 border: '1px solid var(--card-border)',
@@ -1096,7 +1102,7 @@ export default function NewCampaignPage() {
                   <p style={{
                     fontSize: 'var(--text-sm)',
                     color: 'var(--muted-foreground)',
-                    margin: '3px 0 0',
+                    margin: 'var(--space-25) 0 0',
                   }}>
                     Automatically follow up after 3 days
                   </p>
@@ -1114,7 +1120,7 @@ export default function NewCampaignPage() {
 
             {/* Summary Box */}
             <div style={{
-              padding: '14px 16px',
+              padding: 'var(--space-100) var(--space-200)',
               borderRadius: 'var(--radius-sm)',
               background: 'var(--background)',
               border: '1px solid var(--card-border)',
@@ -1123,14 +1129,14 @@ export default function NewCampaignPage() {
                 fontSize: 'var(--text-sm)',
                 fontWeight: '600',
                 color: 'var(--foreground)',
-                marginBottom: '8px',
+                marginBottom: 'var(--space-75)',
               }}>
                 Campaign summary
               </p>
               <div style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '4px',
+                gap: 'var(--space-50)',
                 fontSize: 'var(--text-sm)',
                 color: 'var(--muted-foreground)',
               }}>
@@ -1159,9 +1165,9 @@ export default function NewCampaignPage() {
         {/* STEP 6 — Preview */}
         {step === 6 && (
           <div>
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: 'var(--space-200)' }}>
               <h2 className="section-title"
-                style={{ fontSize: 'var(--text-base)', marginBottom: '4px' }}>
+                style={{ fontSize: 'var(--text-base)', marginBottom: 'var(--space-50)' }}>
                 Preview and launch
               </h2>
               <p style={{
@@ -1177,24 +1183,24 @@ export default function NewCampaignPage() {
               border: '1px solid var(--card-border)',
               borderRadius: 'var(--radius-sm)',
               overflow: 'hidden',
-              marginBottom: '20px',
+              marginBottom: 'var(--space-200)',
             }}>
               <div style={{
-                padding: '14px 16px',
+                padding: 'var(--space-100) var(--space-200)',
                 background: 'var(--background)',
                 borderBottom: '1px solid var(--card-border)',
               }}>
                 <p style={{
                   fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
-                  margin: '0 0 3px',
+                  margin: '0 0 var(--space-25)',
                 }}>
                   From: {profile?.sender_email || 'your@email.com'}
                 </p>
                 <p style={{
                   fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
-                  margin: '0 0 6px',
+                  margin: '0 0 var(--space-50)',
                 }}>
                   To: sample@{(niche || 'business').toLowerCase()
                     .replace(/\s/g, '')}.com
@@ -1210,14 +1216,14 @@ export default function NewCampaignPage() {
               </div>
 
               <div style={{
-                padding: '18px',
+                padding: 'var(--space-200)',
                 minHeight: '120px',
               }}>
                 {generating ? (
                   <div style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '10px',
+                    gap: 'var(--space-75)',
                     color: 'var(--muted-foreground)',
                     fontSize: 'var(--text-sm)',
                   }}>
@@ -1252,7 +1258,7 @@ export default function NewCampaignPage() {
               onClick={generatePreview}
               disabled={generating}
               className="btn-secondary"
-              style={{ marginBottom: '16px' }}
+              style={{ marginBottom: 'var(--space-200)' }}
             >
               <Icons.Refresh />
               Regenerate preview
@@ -1260,11 +1266,11 @@ export default function NewCampaignPage() {
 
             {/* Campaign Summary */}
             <div style={{
-              padding: '14px 16px',
+              padding: 'var(--space-100) var(--space-200)',
               borderRadius: 'var(--radius-sm)',
               background: 'var(--background)',
               border: '1px solid var(--card-border)',
-              marginBottom: '20px',
+              marginBottom: 'var(--space-200)',
               fontSize: 'var(--text-sm)',
               color: 'var(--muted-foreground)',
               lineHeight: '1.8',
@@ -1272,7 +1278,7 @@ export default function NewCampaignPage() {
               <p style={{
                 fontWeight: '600',
                 color: 'var(--foreground)',
-                marginBottom: '6px',
+                marginBottom: 'var(--space-50)',
                 fontSize: 'var(--text-sm)',
               }}>
                 Campaign settings
@@ -1291,8 +1297,8 @@ export default function NewCampaignPage() {
             </div>
 
             {error && (
-              <div className="alert alert-danger"
-                style={{ marginBottom: '16px' }}>
+              <div role="alert" className="alert alert-danger"
+                style={{ marginBottom: 'var(--space-200)' }}>
                 {error}
               </div>
             )}
@@ -1305,7 +1311,7 @@ export default function NewCampaignPage() {
               style={{
                 width: '100%',
                 justifyContent: 'center',
-                padding: '13px',
+                padding: 'var(--space-100)',
                 fontSize: 'var(--text-sm)',
               }}
             >

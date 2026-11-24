@@ -20,7 +20,8 @@ export default function LoginPage() {
     setError('')
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({
-      email, password,
+      email,
+      password,
     })
     if (error) {
       setError(error.message)
@@ -41,26 +42,62 @@ export default function LoginPage() {
     })
   }
 
-
   return (
     <main className="auth-desk">
-      <header><Brand /><ThemeButton /></header>
+      <header>
+        <Brand />
+        <ThemeButton />
+      </header>
       <section className="auth-sheet">
-        
         <h1 className="heading-3">Sign in to ColdE</h1>
         <p className="page-subtitle">Open your campaigns, drafts and replies.</p>
-        <button type="button" className="btn-secondary" onClick={handleGoogleLogin}>Continue with Google</button>
+        <button type="button" className="btn-secondary" onClick={handleGoogleLogin}>
+          Continue with Google
+        </button>
         <div className="auth-divider">or use email</div>
-        {error && <p className="alert alert-danger" role="alert">{error}</p>}
+        {error && (
+          <p className="alert alert-danger" role="alert">
+            {error}
+          </p>
+        )}
         <form onSubmit={handleLogin}>
-
-        <label className="form-group"><span className="label">Email address</span><input className="input" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-        <label className="form-group"><span className="label">Password</span><input className="input" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></label>
-        <button type="button" className="auth-show" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Hide password" : "Show password"}</button>
-          <button className="btn-primary" type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
+          <label className="form-group">
+            <span className="label">Email address</span>
+            <input
+              className="input"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label className="form-group">
+            <span className="label">Password</span>
+            <input
+              className="input"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+          <button
+            type="button"
+            className="auth-show"
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword(!showPassword)}
+          >
+            {showPassword ? 'Hide password' : 'Show password'}
+          </button>
+          <button className="btn-primary" type="submit" disabled={loading}>
+            {loading ? 'Signing in…' : 'Sign in'}
+          </button>
         </form>
-        <p className="body-6">New to ColdE? <Link href="/signup">Start free trial</Link></p>
-        
+        <p className="body-6">
+          New to ColdE? <Link href="/signup">Start free trial</Link>
+        </p>
       </section>
     </main>
   )

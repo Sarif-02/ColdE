@@ -25,16 +25,49 @@ export default function AdminLayout({ children }) {
     return pathname.startsWith(href)
   }
 
-
-  if (loading) return <main className="desk-loading" role="status">Opening administration…<div className="skeleton" /></main>
-  if (profile && profile.role !== 'admin') return <main className="desk-loading"><h1 className="page-title">Admin access required</h1><p>Your account role is {profile.role}.</p><Link href="/dashboard">Return to dashboard</Link></main>
-  return <div className="admin-workspace">
-    <a className="skip-link" href="#admin-content">Skip to content</a>
-    <header className="admin-mast"><Brand href="/admin" /><strong>Administration</strong><ThemeButton /></header>
-    <nav className="admin-navigation" aria-label="Administration">
-      {[['Overview','/admin'],['All users','/admin/users'],['All emails','/admin/emails']].map(([label,href]) => <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}>{label}</Link>)}
-      <Link href="/dashboard">Workspace</Link><button type="button" onClick={handleLogout} disabled={loggingOut}>{loggingOut ? 'Signing out…' : 'Sign out'}</button>
-    </nav>
-    <main id="admin-content" tabIndex={-1}>{children}</main>
-  </div>
+  if (loading)
+    return (
+      <main className="desk-loading" role="status">
+        Opening administration…
+        <div className="skeleton" />
+      </main>
+    )
+  if (profile && profile.role !== 'admin')
+    return (
+      <main className="desk-loading">
+        <h1 className="page-title">Admin access required</h1>
+        <p>Your account role is {profile.role}.</p>
+        <Link href="/dashboard">Return to dashboard</Link>
+      </main>
+    )
+  return (
+    <div className="admin-workspace">
+      <a className="skip-link" href="#admin-content">
+        Skip to content
+      </a>
+      <header className="admin-mast">
+        <Brand href="/admin" />
+        <strong>Administration</strong>
+        <ThemeButton />
+      </header>
+      <nav className="admin-navigation" aria-label="Administration">
+        {[
+          ['Overview', '/admin'],
+          ['All users', '/admin/users'],
+          ['All emails', '/admin/emails'],
+        ].map(([label, href]) => (
+          <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}>
+            {label}
+          </Link>
+        ))}
+        <Link href="/dashboard">Workspace</Link>
+        <button type="button" onClick={handleLogout} disabled={loggingOut}>
+          {loggingOut ? 'Signing out…' : 'Sign out'}
+        </button>
+      </nav>
+      <main id="admin-content" tabIndex={-1}>
+        {children}
+      </main>
+    </div>
+  )
 }

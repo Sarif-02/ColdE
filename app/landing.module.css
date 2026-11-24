@@ -63,3 +63,6 @@
   .dispatch { padding: var(--space-75) var(--space-100); font-size: var(--text-sm); }
 }
 @media (forced-colors: active) { .headline { background: none; -webkit-text-fill-color: currentColor; } }
+@media (max-width:36rem) {
+  .dispatch { position:relative; bottom:auto; margin:var(--space-100) 0 calc(-1 * var(--space-200)) auto; }
+}

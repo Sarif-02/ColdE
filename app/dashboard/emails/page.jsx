@@ -280,7 +280,7 @@ export default function EmailsPage() {
       {/* Sender Warning */}
       {!profile?.sender_connected && (
         <div className="alert alert-warning"
-          style={{ marginBottom: '20px' }}>
+          style={{ marginBottom: 'var(--space-200)' }}>
           <Icons.Warning />
           <span>
             No sender email connected.{' '}
@@ -298,7 +298,7 @@ export default function EmailsPage() {
       <div style={{
         display: 'grid',
         gridTemplateColumns: '1fr 1fr',
-        gap: '20px',
+        gap: 'var(--space-200)',
         alignItems: 'start',
       }}
         className="email-send-grid"
@@ -308,7 +308,7 @@ export default function EmailsPage() {
         <div style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: '14px',
+          gap: 'var(--space-100)',
         }}>
 
           {/* Mode Toggle */}
@@ -317,8 +317,8 @@ export default function EmailsPage() {
             background: 'var(--card)',
             border: '1px solid var(--card-border)',
             borderRadius: 'var(--radius-sm)',
-            padding: '4px',
-            gap: '4px',
+            padding: 'var(--space-50)',
+            gap: 'var(--space-50)',
           }}>
             {[
               { id: 'manual', label: 'Single email', icon: Icons.Send },
@@ -326,6 +326,7 @@ export default function EmailsPage() {
             ].map((m) => (
               <button
                 key={m.id}
+                aria-pressed={mode === m.id}
                 onClick={() => {
                   setMode(m.id)
                   setResult(null)
@@ -337,8 +338,8 @@ export default function EmailsPage() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '6px',
-                  padding: '8px',
+                  gap: 'var(--space-50)',
+                  padding: 'var(--space-75)',
                   borderRadius: 'var(--radius-sm)',
                   border: 'none',
                   background: mode === m.id
@@ -366,7 +367,7 @@ export default function EmailsPage() {
           {mode === 'manual' && (
             <div className="card">
               <h3 className="section-title"
-                style={{ marginBottom: '14px' }}>
+                style={{ marginBottom: 'var(--space-100)' }}>
                 Recipient details
               </h3>
 
@@ -384,7 +385,7 @@ export default function EmailsPage() {
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
-                gap: '10px',
+                gap: 'var(--space-75)',
               }}>
                 <div className="form-group">
                   <label htmlFor="businessName" className="label">
@@ -414,7 +415,7 @@ export default function EmailsPage() {
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
-                gap: '10px',
+                gap: 'var(--space-75)',
               }}>
                 <div className="form-group">
                   <label htmlFor="country" className="label">Country</label>
@@ -450,7 +451,7 @@ export default function EmailsPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                marginBottom: '14px',
+                marginBottom: 'var(--space-100)',
               }}>
                 <h3 className="section-title">Email list</h3>
                 {bulkEmailCount > 0 && (
@@ -478,14 +479,15 @@ export default function EmailsPage() {
                 <div style={{
                   display: 'flex',
                   flexWrap: 'wrap',
-                  gap: '6px',
-                  marginBottom: '8px',
+                  gap: 'var(--space-50)',
+                  marginBottom: 'var(--space-75)',
                 }}>
                   {LIMIT_OPTIONS.map((limit) => (
                     <button
                       key={limit}
                       type="button"
-                      onClick={() => {
+                      aria-pressed={dailyLimit === limit && !customLimit}
+                    onClick={() => {
                         setDailyLimit(limit)
                         setCustomLimit('')
                       }}
@@ -517,7 +519,7 @@ export default function EmailsPage() {
           {/* Email Content */}
           <div className="card">
             <h3 className="section-title"
-              style={{ marginBottom: '14px' }}>
+              style={{ marginBottom: 'var(--space-100)' }}>
               Email content
             </h3>
 
@@ -527,9 +529,9 @@ export default function EmailsPage() {
               background: 'var(--background)',
               border: '1px solid var(--card-border)',
               borderRadius: 'var(--radius-sm)',
-              padding: '3px',
-              gap: '3px',
-              marginBottom: '16px',
+              padding: 'var(--space-25)',
+              gap: 'var(--space-25)',
+              marginBottom: 'var(--space-200)',
             }}>
               {[
                 { id: 'ai', label: 'AI custom', icon: Icons.Bot },
@@ -537,14 +539,15 @@ export default function EmailsPage() {
               ].map((t) => (
                 <button
                   key={t.id}
-                  onClick={() => setEmailType(t.id)}
+                  aria-pressed={emailType === t.id}
+                    onClick={() => setEmailType(t.id)}
                   style={{
                     flex: 1,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '6px',
-                    padding: '7px',
+                    gap: 'var(--space-50)',
+                    padding: 'var(--space-75)',
                     borderRadius: 'var(--radius-sm)',
                     border: 'none',
                     background: emailType === t.id
@@ -573,7 +576,7 @@ export default function EmailsPage() {
               <div style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '12px',
+                gap: 'var(--space-100)',
               }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label htmlFor="briefingWhy" className="label">
@@ -621,7 +624,7 @@ export default function EmailsPage() {
                 <div style={{
                   display: 'grid',
                   gridTemplateColumns: '1fr 1fr',
-                  gap: '10px',
+                  gap: 'var(--space-75)',
                 }}
                   className="must-grid"
                 >
@@ -630,7 +633,7 @@ export default function EmailsPage() {
                       color: 'var(--success)',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '5px',
+                      gap: 'var(--space-50)',
                     }}>
                       <Icons.Check />
                       Must include
@@ -653,7 +656,7 @@ export default function EmailsPage() {
                       color: 'var(--destructive)',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '5px',
+                      gap: 'var(--space-50)',
                     }}>
                       <Icons.X />
                       Must not include
@@ -679,7 +682,7 @@ export default function EmailsPage() {
             {emailType === 'manual' && (
               <div>
                 <div className="alert alert-info"
-                  style={{ marginBottom: '12px', fontSize: 'var(--text-sm)' }}>
+                  style={{ marginBottom: 'var(--space-100)', fontSize: 'var(--text-sm)' }}>
                   Variables:{' '}
                   <code style={{ color: 'var(--primary)' }}>
                     {'{{business_name}}'}
@@ -718,12 +721,12 @@ export default function EmailsPage() {
 
             {/* Portfolio Links */}
             {portfolioLinks.length > 0 && (
-              <div style={{ marginTop: '14px' }}>
+              <div style={{ marginTop: 'var(--space-100)' }}>
                 <label className="label" style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  marginBottom: '8px',
+                  gap: 'var(--space-50)',
+                  marginBottom: 'var(--space-75)',
                 }}>
                   <Icons.Link />
                   Portfolio links to include
@@ -731,7 +734,7 @@ export default function EmailsPage() {
                 <div style={{
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '6px',
+                  gap: 'var(--space-50)',
                 }}>
                   {portfolioLinks.map((link) => (
                     <button type="button" aria-pressed={selectedLinks.includes(link.id)}
@@ -740,8 +743,8 @@ export default function EmailsPage() {
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '10px',
-                        padding: '9px 12px',
+                        gap: 'var(--space-75)',
+                        padding: 'var(--space-75) var(--space-100)',
                         borderRadius: 'var(--radius-sm)',
                         border: selectedLinks.includes(link.id)
                           ? '1px solid var(--accent-soft)'
@@ -767,7 +770,7 @@ export default function EmailsPage() {
                         alignItems: 'center',
                         justifyContent: 'center',
                         flexShrink: 0,
-                        color: 'white',
+                        color: 'var(--on-accent)',
                         fontSize: 'var(--text-xs)',
                       }}>
                         {selectedLinks.includes(link.id) && '✓'}
@@ -780,7 +783,7 @@ export default function EmailsPage() {
                         <p style={{
                           fontSize: 'var(--text-xs)',
                           color: 'var(--muted-foreground)',
-                          margin: '2px 0 0',
+                          margin: 'var(--space-25) 0 0',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -797,13 +800,13 @@ export default function EmailsPage() {
 
           {/* Error */}
           {error && (
-            <div className="alert alert-danger">
+            <div role="alert" className="alert alert-danger">
               {error}
             </div>
           )}
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-75)' }}>
             <button
               onClick={generatePreview}
               disabled={generating || sending}
@@ -848,7 +851,7 @@ export default function EmailsPage() {
         <div style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: '14px',
+          gap: 'var(--space-100)',
         }}>
 
           {/* Success */}
@@ -863,15 +866,15 @@ export default function EmailsPage() {
           {bulkResults && (
             <div className="card">
               <h3 className="section-title"
-                style={{ marginBottom: '14px' }}>
+                style={{ marginBottom: 'var(--space-100)' }}>
                 Bulk send results
               </h3>
 
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '10px',
-                marginBottom: '16px',
+                gap: 'var(--space-75)',
+                marginBottom: 'var(--space-200)',
               }}>
                 {[
                   {
@@ -906,7 +909,7 @@ export default function EmailsPage() {
                     <p style={{
                       fontSize: 'var(--text-xs)',
                       color: 'var(--muted-foreground)',
-                      margin: '3px 0 0',
+                      margin: 'var(--space-25) 0 0',
                     }}>
                       {s.label}
                     </p>
@@ -919,14 +922,14 @@ export default function EmailsPage() {
                 overflowY: 'auto',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '4px',
+                gap: 'var(--space-50)',
               }}>
                 {bulkResults.results.map((r, i) => (
                   <div key={i} style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '7px 10px',
+                    padding: 'var(--space-75) var(--space-75)',
                     borderRadius: 'var(--radius-sm)',
                     background: 'var(--background)',
                     fontSize: 'var(--text-sm)',
@@ -937,7 +940,7 @@ export default function EmailsPage() {
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
                       flex: 1,
-                      marginRight: '8px',
+                      marginRight: 'var(--space-75)',
                     }}>
                       {r.email}
                     </span>
@@ -963,7 +966,7 @@ export default function EmailsPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                marginBottom: '14px',
+                marginBottom: 'var(--space-100)',
               }}>
                 <h3 className="section-title">Email preview</h3>
                 <button aria-label="Close"
@@ -981,14 +984,14 @@ export default function EmailsPage() {
                 overflow: 'hidden',
               }}>
                 <div style={{
-                  padding: '12px 16px',
+                  padding: 'var(--space-100) var(--space-200)',
                   background: 'var(--background)',
                   borderBottom: '1px solid var(--card-border)',
                 }}>
                   <p style={{
                     fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
-                    margin: '0 0 3px',
+                    margin: '0 0 var(--space-25)',
                   }}>
                     From: {profile?.sender_email
                       || 'your@email.com'}
@@ -996,7 +999,7 @@ export default function EmailsPage() {
                   <p style={{
                     fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
-                    margin: '0 0 6px',
+                    margin: '0 0 var(--space-50)',
                   }}>
                     To: {recipientEmail || 'recipient@email.com'}
                   </p>
@@ -1009,7 +1012,7 @@ export default function EmailsPage() {
                     {previewSubject}
                   </p>
                 </div>
-                <div style={{ padding: '16px' }}>
+                <div style={{ padding: 'var(--space-200)' }}>
                   <pre style={{
                     fontFamily: 'inherit',
                     fontSize: 'var(--text-sm)',
@@ -1030,7 +1033,7 @@ export default function EmailsPage() {
                   `Subject: ${previewSubject}\n\n${previewBody}`
                 )}
                 className="btn-secondary"
-                style={{ marginTop: '10px', fontSize: 'var(--text-sm)' }}
+                style={{ marginTop: 'var(--space-75)', fontSize: 'var(--text-sm)' }}
               >
                 <Icons.Copy />
                 Copy email
@@ -1038,7 +1041,7 @@ export default function EmailsPage() {
             </div>
           ) : !bulkResults && !result && (
             <div className="card">
-              <div className="empty-state" style={{ padding: '32px' }}>
+              <div className="empty-state" style={{ padding: 'var(--space-400)' }}>
 
                 <p className="empty-title">Email preview</p>
                 <p className="empty-desc">

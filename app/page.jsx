@@ -13,7 +13,7 @@ export default function LandingPage() {
       <main id="main">
         <section className={styles.hero} aria-labelledby="hero-heading">
           <div className={styles.pitch}>
-            <h1 id="hero-heading" className={`heading-1 ${styles.headline}`}>Your next client<br />has no website.</h1>
+            <h1 id="hero-heading" className={`heading-1 ${styles.headline}`}>Your next client<br /> has no website.</h1>
             <p className={styles.lead}>ColdE finds local businesses that need their first website. Write a personal pitch, send it from your Gmail, and follow up while you work.</p>
             <div className={styles.offer}>
               <Link href="/signup" className="btn-primary">Start free trial</Link>

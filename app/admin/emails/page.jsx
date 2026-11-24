@@ -1,4 +1,5 @@
 'use client'
+import MessageDialog from '@/components/MessageDialog'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
@@ -122,9 +123,9 @@ export default function AdminEmailsPage() {
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'space-between',
-        marginBottom: '20px',
+        marginBottom: 'var(--space-200)',
         flexWrap: 'wrap',
-        gap: '12px',
+        gap: 'var(--space-100)',
       }}>
         <div className="page-header" style={{ marginBottom: 0 }}>
           <h1 className="page-title">All emails</h1>
@@ -145,8 +146,8 @@ export default function AdminEmailsPage() {
       {/* Filters */}
       <div style={{
         display: 'flex',
-        gap: '10px',
-        marginBottom: '16px',
+        gap: 'var(--space-75)',
+        marginBottom: 'var(--space-200)',
         flexWrap: 'wrap',
       }}>
         <div style={{
@@ -170,11 +171,11 @@ export default function AdminEmailsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by user, email, business, niche..."
-            style={{ paddingLeft: '34px' }}
+            style={{ paddingLeft: 'var(--space-400)' }}
           />
         </div>
 
-        <div style={{ display: 'flex', gap: '6px' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-50)' }}>
           {[
             { id: 'all', label: 'All' },
             { id: 'sent', label: '✓ Sent' },
@@ -203,7 +204,7 @@ export default function AdminEmailsPage() {
           <div style={{
             display: 'flex',
             justifyContent: 'center',
-            padding: '48px',
+            padding: 'var(--space-600)',
           }}>
             <div className="spinner"
               style={{ width: '28px', height: '28px' }} />
@@ -314,7 +315,7 @@ export default function AdminEmailsPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '14px 20px',
+                padding: 'var(--space-100) var(--space-200)',
                 borderTop: '1px solid var(--card-border)',
               }}>
                 <button
@@ -356,19 +357,12 @@ export default function AdminEmailsPage() {
 
       {/* Email Detail Modal */}
       {selectedEmail && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setSelectedEmail(null)}
-        >
-          <div
-            className="modal"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <MessageDialog onClose={() => setSelectedEmail(null)}>
             <div style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              marginBottom: '18px',
+              marginBottom: 'var(--space-200)',
             }}>
               <h3 className="section-title">Email details</h3>
               <button aria-label="Close"
@@ -382,8 +376,8 @@ export default function AdminEmailsPage() {
             <div style={{
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
-              gap: '8px',
-              marginBottom: '16px',
+              gap: 'var(--space-75)',
+              marginBottom: 'var(--space-200)',
             }}>
               {[
                 {
@@ -418,7 +412,7 @@ export default function AdminEmailsPage() {
                 },
               ].map((item) => (
                 <div key={item.label} style={{
-                  padding: '10px 12px',
+                  padding: 'var(--space-75) var(--space-100)',
                   background: 'var(--background)',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--card-border)',
@@ -426,7 +420,7 @@ export default function AdminEmailsPage() {
                   <p style={{
                     fontSize: 'var(--text-xs)',
                     color: 'var(--muted-foreground)',
-                    margin: '0 0 3px',
+                    margin: '0 0 var(--space-25)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.05em',
                   }}>
@@ -448,13 +442,13 @@ export default function AdminEmailsPage() {
             </div>
 
             {selectedEmail.email_subject && (
-              <div style={{ marginBottom: '12px' }}>
+              <div style={{ marginBottom: 'var(--space-100)' }}>
                 <p style={{
                   fontSize: 'var(--text-xs)',
                   color: 'var(--muted-foreground)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
-                  marginBottom: '6px',
+                  marginBottom: 'var(--space-50)',
                 }}>
                   Subject
                 </p>
@@ -462,7 +456,7 @@ export default function AdminEmailsPage() {
                   fontSize: 'var(--text-sm)',
                   fontWeight: '600',
                   color: 'var(--foreground)',
-                  padding: '10px 14px',
+                  padding: 'var(--space-75) var(--space-100)',
                   background: 'var(--background)',
                   border: '1px solid var(--card-border)',
                   borderRadius: 'var(--radius-sm)',
@@ -480,7 +474,7 @@ export default function AdminEmailsPage() {
                   color: 'var(--muted-foreground)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
-                  marginBottom: '6px',
+                  marginBottom: 'var(--space-50)',
                 }}>
                   Body
                 </p>
@@ -490,7 +484,7 @@ export default function AdminEmailsPage() {
                   color: 'var(--foreground)',
                   lineHeight: '1.7',
                   whiteSpace: 'pre-wrap',
-                  padding: '14px',
+                  padding: 'var(--space-100)',
                   background: 'var(--background)',
                   border: '1px solid var(--card-border)',
                   borderRadius: 'var(--radius-sm)',
@@ -502,8 +496,7 @@ export default function AdminEmailsPage() {
                 </pre>
               </div>
             )}
-          </div>
-        </div>
+        </MessageDialog>
       )}
     </div>
   )

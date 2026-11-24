@@ -177,9 +177,9 @@ export default function PortfolioPage() {
                 display: 'flex',
                 alignItems: 'flex-start',
                 justifyContent: 'space-between',
-                marginBottom: '24px',
+                marginBottom: 'var(--space-300)',
                 flexWrap: 'wrap',
-                gap: '12px',
+                gap: 'var(--space-100)',
             }}>
                 <div className="page-header" style={{ marginBottom: 0 }}>
                     <h1 className="page-title">Portfolio links</h1>
@@ -201,8 +201,8 @@ export default function PortfolioPage() {
 
             {/* Add Form */}
             {showAddForm && (
-                <div className="card" style={{ marginBottom: '20px' }}>
-                    <h3 className="section-title" style={{ marginBottom: '16px' }}>
+                <div className="card" style={{ marginBottom: 'var(--space-200)' }}>
+                    <h3 className="section-title" style={{ marginBottom: 'var(--space-200)' }}>
                         Add new link
                     </h3>
                     <form onSubmit={handleAddLink}>
@@ -223,7 +223,7 @@ export default function PortfolioPage() {
                                     value={newUrl}
                                     onChange={(e) => setNewUrl(e.target.value)}
                                     placeholder="https://yourportfolio.com"
-                                    style={{ paddingLeft: '34px' }}
+                                    style={{ paddingLeft: 'var(--space-400)' }}
                                     required
                                 />
                             </div>
@@ -235,7 +235,7 @@ export default function PortfolioPage() {
                             <div style={{
                                 display: 'flex',
                                 flexWrap: 'wrap',
-                                gap: '6px',
+                                gap: 'var(--space-50)',
                             }}>
                                 {LABEL_OPTIONS.map((opt) => (
                                     <button
@@ -253,7 +253,7 @@ export default function PortfolioPage() {
                         <div style={{
                             display: 'grid',
                             gridTemplateColumns: '1fr 1fr',
-                            gap: '14px',
+                            gap: 'var(--space-100)',
                         }}
                             className="form-two-col"
                         >
@@ -287,17 +287,17 @@ export default function PortfolioPage() {
                         </div>
 
                         {addMsg && (
-                            <div className={`alert ${!addMsg.startsWith('Scanning')
+                            <div role="status" className={`alert ${!addMsg.startsWith('Scanning')
                                 ? 'alert-danger' : 'alert-info'}`}
-                                style={{ marginTop: '14px' }}>
+                                style={{ marginTop: 'var(--space-100)' }}>
                                 {addMsg}
                             </div>
                         )}
 
                         <div style={{
                             display: 'flex',
-                            gap: '10px',
-                            marginTop: '16px',
+                            gap: 'var(--space-75)',
+                            marginTop: 'var(--space-200)',
                         }}>
                             <button
                                 type="submit"
@@ -331,7 +331,7 @@ export default function PortfolioPage() {
                 <div style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                    gap: '14px',
+                    gap: 'var(--space-100)',
                 }}>
                     {[1, 2, 3].map((i) => (
                         <div key={i} className="card animate-pulse">
@@ -340,7 +340,7 @@ export default function PortfolioPage() {
                                 background: 'var(--muted)',
                                 borderRadius: '4px',
                                 width: '60%',
-                                marginBottom: '10px',
+                                marginBottom: 'var(--space-75)',
                             }} />
                             <div style={{
                                 height: '10px',
@@ -363,7 +363,7 @@ export default function PortfolioPage() {
                         <button
                             onClick={() => setShowAddForm(true)}
                             className="btn-primary"
-                            style={{ marginTop: '4px' }}
+                            style={{ marginTop: 'var(--space-50)' }}
                         >
                             <Icons.Plus /> Add your first link
                         </button>
@@ -373,13 +373,13 @@ export default function PortfolioPage() {
                 <div style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-                    gap: '14px',
+                    gap: 'var(--space-100)',
                 }}>
                     {links.map((link) => (
                         <div key={link.id} className="card" style={{
                             display: 'flex',
                             flexDirection: 'column',
-                            gap: '12px',
+                            gap: 'var(--space-100)',
                         }}>
 
                             {/* Link Header */}
@@ -387,11 +387,11 @@ export default function PortfolioPage() {
                                 display: 'flex',
                                 alignItems: 'flex-start',
                                 justifyContent: 'space-between',
-                                gap: '8px',
+                                gap: 'var(--space-75)',
                             }}>
                                 <div style={{ flex: 1, overflow: 'hidden' }}>
                                     <span className="badge badge-purple"
-                                        style={{ marginBottom: '6px' }}>
+                                        style={{ marginBottom: 'var(--space-50)' }}>
                                         {link.label}
                                     </span>
                                     <p style={{
@@ -403,7 +403,7 @@ export default function PortfolioPage() {
                                         whiteSpace: 'nowrap',
                                         display: 'flex',
                                         alignItems: 'center',
-                                        gap: '4px',
+                                        gap: 'var(--space-50)',
                                     }}>
                                         <Icons.Link />
                                         {link.url}
@@ -413,7 +413,7 @@ export default function PortfolioPage() {
 
                             {/* AI Summary */}
                             <div style={{
-                                padding: '10px 12px',
+                                padding: 'var(--space-75) var(--space-100)',
                                 borderRadius: 'var(--radius-sm)',
                                 background: 'var(--background)',
                                 border: '1px solid var(--card-border)',
@@ -424,7 +424,7 @@ export default function PortfolioPage() {
                                     <div style={{
                                         display: 'flex',
                                         alignItems: 'center',
-                                        gap: '8px',
+                                        gap: 'var(--space-75)',
                                         color: 'var(--muted-foreground)',
                                         fontSize: 'var(--text-sm)',
                                     }}>
@@ -439,12 +439,12 @@ export default function PortfolioPage() {
                                         lineHeight: '1.6',
                                         margin: 0,
                                         display: 'flex',
-                                        gap: '6px',
+                                        gap: 'var(--space-50)',
                                     }}>
                                         <span style={{
                                             color: 'var(--secondary)',
                                             flexShrink: 0,
-                                            marginTop: '1px',
+                                            marginTop: 'var(--space-0)',
                                         }}>
                                             <Icons.Bot />
                                         </span>
@@ -477,14 +477,14 @@ export default function PortfolioPage() {
                             {/* Actions */}
                             <div style={{
                                 display: 'flex',
-                                gap: '6px',
+                                gap: 'var(--space-50)',
                                 flexWrap: 'wrap',
                             }}>
                                 <button
                                     onClick={() => scanLink(link.id, link.url)}
                                     disabled={scanning === link.id}
                                     className="btn-secondary"
-                                    style={{ fontSize: 'var(--text-sm)', padding: '6px 10px' }}
+                                    style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-50) var(--space-75)' }}
                                 >
                                     <Icons.Refresh />
                                     Rescan
@@ -495,7 +495,7 @@ export default function PortfolioPage() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="btn-secondary"
-                                    style={{ fontSize: 'var(--text-sm)', padding: '6px 10px' }}
+                                    style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-50) var(--space-75)' }}
                                 >
                                     <Icons.ExternalLink />
                                     Open
@@ -506,14 +506,14 @@ export default function PortfolioPage() {
                                         <button
                                             onClick={() => deleteLink(link.id)}
                                             className="btn-danger"
-                                            style={{ fontSize: 'var(--text-sm)', padding: '6px 10px' }}
+                                            style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-50) var(--space-75)' }}
                                         >
                                             Confirm
                                         </button>
                                         <button
                                             onClick={() => setDeleteConfirm(null)}
                                             className="btn-secondary"
-                                            style={{ fontSize: 'var(--text-sm)', padding: '6px 10px' }}
+                                            style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-50) var(--space-75)' }}
                                         >
                                             Cancel
                                         </button>
@@ -522,7 +522,7 @@ export default function PortfolioPage() {
                                     <button aria-label="Delete"
                                         onClick={() => setDeleteConfirm(link.id)}
                                         className="btn-danger"
-                                        style={{ fontSize: 'var(--text-sm)', padding: '6px 10px' }}
+                                        style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-50) var(--space-75)' }}
                                     >
                                         <Icons.Trash />
                                     </button>

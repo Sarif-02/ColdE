@@ -186,7 +186,7 @@ export default function AdminOverviewPage() {
       <div style={{
         display: 'grid',
         gridTemplateColumns: '1fr 1fr',
-        gap: '16px',
+        gap: 'var(--space-200)',
       }}
         className="admin-overview-grid"
       >
@@ -197,7 +197,7 @@ export default function AdminOverviewPage() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: '16px',
+            marginBottom: 'var(--space-200)',
           }}>
             <h3 className="section-title">Recent users</h3>
             <Link href="/admin/users" style={{
@@ -207,7 +207,7 @@ export default function AdminOverviewPage() {
               fontWeight: '500',
               display: 'flex',
               alignItems: 'center',
-              gap: '4px',
+              gap: 'var(--space-50)',
             }}>
               View all <Icons.ArrowRight />
             </Link>
@@ -216,14 +216,14 @@ export default function AdminOverviewPage() {
           <div style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: '10px',
+            gap: 'var(--space-75)',
           }}>
             {recentUsers.length === 0 ? (
               <p style={{
                 color: 'var(--muted-foreground)',
                 fontSize: 'var(--text-sm)',
                 textAlign: 'center',
-                padding: '20px',
+                padding: 'var(--space-200)',
               }}>
                 No users yet
               </p>
@@ -231,8 +231,8 @@ export default function AdminOverviewPage() {
               <div key={user.id} style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                padding: '8px 10px',
+                gap: 'var(--space-75)',
+                padding: 'var(--space-75) var(--space-75)',
                 borderRadius: 'var(--radius-sm)',
                 background: 'var(--background)',
               }}>
@@ -244,7 +244,7 @@ export default function AdminOverviewPage() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'white',
+                  color: 'var(--on-accent)',
                   fontWeight: '700',
                   fontSize: 'var(--text-sm)',
                   flexShrink: 0,
@@ -291,7 +291,7 @@ export default function AdminOverviewPage() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: '16px',
+            marginBottom: 'var(--space-200)',
           }}>
             <h3 className="section-title">
               Recent emails
@@ -303,7 +303,7 @@ export default function AdminOverviewPage() {
               fontWeight: '500',
               display: 'flex',
               alignItems: 'center',
-              gap: '4px',
+              gap: 'var(--space-50)',
             }}>
               View all <Icons.ArrowRight />
             </Link>
@@ -312,14 +312,14 @@ export default function AdminOverviewPage() {
           <div style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: '8px',
+            gap: 'var(--space-75)',
           }}>
             {recentEmails.length === 0 ? (
               <p style={{
                 color: 'var(--muted-foreground)',
                 fontSize: 'var(--text-sm)',
                 textAlign: 'center',
-                padding: '20px',
+                padding: 'var(--space-200)',
               }}>
                 No emails sent yet
               </p>
@@ -327,8 +327,8 @@ export default function AdminOverviewPage() {
               <div key={email.id} style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                padding: '8px 10px',
+                gap: 'var(--space-75)',
+                padding: 'var(--space-75) var(--space-75)',
                 borderRadius: 'var(--radius-sm)',
                 background: 'var(--background)',
               }}>

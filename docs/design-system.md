@@ -75,3 +75,9 @@ Controls use the 4px `--radius-sm`. The 6px `--radius-md` and 8px `--radius-lg` 
 | Control outline against its surface | 3.90:1 | 4.71:1 |
 
 These ratios use the relative luminance of the named color pairs. Verify component combinations and keyboard focus in both themes when adding a new surface.
+
+## Redesign verification
+
+The browser checks ran against the Next.js development server with isolated account and campaign data. At 375, 390, 768 and 1280 CSS pixels, the public pages and signed-in screens stayed within the viewport. Automated WCAG A and AA checks ran at 375 and 1280 pixels in light and dark themes. Dark-mode checks included populated tables.
+
+Keyboard checks covered the mobile workspace menu, both email detail dialogs, Escape dismissal and focus return. Flow checks covered the six-step wizard, template preview, single and bulk composition, portfolio form, settings, admin user detail and all six Gmail callback errors. The homepage sample was produced by the manual-template preview. A live Google authorization, Gmail connection and test delivery require an account owner’s mailbox.

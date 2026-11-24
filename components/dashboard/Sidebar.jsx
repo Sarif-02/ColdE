@@ -33,24 +33,54 @@ export default function Sidebar({ profile, isMobileOpen, onMobileClose }) {
     return pathname.startsWith(href)
   }
 
-
   const drawer = useRef(null)
   useEffect(() => {
     if (isMobileOpen && !drawer.current.open) drawer.current.showModal()
     if (!isMobileOpen && drawer.current.open) drawer.current.close()
   }, [isMobileOpen])
 
-  const navigation = <>
-    <Brand href="/dashboard" />
-    <nav aria-label="Workspace">{navItems.map(item => <Link key={item.href} href={item.href} aria-current={isActive(item.href) ? 'page' : undefined} onClick={onMobileClose}>{item.label}</Link>)}
-      {profile?.role === 'admin' && <Link href="/admin" onClick={onMobileClose}>Admin panel</Link>}
-    </nav>
-    <div className="desk-account"><strong>{profile?.full_name || 'Your account'}</strong><button type="button" disabled={loggingOut} onClick={handleLogout}>{loggingOut ? 'Signing out…' : 'Sign out'}</button></div>
-  </>
-  return <>
-    <aside className="desk-sidebar">{navigation}</aside>
-    <dialog ref={drawer} aria-label="Workspace navigation" className="desk-drawer" onClose={onMobileClose}>
-      <button type="button" className="btn-secondary" onClick={onMobileClose}>Close menu</button>{navigation}
-    </dialog>
-  </>
+  const navigation = (
+    <>
+      <Brand href="/dashboard" />
+      <nav aria-label="Workspace">
+        {navItems.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={isActive(item.href) ? 'page' : undefined}
+            onClick={onMobileClose}
+          >
+            {item.label}
+          </Link>
+        ))}
+        {profile?.role === 'admin' && (
+          <Link href="/admin" onClick={onMobileClose}>
+            Admin panel
+          </Link>
+        )}
+      </nav>
+      <div className="desk-account">
+        <strong>{profile?.full_name || 'Your account'}</strong>
+        <button type="button" disabled={loggingOut} onClick={handleLogout}>
+          {loggingOut ? 'Signing out…' : 'Sign out'}
+        </button>
+      </div>
+    </>
+  )
+  return (
+    <>
+      <aside className="desk-sidebar">{navigation}</aside>
+      <dialog
+        ref={drawer}
+        aria-label="Workspace navigation"
+        className="desk-drawer"
+        onClose={onMobileClose}
+      >
+        <button type="button" className="btn-secondary" onClick={onMobileClose}>
+          Close menu
+        </button>
+        {navigation}
+      </dialog>
+    </>
+  )
 }

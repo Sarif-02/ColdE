@@ -169,8 +169,8 @@ export default function AdminUsersPage() {
       </div>
 
       {actionMsg && (
-        <div className="alert alert-success"
-          style={{ marginBottom: '16px' }}>
+        <div role="status" className="alert alert-success"
+          style={{ marginBottom: 'var(--space-200)' }}>
           {actionMsg}
         </div>
       )}
@@ -178,7 +178,7 @@ export default function AdminUsersPage() {
       <div style={{
         display: 'grid',
         gridTemplateColumns: selectedUser ? '1fr 380px' : '1fr',
-        gap: '16px',
+        gap: 'var(--space-200)',
         alignItems: 'start',
       }}
         className="admin-users-layout"
@@ -188,7 +188,7 @@ export default function AdminUsersPage() {
         <div>
           <div style={{
             position: 'relative',
-            marginBottom: '14px',
+            marginBottom: 'var(--space-100)',
           }}>
             <span style={{
               position: 'absolute',
@@ -206,7 +206,7 @@ export default function AdminUsersPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name or agency..."
-              style={{ paddingLeft: '34px' }}
+              style={{ paddingLeft: 'var(--space-400)' }}
             />
           </div>
 
@@ -243,7 +243,7 @@ export default function AdminUsersPage() {
                           <div style={{
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '8px',
+                            gap: 'var(--space-75)',
                           }}>
                             <div style={{
                               width: '28px',
@@ -254,7 +254,7 @@ export default function AdminUsersPage() {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              color: 'white',
+                              color: 'var(--on-accent)',
                               fontSize: 'var(--text-xs)',
                               fontWeight: '700',
                               flexShrink: 0,
@@ -312,7 +312,7 @@ export default function AdminUsersPage() {
                             className="btn-secondary"
                             style={{
                               fontSize: 'var(--text-sm)',
-                              padding: '5px 10px',
+                              padding: 'var(--space-50) var(--space-75)',
                             }}
                           >
                             View
@@ -336,12 +336,12 @@ export default function AdminUsersPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              marginBottom: '16px',
+              marginBottom: 'var(--space-200)',
             }}>
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
+                gap: 'var(--space-75)',
               }}>
                 <div style={{
                   width: '38px',
@@ -352,7 +352,7 @@ export default function AdminUsersPage() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'white',
+                  color: 'var(--on-accent)',
                   fontWeight: '700',
                   fontSize: 'var(--text-sm)',
                 }}>
@@ -389,7 +389,7 @@ export default function AdminUsersPage() {
               <div style={{
                 display: 'flex',
                 justifyContent: 'center',
-                padding: '24px',
+                padding: 'var(--space-300)',
               }}>
                 <div className="spinner"
                   style={{ width: '22px', height: '22px' }} />
@@ -401,8 +401,8 @@ export default function AdminUsersPage() {
                   <div style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(2, 1fr)',
-                    gap: '8px',
-                    marginBottom: '16px',
+                    gap: 'var(--space-75)',
+                    marginBottom: 'var(--space-200)',
                   }}>
                     {[
                       {
@@ -435,13 +435,13 @@ export default function AdminUsersPage() {
                       },
                     ].map((s) => (
                       <div key={s.label} style={{
-                        padding: '10px',
+                        padding: 'var(--space-75)',
                         borderRadius: 'var(--radius-sm)',
                         background: 'var(--background)',
                         border: '1px solid var(--card-border)',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '8px',
+                        gap: 'var(--space-75)',
                       }}>
                         <div style={{
                           width: '28px',
@@ -469,7 +469,7 @@ export default function AdminUsersPage() {
                           <p style={{
                             fontSize: 'var(--text-xs)',
                             color: 'var(--muted-foreground)',
-                            margin: '2px 0 0',
+                            margin: 'var(--space-25) 0 0',
                           }}>
                             {s.label}
                           </p>
@@ -480,14 +480,14 @@ export default function AdminUsersPage() {
                 )}
 
                 {/* Role Control */}
-                <div style={{ marginBottom: '14px' }}>
+                <div style={{ marginBottom: 'var(--space-100)' }}>
                   <label className="label"
-                    style={{ fontSize: 'var(--text-xs)', marginBottom: '6px' }}>
+                    style={{ fontSize: 'var(--text-xs)', marginBottom: 'var(--space-50)' }}>
                     Change role
                   </label>
                   <div style={{
                     display: 'flex',
-                    gap: '6px',
+                    gap: 'var(--space-50)',
                   }}>
                     {['user', 'admin', 'suspended'].map((role) => (
                       <button
@@ -511,12 +511,12 @@ export default function AdminUsersPage() {
                 </div>
 
                 {/* Limit Control */}
-                <div style={{ marginBottom: '16px' }}>
+                <div style={{ marginBottom: 'var(--space-200)' }}>
                   <label htmlFor="newLimit" className="label"
-                    style={{ fontSize: 'var(--text-xs)', marginBottom: '6px' }}>
+                    style={{ fontSize: 'var(--text-xs)', marginBottom: 'var(--space-50)' }}>
                     Daily email limit
                   </label>
-                  <div style={{ display: 'flex', gap: '8px' }}>
+                  <div style={{ display: 'flex', gap: 'var(--space-75)' }}>
                     <input id="newLimit"
                       className="input"
                       type="number"
@@ -538,11 +538,11 @@ export default function AdminUsersPage() {
 
                 {/* Sender Email */}
                 <div style={{
-                  padding: '10px 12px',
+                  padding: 'var(--space-75) var(--space-100)',
                   borderRadius: 'var(--radius-sm)',
                   background: 'var(--background)',
                   border: '1px solid var(--card-border)',
-                  marginBottom: '16px',
+                  marginBottom: 'var(--space-200)',
                   fontSize: 'var(--text-sm)',
                 }}>
                   <span style={{ color: 'var(--muted-foreground)' }}>
@@ -566,14 +566,14 @@ export default function AdminUsersPage() {
                     fontSize: 'var(--text-sm)',
                     fontWeight: '600',
                     color: 'var(--foreground)',
-                    marginBottom: '8px',
+                    marginBottom: 'var(--space-75)',
                   }}>
                     Recent emails
                   </p>
                   <div style={{
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '4px',
+                    gap: 'var(--space-50)',
                     maxHeight: '180px',
                     overflowY: 'auto',
                   }}>
@@ -589,8 +589,8 @@ export default function AdminUsersPage() {
                       <div key={email.id} style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '8px',
-                        padding: '7px 10px',
+                        gap: 'var(--space-75)',
+                        padding: 'var(--space-75) var(--space-75)',
                         borderRadius: 'var(--radius-sm)',
                         background: 'var(--background)',
                         fontSize: 'var(--text-sm)',
@@ -634,26 +634,26 @@ export default function AdminUsersPage() {
 
                 {/* Campaigns */}
                 {userCampaigns.length > 0 && (
-                  <div style={{ marginTop: '14px' }}>
+                  <div style={{ marginTop: 'var(--space-100)' }}>
                     <p style={{
                       fontSize: 'var(--text-sm)',
                       fontWeight: '600',
                       color: 'var(--foreground)',
-                      marginBottom: '8px',
+                      marginBottom: 'var(--space-75)',
                     }}>
                       Campaigns
                     </p>
                     <div style={{
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '4px',
+                      gap: 'var(--space-50)',
                     }}>
                       {userCampaigns.map((c) => (
                         <div key={c.id} style={{
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          padding: '7px 10px',
+                          padding: 'var(--space-75) var(--space-75)',
                           borderRadius: 'var(--radius-sm)',
                           background: 'var(--background)',
                           fontSize: 'var(--text-sm)',
@@ -665,7 +665,7 @@ export default function AdminUsersPage() {
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
                             flex: 1,
-                            marginRight: '8px',
+                            marginRight: 'var(--space-75)',
                           }}>
                             {c.niche} — {c.country}
                           </span>

@@ -33,3 +33,5 @@ The current hero combines glowing orbs, a centered badge and rotating activity. 
 ## Review sizes
 
 Check 375, 768 and 1280 CSS pixels, plus the skill’s 390-pixel check. Exercise keyboard navigation, reduced motion, light and dark appearance, field labels and long content. Verify private pages with isolated local data and reserve live Google authorization and a real send for the account owner.
+
+The intake and visual values follow the installed [landing page design skill](../.agents/skills/landing-page-design/SKILL.md). The audit uses the companion [existing project redesign guide](https://github.com/elayadesign/redesign-skill).
