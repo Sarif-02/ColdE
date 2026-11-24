@@ -1,87 +1,36 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useSyncExternalStore } from 'react'
 
-export function useTheme() {
-  const [theme, setTheme] = useState('dark')
-
-  // On mount read saved theme
-  useEffect(() => {
-    const saved = localStorage.getItem('colde-theme')
-    if (saved === 'light') {
-      setTheme('light')
-      document.documentElement.classList.remove('dark')
-    } else {
-      setTheme('dark')
-      document.documentElement.classList.add('dark')
+function subscribe(listener) {
+  const syncFromStorage = (event) => {
+    if (event.key === 'colde-theme' || event.key === null) {
+      document.documentElement.classList.toggle('dark', localStorage.getItem('colde-theme') === 'dark')
+      listener()
     }
-  }, [])
-
-  function toggleTheme() {
-    const newTheme = theme === 'dark' ? 'light' : 'dark'
-    setTheme(newTheme)
-
-    if (newTheme === 'dark') {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-
-    localStorage.setItem('colde-theme', newTheme)
   }
-
-  return { theme, toggleTheme }
+  window.addEventListener('storage', syncFromStorage)
+  window.addEventListener('colde-theme-change', listener)
+  return () => {
+    window.removeEventListener('storage', syncFromStorage)
+    window.removeEventListener('colde-theme-change', listener)
+  }
 }
 
+function readTheme() {
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+}
 
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle('dark')
+  try {
+    localStorage.setItem('colde-theme', isDark ? 'dark' : 'light')
+  } catch {
+    // The selection still applies for this page when storage is unavailable.
+  }
+  window.dispatchEvent(new Event('colde-theme-change'))
+}
 
-
-
-
-
-
-
-
-
-
-
-
-// 'use client'
-// import { useState, useEffect } from 'react'
-
-// // Custom hook to handle dark/light theme switching
-// // Saves preference to localStorage so it persists
-// // across page refreshes and new sessions
-// export function useTheme() {
-//   const [theme, setTheme] = useState('dark')
-
-//   // On first load, check if user has a saved preference
-//   useEffect(() => {
-//     const saved = localStorage.getItem('colde-theme')
-//     if (saved) {
-//       setTheme(saved)
-//       applyTheme(saved)
-//     } else {
-//       // Default to dark theme
-//       applyTheme('dark')
-//     }
-//   }, [])
-
-//   // Apply theme to document root
-//   function applyTheme(t) {
-//     if (t === 'dark') {
-//       document.documentElement.classList.add('dark')
-//     } else {
-//       document.documentElement.classList.remove('dark')
-//     }
-//   }
-
-//   // Toggle between dark and light
-//   function toggleTheme() {
-//     const newTheme = theme === 'dark' ? 'light' : 'dark'
-//     setTheme(newTheme)
-//     applyTheme(newTheme)
-//     localStorage.setItem('colde-theme', newTheme)
-//   }
-
-//   return { theme, toggleTheme }
-// }
+export function useTheme() {
+  const theme = useSyncExternalStore(subscribe, readTheme, () => 'light')
+  return { theme, toggleTheme }
+}

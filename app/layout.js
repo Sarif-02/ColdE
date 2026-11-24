@@ -1,65 +1,24 @@
+import localFont from 'next/font/local'
 import './globals.css'
 
+const manrope = localFont({ src: './fonts/manrope.ttf', variable: '--font-manrope', weight: '200 800', display: 'swap' })
+const geist = localFont({ src: './fonts/geist-latin.woff2', variable: '--font-geist', weight: '100 900', display: 'swap' })
+const mono = localFont({ src: './fonts/geist-mono-latin.woff2', variable: '--font-mono', weight: '100 900', display: 'swap', preload: false })
+
 export const metadata = {
-  title: 'ColdE — AI Powered Email Outreach',
-  description: 'Find international clients and send personalized emails automatically with AI',
+  title: 'ColdE | Find clients who need their first website',
+  description: 'Find small businesses without websites, write a personal introduction, and schedule outreach from your own Gmail. Built for freelance web designers and developers.',
 }
+
+const applySavedTheme = `try {
+  document.documentElement.classList.toggle('dark', localStorage.getItem('colde-theme') === 'dark')
+} catch {}`
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        {/* This script runs before page loads */}
-        {/* It reads saved theme and applies it instantly */}
-        {/* Prevents white flash on dark mode */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var theme = localStorage.getItem('colde-theme');
-                  if (theme === 'light') {
-                    document.documentElement.classList.remove('dark');
-                  } else {
-                    document.documentElement.classList.add('dark');
-                  }
-                } catch(e) {
-                  document.documentElement.classList.add('dark');
-                }
-              })();
-            `,
-          }}
-        />
-      </head>
-      <body>
-        {children}
-      </body>
+    <html lang="en" className={`${manrope.variable} ${geist.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: applySavedTheme }} /></head>
+      <body>{children}</body>
     </html>
   )
 }
-
-
-
-
-
-// import { Inter } from 'next/font/google'
-// import './globals.css'
-
-// const inter = Inter({ subsets: ['latin'] })
-
-// export const metadata = {
-//   title: 'ColdE — AI Powered Email Outreach',
-//   description: 'Find international clients and send personalized emails automatically with AI',
-//   keywords: 'cold email, AI outreach, client finder, email automation',
-// }
-
-// export default function RootLayout({ children }) {
-//   return (
-//     <html lang="en" suppressHydrationWarning>
-//       <body className={inter.className}>
-//         {/* Theme is applied via ThemeProvider in dashboard layout */}
-//         {children}
-//       </body>
-//     </html>
-//   )
-// }

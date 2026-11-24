@@ -1,0 +1,11 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-75);
+  color: var(--ink);
+  font: 700 1.5rem/2rem var(--display);
+  letter-spacing: -0.065em;
+  text-decoration: none;
+  width: fit-content;
+}
+.brand img { width: 2.625rem; height: 2rem; }
