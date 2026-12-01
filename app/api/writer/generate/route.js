@@ -4,15 +4,21 @@ console.log("WRITER ROUTE HIT"); // tempararely to check whether manual sendind 
 
 export async function POST(request) {
   try {
-    // Verify user is logged in
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    // Check for cron authorization or user session
+    const authHeader = request.headers.get('authorization')
+    const isCron = process.env.CRON_SECRET && authHeader === `Bearer ${process.env.CRON_SECRET}`
 
-    if (!user) {
-      return Response.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
+    if (!isCron) {
+      // Verify user is logged in
+      const supabase = await createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+
+      if (!user) {
+        return Response.json(
+          { error: 'Unauthorized' },
+          { status: 401 }
+        )
+      }
     }
 
     // Get all data from request
@@ -105,12 +111,10 @@ Respond ONLY in this exact JSON format with no extra text:
   "body": "your full email body here with line breaks as \\n"
 }`
 
-    // Call Gemini API
+    // Call Gemini API (use standard gemini-1.5-flash model)
     const geminiResponse = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`,
-
       {
-
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -128,100 +132,69 @@ Respond ONLY in this exact JSON format with no extra text:
 
     if (!geminiResponse.ok) {
       const errorText = await geminiResponse.text();
-
       console.error('Gemini API Error:', errorText);
 
       return Response.json(
-        { error: 'Failed to generate email' },
+        { error: 'Failed to generate email from Gemini API', details: errorText },
         { status: geminiResponse.status }
       );
     }
 
-    console.log("Status:", geminiResponse.status);
-
     const geminiData = await geminiResponse.json();
-
-    console.log(
-      "Full Gemini response:",
-      JSON.stringify(geminiData, null, 2)
-    );
-
-
-    // Parse the JSON response from Gemini
     const rawText =
       geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
 
+    let subject = ''
+    let body = ''
+
     try {
-      const parsed = JSON.parse(rawText);
+      // Clean markdown code blocks from Gemini response if present
+      let cleaned = rawText
+        .replace(/```json/gi, '')
+        .replace(/```/g, '')
+        .trim()
 
-      return Response.json({
-        subject: parsed.subject || '',
-        body: parsed.body || '',
-      });
+      const firstBrace = cleaned.indexOf('{')
+      const lastBrace = cleaned.lastIndexOf('}')
+      if (firstBrace !== -1 && lastBrace !== -1) {
+        cleaned = cleaned.slice(firstBrace, lastBrace + 1)
+      }
+
+      const parsed = JSON.parse(cleaned)
+      subject = parsed.subject || ''
+      body = (parsed.body || '').replace(/\\n/g, '\n')
     } catch (err) {
-      console.error('Failed to parse Gemini JSON:', rawText);
+      console.warn('JSON parse failed for Gemini response, trying regex extraction:', rawText)
 
-      return Response.json(
-        { error: 'Invalid AI response' },
-        { status: 500 }
-      );
+      const subjectMatch = rawText.match(/"subject"\s*:\s*"([^"]+)"/)
+      subject = subjectMatch?.[1] || 'Quick question about your business'
+
+      const bodyMatch = rawText.match(/"body"\s*:\s*"([\s\S]*?)"(?:\s*[,}])/)
+      if (bodyMatch?.[1]) {
+        body = bodyMatch[1]
+          .replace(/\\n/g, '\n')
+          .replace(/\\"/g, '"')
+          .trim()
+      } else {
+        body = rawText
+          .replace(/"subject"[^,]+,/, '')
+          .replace(/["{}]/g, '')
+          .replace(/body\s*:\s*/i, '')
+          .trim()
+      }
     }
 
-    // let subject = ''
-    // let body = ''
+    body = body.replace(/\\n/g, '\n').trim()
 
-    // try {
-    //   // Clean the response
-    //   let cleaned = rawText
-    //     .replace(/```json/g, '')
-    //     .replace(/```/g, '')
-    //     .trim()
+    if (!subject) subject = 'Quick question about your business'
+    if (!body) body = 'Hi there, I noticed your business and wanted to reach out regarding a potential website opportunity.'
 
-    //   // Sometimes Gemini adds text before the JSON
-    //   // Find the first { and last } to extract just JSON
-    //   const firstBrace = cleaned.indexOf('{')
-    //   const lastBrace = cleaned.lastIndexOf('}')
-    //   if (firstBrace !== -1 && lastBrace !== -1) {
-    //     cleaned = cleaned.slice(firstBrace, lastBrace + 1)
-    //   }
-
-    //   const parsed = JSON.parse(cleaned)
-    //   subject = parsed.subject || ''
-    //   body = (parsed.body || '').replace(/\\n/g, '\n')
-
-    // } catch {
-    //   console.log('JSON parse failed, raw text:', rawText)
-
-    //   // Try to extract subject
-    //   const subjectMatch = rawText.match(/"subject"\s*:\s*"([^"]+)"/)
-    //   subject = subjectMatch?.[1] || 'Quick question about your business'
-
-    //   // Try to extract body — handle multiline
-    //   const bodyMatch = rawText.match(/"body"\s*:\s*"([\s\S]*?)"(?:\s*[,}])/)
-    //   if (bodyMatch?.[1]) {
-    //     body = bodyMatch[1]
-    //       .replace(/\\n/g, '\n')
-    //       .replace(/\\"/g, '"')
-    //       .trim()
-    //   } else {
-    //     // Last resort — use raw text as body
-    //     body = rawText
-    //       .replace(/"subject"[^,]+,/, '')
-    //       .replace(/["{}]/g, '')
-    //       .replace(/body\s*:\s*/i, '')
-    //       .trim()
-    //   }
-    // }
-
-    // // Clean up the body
-    // body = body.replace(/\\n/g, '\n').trim()
-
-    // return Response.json({ subject, body })
+    return Response.json({ subject, body })
 
   } catch (error) {
     console.error('Email writer error:', error)
     return Response.json(
-      { error: 'Failed to generate email' },
+      { error: 'Failed to generate email: ' + error.message },
       { status: 500 }
     )
   }

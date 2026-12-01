@@ -3,6 +3,7 @@ import Link from 'next/link'
 import Brand from '@/components/Brand'
 import PublicHeader from '@/components/landing/PublicHeader'
 import CampaignGuide from '@/components/landing/CampaignGuide'
+import TargetMarkets from '@/components/landing/TargetMarkets'
 import styles from './landing.module.css'
 
 export default function LandingPage() {
@@ -30,12 +31,7 @@ export default function LandingPage() {
             <figcaption className={styles.dispatch}><span className="caption-4">Sample subject</span><a href="#example-email">A menu for your Bristol bakery</a></figcaption>
           </figure>
         </section>
-        <div className={styles.markets}>
-          <div className={styles.marketInner}>
-            <span className={styles.marketLabel}>Target markets</span>
-            <ul aria-label="Example target markets">{['United Kingdom', 'United States', 'Canada', 'Australia', 'UAE'].map(country => <li key={country}>{country}</li>)}</ul>
-          </div>
-        </div>
+        <TargetMarkets />
         <CampaignGuide />
       </main>
       <footer className={styles.footer}>

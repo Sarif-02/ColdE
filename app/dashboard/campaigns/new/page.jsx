@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { targetMarkets } from '@/lib/target-markets'
 
 const NICHES = [
   'Restaurant', 'Bakery', 'Cafe', 'Pizza Shop',
@@ -18,18 +19,7 @@ const NICHES = [
   'Furniture Store', 'Interior Designer', 'Architect',
 ]
 
-const COUNTRIES = [
-  { label: 'United States', value: 'United States' },
-  { label: 'United Kingdom', value: 'United Kingdom' },
-  { label: 'Canada', value: 'Canada' },
-  { label: 'Australia', value: 'Australia' },
-  { label: 'New Zealand', value: 'New Zealand' },
-  { label: 'Germany', value: 'Germany' },
-  { label: 'France', value: 'France' },
-  { label: 'UAE', value: 'UAE' },
-  { label: 'Singapore', value: 'Singapore' },
-  { label: 'South Africa', value: 'South Africa' },
-]
+const COUNTRIES = targetMarkets.map(country => ({ label: country, value: country }))
 
 const TIMEZONES = [
   'America/New_York', 'America/Los_Angeles',

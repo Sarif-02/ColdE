@@ -1,0 +1,67 @@
+.strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  max-width: 70rem;
+  margin-inline: auto;
+  border-block: 1px solid var(--line);
+}
+@media (max-width: 77rem) { .strip { margin-inline: var(--space-600); } }
+@media (max-width: 54rem) { .strip { margin-inline: var(--space-400); } }
+@media (max-width: 36rem) { .strip { margin-inline: var(--space-200); } }
+.controls { display: flex; align-items: center; flex: none; }
+.controls h2 {
+  font: 500 var(--text-xs)/var(--leading-xs) var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--ink-muted);
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.controls button:hover { color: var(--accent); }
+.window { flex: 1; min-width: 0; overflow: hidden; }
+.track {
+  display: flex;
+  width: max-content;
+  min-width: 200%;
+  animation: travel 38s linear infinite;
+}
+.track[data-paused='true'] { animation-play-state: paused; }
+.track ul {
+  flex: 1 0 auto;
+  display: flex;
+  justify-content: space-around;
+  list-style: none;
+  padding: 0;
+}
+.track li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+  padding-inline-end: var(--space-200);
+  padding-block: var(--space-200);
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.track li::after { content: ''; width: 4px; height: 4px; background: var(--accent-mark); }
+@keyframes travel {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip { flex-wrap: wrap; padding-block: var(--space-200); }
+  .controls button, .track ul[aria-hidden='true'] { display: none; }
+  .window { flex: 1 1 32rem; }
+  .track { display: block; width: auto; min-width: 0; animation: none; }
+  .track ul { min-width: 0; flex-wrap: wrap; justify-content: start; row-gap: var(--space-75); }
+  .track li { padding-block: 0; }
+}

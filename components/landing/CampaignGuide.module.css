@@ -72,8 +72,21 @@
 .pricingHeading p, .terms, .price > :last-child { color: var(--ink-muted); }
 .plans { padding: 0; list-style: none; }
 .plan {
+  position: relative; isolation: isolate;
   display: grid; grid-template-columns: 1fr 1fr 1.2fr auto; align-items: center;
   gap: var(--space-300); padding-block: var(--space-300); border-top: 1px solid var(--line);
+}
+.plan::before {
+  content: ''; position: absolute; inset: 0 calc(-1 * var(--space-75)); z-index: -1;
+  background: var(--accent-soft); border-radius: var(--radius-sm);
+  pointer-events: none; opacity: 0;
+  transition: opacity var(--motion-hover) var(--ease-out);
+}
+.plan:focus-within::before { opacity: 1; }
+.plan:focus-within h3 { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .plan:hover::before { opacity: 1; }
+  .plan:hover h3 { color: var(--accent); }
 }
 .plan:first-child { border-top-color: var(--ink); }
 .plan:last-child { border-bottom: 1px solid var(--line); }
@@ -135,6 +148,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .plan::before { transition: none; }
   .statement[data-reveal] [data-word]:not([data-visible]) { opacity: 1; }
   .line [data-word] { transition: none; }
 }

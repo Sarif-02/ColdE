@@ -166,21 +166,24 @@ function extractBusinessInfo(element, niche, country, city) {
 }
 
 export async function POST(request) {
-  // to fix the issue of openStreetMap is not working//--------1
-  // console.log("BUSINESS FINDER ROUTE HIT")
   try {
-    // Verify user is logged in
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    // Check for cron authorization or user session
+    const authHeader = request.headers.get('authorization')
+    const isCron = process.env.CRON_SECRET && authHeader === `Bearer ${process.env.CRON_SECRET}`
 
-    //just to check the error ----------------1
-    console.log("User:", user?.email)
+    if (!isCron) {
+      // Verify user is logged in
+      const supabase = await createClient()
+      const { data: { user } } = await supabase.auth.getUser()
 
-    if (!user) {
-      return Response.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
+      console.log("User:", user?.email)
+
+      if (!user) {
+        return Response.json(
+          { error: 'Unauthorized' },
+          { status: 401 }
+        )
+      }
     }
 
     const { niche, country, city, limit = 20 } = await request.json()

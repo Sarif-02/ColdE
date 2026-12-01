@@ -55,11 +55,36 @@ export async function GET(request) {
     let totalSent = 0
 
     for (const campaign of campaigns) {
-
       try {
+        // Determine campaign local day and time based on configured timezone
+        const tz = campaign.timezone || 'UTC'
+        let localTimeStr = currentTime
+        let localDayStr = currentDay
+
+        try {
+          const timeFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: tz,
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          })
+          localTimeStr = timeFormatter.format(now)
+
+          const dayFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: tz,
+            weekday: 'long',
+          })
+          localDayStr = dayFormatter.format(now).toLowerCase()
+        } catch (tzErr) {
+          console.warn(`Timezone format error for ${tz}, using default time`, tzErr)
+        }
+
         // Check if today is a send day for this campaign
-        const sendToday = campaign[`send_${currentDay}`]
-        if (!sendToday) continue
+        const sendToday = campaign[`send_${localDayStr}`]
+        if (!sendToday) {
+          console.log(`Campaign "${campaign.name}" skipped: ${localDayStr} is not configured as a send day`)
+          continue
+        }
 
         // Check if campaign duration has ended
         if (campaign.duration_end) {
@@ -70,6 +95,7 @@ export async function GET(request) {
               .from('campaigns')
               .update({ status: 'completed' })
               .eq('id', campaign.id)
+            console.log(`Campaign "${campaign.name}" marked as completed (duration ended)`)
             continue
           }
         }
@@ -77,7 +103,8 @@ export async function GET(request) {
         // Check if within send time window
         const startTime = campaign.send_time_start || '09:00'
         const endTime = campaign.send_time_end || '18:00'
-        if (currentTime < startTime || currentTime > endTime) {
+        if (localTimeStr < startTime || localTimeStr > endTime) {
+          console.log(`Campaign "${campaign.name}" skipped: current local time ${localTimeStr} is outside window (${startTime} - ${endTime})`)
           continue
         }
 
@@ -96,14 +123,12 @@ export async function GET(request) {
 
         // Check if daily limit reached
         if (emailsSentToday >= campaign.daily_limit) {
+          console.log(`Campaign "${campaign.name}" skipped: daily limit reached (${emailsSentToday}/${campaign.daily_limit})`)
           continue
         }
 
         // Calculate how many to send this run
-        // Spread evenly — send a few each 30 min
-        // rather than all at once
-        const remainingToday =
-          campaign.daily_limit - emailsSentToday
+        const remainingToday = campaign.daily_limit - emailsSentToday
         const runsPerDay = 48 // 24 hours / 30 min
         const toSendThisRun = Math.max(
           1,
@@ -125,6 +150,7 @@ export async function GET(request) {
           !userProfile?.sender_connected ||
           !userProfile?.sender_email
         ) {
+          console.warn(`Campaign "${campaign.name}" skipped: User ${campaign.user_id} sender profile not connected or missing email`)
           continue
         }
 
@@ -139,12 +165,18 @@ export async function GET(request) {
           .filter(Boolean)
           .join('\n')
 
+        // Build headers for internal server API calls
+        const authHeaders = {
+          'Content-Type': 'application/json',
+          ...(process.env.CRON_SECRET ? { Authorization: `Bearer ${process.env.CRON_SECRET}` } : {}),
+        }
+
         // Find businesses without websites
         const finderResponse = await fetch(
           `${process.env.NEXT_PUBLIC_APP_URL}/api/finder/businesses`,
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders,
             body: JSON.stringify({
               niche: campaign.niche,
               country: campaign.country,
@@ -155,9 +187,17 @@ export async function GET(request) {
         )
 
         const finderData = await finderResponse.json()
+        if (!finderResponse.ok) {
+          console.error(`Business finder failed for campaign "${campaign.name}":`, finderData)
+          continue
+        }
+
         const businesses = finderData.businesses || []
 
-        if (businesses.length === 0) continue
+        if (businesses.length === 0) {
+          console.log(`Campaign "${campaign.name}": No matching businesses found`)
+          continue
+        }
 
         // Get already contacted emails to avoid duplicates
         const { data: alreadyContacted } = await adminSupabase
@@ -176,18 +216,16 @@ export async function GET(request) {
           if (sent >= actualToSend) break
 
           try {
-            // Try to find email for this business
-            let recipientEmail = null
+            // Check if business already has an email extracted from OpenStreetMap
+            let recipientEmail = business.email || null
 
-            // Search for email using finder
-            if (process.env.SERPAPI_KEY) {
+            // Search for email using finder if not found on business record
+            if (!recipientEmail && process.env.SERPAPI_KEY) {
               const emailFinderResponse = await fetch(
                 `${process.env.NEXT_PUBLIC_APP_URL}/api/finder/emails`,
                 {
                   method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                  },
+                  headers: authHeaders,
                   body: JSON.stringify({
                     businesses: [business],
                   }),
@@ -200,6 +238,8 @@ export async function GET(request) {
               }
             }
 
+            console.log('Processing business:', business.name, 'email:', recipientEmail)
+
             // Skip if no email found
             if (!recipientEmail) continue
 
@@ -211,9 +251,7 @@ export async function GET(request) {
               `${process.env.NEXT_PUBLIC_APP_URL}/api/writer/generate`,
               {
                 method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
+                headers: authHeaders,
                 body: JSON.stringify({
                   niche: campaign.niche,
                   country: campaign.country,

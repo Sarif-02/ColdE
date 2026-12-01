@@ -156,7 +156,7 @@ export default function CampaignGuide() {
         <h2 id="faq-title" className={`heading-2 ${styles.heading}`}>Before you start</h2>
         <div className={styles.questions}>
           {questions.map(({ question, answer }) => (
-            <details key={question}>
+            <details key={question} name="homepage-faq">
               <summary className="title-2">{question}<span className={styles.disclosure} aria-hidden="true" /></summary>
               <p className="body-3">{answer}</p>
             </details>

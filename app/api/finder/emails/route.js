@@ -46,15 +46,21 @@ async function findEmailForBusiness(businessName, address) {
 
 export async function POST(request) {
   try {
-    // Verify user is logged in
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    // Check for cron authorization or user session
+    const authHeader = request.headers.get('authorization')
+    const isCron = process.env.CRON_SECRET && authHeader === `Bearer ${process.env.CRON_SECRET}`
 
-    if (!user) {
-      return Response.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
+    if (!isCron) {
+      // Verify user is logged in
+      const supabase = await createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+
+      if (!user) {
+        return Response.json(
+          { error: 'Unauthorized' },
+          { status: 401 }
+        )
+      }
     }
 
     const { businesses } = await request.json()
