@@ -1,61 +1,76 @@
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
-import nodemailer from 'nodemailer'
+import {
+  actor,
+  checked,
+  jsonBody,
+  route,
+  RequestError,
+} from '@/lib/recovery/api'
+import { saveSender, smtpTransport, loadSender } from '@/lib/recovery/sender'
+import { emailAddress } from '@/lib/recovery/contacts.mjs'
 
-export async function POST(request) {
+export const GET = route(async () => {
+  const { user, db } = await actor()
+  const sender = checked(await db.from('colde_senders').select('provider,email').eq('user_id',user.id).maybeSingle())
+  return { sender }
+})
+
+export const POST = route(async (request) => {
+  const { user, db } = await actor('sender', 5)
+  const input = await jsonBody(request, 8192)
+  if (input.action === 'disconnect') {
+    let revoked = false
+    const current = checked(await db.from('colde_senders').select('user_id').eq('user_id',user.id).maybeSingle())
+    const stored = current ? await loadSender(db,user.id) : null
+    checked(
+      await db.rpc('colde_forget_sender', {
+        p_user: user.id,
+        p_cipher: stored?.ciphertext || null,
+      }),
+    )
+    if (stored?.provider === 'gmail') {
+      const response = await fetch('https://oauth2.googleapis.com/revoke', {
+        method: 'POST',
+        body: new URLSearchParams({ token: stored.secrets.refresh }),
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => null)
+      revoked = Boolean(response?.ok)
+    }
+    return {
+      success: true,
+      message:
+        stored?.provider === 'gmail' && !revoked
+          ? 'Disconnected locally. Remove ColdE in your Google account permissions.'
+          : 'Sender disconnected.',
+    }
+  }
+  if (!['connect', 'test'].includes(input.action))
+    throw new RequestError('Unknown sender action.')
+  let email
   try {
-    // Verify user is logged in
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-
-    if (!user) {
-      return Response.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
-
-    const { action } = await request.json()
-
-    // ==========================================
-    // TEST CONNECTION
-    // ==========================================
-    if (action === 'test') {
-      const { smtpHost, smtpPort, smtpUser, smtpPass, senderEmail } =
-        await request.json()
-
-      try {
-        const transporter = nodemailer.createTransport({
-          host: smtpHost,
-          port: parseInt(smtpPort),
-          secure: smtpPort === '465',
-          auth: {
-            user: smtpUser,
-            pass: smtpPass,
-          },
-        })
-
-        await transporter.verify()
-
-        return Response.json({
-          success: true,
-          message: 'Connection successful',
-        })
-      } catch (err) {
-        return Response.json({
-          success: false,
-          message: 'Connection failed: ' + err.message,
-        })
-      }
-    }
-
-    return Response.json({ error: 'Invalid action' }, { status: 400 })
-
-  } catch (error) {
-    console.error('Sender connect error:', error)
-    return Response.json(
-      { error: 'Server error' },
-      { status: 500 }
+    email = emailAddress(input.senderEmail)
+  } catch {
+    throw new RequestError('Enter a valid sender email.')
+  }
+  const config = {
+    host: String(input.smtpHost || '')
+      .trim()
+      .toLowerCase(),
+    port: Number(input.smtpPort),
+    user: String(input.smtpUser || '')
+      .trim()
+      .toLowerCase(),
+    pass: input.smtpPass,
+  }
+  const transport = smtpTransport(config, email)
+  try {
+    await transport.verify()
+  } catch {
+    throw new RequestError(
+      'SMTP verification failed. Check the mailbox and TLS configuration.',
+      422,
     )
   }
-}
+  if (input.action === 'connect')
+    await saveSender(db, user.id, email, 'smtp', config)
+  return { success: true }
+})

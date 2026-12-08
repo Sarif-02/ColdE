@@ -67,7 +67,7 @@ export default function AdminUsersPage() {
     const supabase = createClient()
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id,full_name,agency_name,role,daily_limit,created_at,sender_email,sender_connected')
       .order('created_at', { ascending: false })
     setLoadError(error ? 'Could not load users. Refresh to try again.' : '')
     setUsers(data || [])
@@ -120,11 +120,7 @@ export default function AdminUsersPage() {
   }
 
   async function changeRole(userId, newRole) {
-    const supabase = createClient()
-    const { error } = await supabase
-      .from('profiles')
-      .update({ role: newRole })
-      .eq('id', userId)
+    const {error}=await fetch('/api/admin/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:userId,role:newRole})}).then(r=>r.json()).catch(()=>({error:true}))
     if (error) { setLoadError('Could not save this account change. Try again.'); return }
     setLoadError('')
     setActionMsg(`Role updated to ${newRole}`)
@@ -136,11 +132,7 @@ export default function AdminUsersPage() {
   }
 
   async function changeLimit(userId) {
-    const supabase = createClient()
-    const { error } = await supabase
-      .from('profiles')
-      .update({ daily_limit: parseInt(newLimit) })
-      .eq('id', userId)
+    const {error}=await fetch('/api/admin/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:userId,daily_limit:Number(newLimit)})}).then(r=>r.json()).catch(()=>({error:true}))
     if (error) { setLoadError('Could not save this account change. Try again.'); return }
     setLoadError('')
     setActionMsg(`Daily limit updated to ${newLimit}`)

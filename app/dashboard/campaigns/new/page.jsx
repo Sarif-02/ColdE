@@ -1,8 +1,10 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useCallback, useState } from 'react'
+import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { requestDraftPreview } from '@/lib/request-draft-preview'
 import Link from 'next/link'
 import { targetMarkets } from '@/lib/target-markets'
 
@@ -170,19 +172,18 @@ export default function NewCampaignPage() {
   const [launching, setLaunching] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    if (user) loadPortfolioLinks()
-  }, [user])
-
-  async function loadPortfolioLinks() {
+  const loadPortfolioLinks = useCallback(async (signal) => {
     const supabase = createClient()
     const { data } = await supabase
       .from('portfolio_links')
       .select('*')
       .eq('user_id', user.id)
+    if (signal?.aborted) return
     setPortfolioLinks(data || [])
     setSelectedLinks((data || []).map((l) => l.id))
-  }
+  }, [user])
+
+  useWorkspaceLoad(loadPortfolioLinks, Boolean(user))
 
   function toggleLink(id) {
     setSelectedLinks((prev) =>
@@ -224,31 +225,25 @@ export default function NewCampaignPage() {
 
   async function generatePreview() {
     setGenerating(true)
+    setPreviewEmail('')
+    setPreviewSubject('')
     setError('')
     try {
-      const res = await fetch('/api/writer/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          niche: niche || customNiche,
-          country, city,
-          briefingWhy, briefingOffer, briefingInstructions,
-          mustInclude, mustNotInclude,
-          portfolioSummary: getPortfolioSummary(),
-          senderName: profile?.full_name || 'Sarif',
-          agencyName: profile?.agency_name || 'ColdE',
-          emailType, manualTemplate, manualSubject,
-          isPreview: true,
-        }),
+      const data = await requestDraftPreview({
+        niche: niche || customNiche, country, city,
+        briefingWhy, briefingOffer, briefingInstructions, mustInclude, mustNotInclude,
+        portfolioSummary: getPortfolioSummary(),
+        senderName: profile?.full_name || '',
+        agencyName: profile?.agency_name || 'ColdE',
+        emailType, manualTemplate, manualSubject,
       })
-      const data = await res.json()
-      if (!res.ok || data.error) throw new Error('Preview unavailable')
       setPreviewSubject(data.subject || '')
       setPreviewEmail(data.body || '')
-    } catch {
-      setError('Failed to generate preview.')
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setGenerating(false)
     }
-    setGenerating(false)
   }
 
   async function launchCampaign() {
@@ -290,7 +285,7 @@ export default function NewCampaignPage() {
         follow_up_days: 3,
       })
     if (error) {
-      setError('Failed to create campaign.')
+      setError(error.message || 'Failed to create campaign.')
       setLaunching(false)
       return
     }
@@ -1087,18 +1082,18 @@ export default function NewCampaignPage() {
                     color: 'var(--foreground)',
                     margin: 0,
                   }}>
-                    Send follow-up if no reply
+                    Prepare follow-up for review
                   </p>
                   <p style={{
                     fontSize: 'var(--text-sm)',
                     color: 'var(--muted-foreground)',
                     margin: 'var(--space-25) 0 0',
                   }}>
-                    Automatically follow up after 3 days
+                    Review a follow-up after three days without a reply
                   </p>
                 </div>
                 <label className="toggle">
-                  <input aria-label="Automatic follow up"
+                  <input aria-label="Prepare follow-up for review"
                     type="checkbox"
                     checked={sendFollowUp}
                     onChange={(e) => setSendFollowUp(e.target.checked)}

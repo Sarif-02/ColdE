@@ -2,6 +2,7 @@
 
 # Environment files
 .env*
+!.env.example
 
 # Dependencies
 /node_modules
@@ -40,3 +41,9 @@ yarn-error.log*
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Operator-provided discovery extracts
+/.local-data/
+/docs/qa/visual-recovery.zip
+/supabase/.temp/
+__pycache__/

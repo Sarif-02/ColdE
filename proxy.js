@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 // This runs on every page request
 // It checks if user is logged in
 // and redirects them accordingly
-export async function middleware(request) {
+export async function proxy(request) {
   let supabaseResponse = NextResponse.next({
     request,
   })

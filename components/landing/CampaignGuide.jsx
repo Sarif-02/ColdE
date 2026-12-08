@@ -4,11 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import styles from './CampaignGuide.module.css'
 
-const plans = [
-  { name: 'Starter', price: 29, emails: '200', campaigns: '1 active campaign' },
-  { name: 'Growth', price: 59, emails: '500', campaigns: '3 active campaigns' },
-  { name: 'Pro', price: 99, emails: '1,500', campaigns: 'Unlimited campaigns' },
-]
+import plans from '@/lib/recovery/plans.json'
 
 const questions = [
   {
@@ -25,7 +21,7 @@ const questions = [
   },
   {
     question: 'What happens if someone replies?',
-    answer: 'Open the email log to check for replies or mark a conversation as replied. When automatic follow up is enabled, ColdE follows up after three days if it has no reply recorded.',
+    answer: 'Open the email log to check for replies or mark a conversation as replied. Review any follow-up before approving it.',
   },
   {
     question: 'Does my laptop need to stay on?',
@@ -33,7 +29,7 @@ const questions = [
   },
   {
     question: 'Why choose ColdE over Apollo or Instantly?',
-    answer: 'If you sell first websites, start with the trade and town you want to work with. ColdE finds businesses with no listed website and prepares that first introduction in the same campaign. Plans start at $29 a month.',
+    answer: 'If you sell first websites, start with the trade and town you want to work with. Review each business’s website evidence and prepare a message for a contact who has given permission. Plans start at $29 a month.',
   },
 ]
 
@@ -104,7 +100,7 @@ export default function CampaignGuide() {
               </li>
               <li>
                 <h3 className="title-2">Set the sending window</h3>
-                <p className="body-3">Send up to ten introductions each weekday for a week. Leave follow up on to check in after three days.</p>
+                <p className="body-3">Schedule up to ten approved messages each weekday. Review a follow-up after three days without a reply.</p>
               </li>
             </ol>
           </div>
@@ -143,8 +139,8 @@ export default function CampaignGuide() {
               <h3 className="heading-5">{plan.name}</h3>
               <p className={styles.price}><span className="heading-4">${plan.price}</span><span className="caption-2"> / month</span></p>
               <div className={`body-6 ${styles.terms}`}>
-                <p>{plan.emails} emails per month</p>
-                <p>{plan.campaigns}</p>
+                <p>{plan.emails.toLocaleString('en-US')} emails per month</p>
+                <p>{plan.campaigns === null ? 'Unlimited campaigns' : `${plan.campaigns} active campaign${plan.campaigns === 1 ? '' : 's'}`}</p>
               </div>
               <Link href="/signup" className={`btn-secondary ${styles.planLink}`} aria-label={`Start free trial for ${plan.name}`}>Start free trial</Link>
             </li>

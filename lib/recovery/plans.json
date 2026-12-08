@@ -1,0 +1,23 @@
+[
+  {
+    "id": "starter",
+    "name": "Starter",
+    "price": 29,
+    "emails": 200,
+    "campaigns": 1
+  },
+  {
+    "id": "growth",
+    "name": "Growth",
+    "price": 59,
+    "emails": 500,
+    "campaigns": 3
+  },
+  {
+    "id": "pro",
+    "name": "Pro",
+    "price": 99,
+    "emails": 1500,
+    "campaigns": null
+  }
+]

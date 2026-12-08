@@ -1,5 +1,6 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useCallback, useState } from 'react'
+import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 
@@ -83,87 +84,73 @@ export default function PortfolioPage() {
     const [scanError, setScanError] = useState('')
     const [addMsg, setAddMsg] = useState('')
 
-    useEffect(() => {
-        if (user) loadLinks()
-    }, [user])
-
-    async function loadLinks() {
+    const loadLinks = useCallback(async (signal) => {
         const supabase = createClient()
-        const { data } = await supabase
+        const { data, error } = await supabase
             .from('portfolio_links')
             .select('*')
             .eq('user_id', user.id)
             .order('created_at', { ascending: false })
-        setLinks(data || [])
+    if (signal?.aborted) return
+        if (error) setScanError('Could not load portfolio links. Check your session and database permissions.')
+        else setLinks(data || [])
         setLoading(false)
-    }
+    }, [user])
+
+  useWorkspaceLoad(loadLinks, Boolean(user))
 
     async function handleAddLink(e) {
         e.preventDefault()
         setAdding(true)
         setAddMsg('')
 
-        try { new URL(newUrl) } catch {
-            setAddMsg('Please enter a valid URL including https://')
-            setAdding(false)
-            return
-        }
-
-        const supabase = createClient()
-        const { data: link, error } = await supabase
-            .from('portfolio_links')
-            .insert({
-                user_id: user.id,
-                url: newUrl,
-                label: newLabel,
-                ai_summary: null,
-                last_scanned: null,
+        try {
+            const response = await fetch('/api/portfolio', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: newUrl, label: newLabel, description: newDescription, highlight: newHighlight })
             })
-            .select()
-            .single()
-
-        if (error) {
-            setAddMsg('Failed to add link.')
+            const link = await response.json()
+            if (!response.ok) throw new Error(link.error || 'Could not save the portfolio link.')
+            setShowAddForm(false)
+            setNewUrl('')
+            setNewLabel('Portfolio')
+            setNewDescription('')
+            setNewHighlight('')
+            await loadLinks()
+            if (link.warning) setScanError(link.warning)
+            else await scanLink(link.id, link.taskId)
+        } catch (error) {
+            setAddMsg(error.message)
+        } finally {
             setAdding(false)
-            return
         }
-
-        setAddMsg('Scanning with AI...')
-        await scanLink(link.id, newUrl, newDescription, newHighlight)
-        setAdding(false)
-        setShowAddForm(false)
-        setNewUrl('')
-        setNewLabel('Portfolio')
-        setNewDescription('')
-        setNewHighlight('')
-        setAddMsg('')
-        loadLinks()
     }
 
-    async function scanLink(linkId, url, description = '', highlight = '') {
+    async function scanLink(linkId, taskId) {
         setScanError('')
         setScanning(linkId)
         try {
             const response = await fetch('/api/portfolio/scan', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ linkId, url, description, highlight }),
+                body: JSON.stringify({ linkId, taskId }),
             })
-            if (!response.ok) throw new Error('Scan failed')
-            await loadLinks()
+            if (!response.ok) throw new Error((await response.json()).error || 'Scan failed')
         } catch (err) {
-            setScanError('ColdE could not scan this link. Check the URL and choose Rescan.')
+            setScanError(err.message || 'Scan failed.')
         }
+        await loadLinks()
         setScanning(null)
     }
 
     async function deleteLink(linkId) {
         const supabase = createClient()
-        await supabase
+        const { error } = await supabase
             .from('portfolio_links')
             .delete()
             .eq('id', linkId)
             .eq('user_id', user.id)
+        if (error) setScanError('Could not delete the link. Refresh your session and retry.')
         setDeleteConfirm(null)
         loadLinks()
     }
@@ -457,11 +444,12 @@ export default function PortfolioPage() {
                                         margin: 0,
                                         fontStyle: 'normal',
                                     }}>
-                                        Not scanned yet
+                                        No saved summary yet
                                     </p>
                                 )}
                             </div>
 
+                            {link.scan_status && <p role="status">Scan {link.scan_status.replaceAll('_', ' ')}{link.scan_reason ? ' · ' + link.scan_reason : ''}</p>}
                             {/* Last Scanned */}
                             {link.last_scanned && (
                                 <p style={{
@@ -481,7 +469,7 @@ export default function PortfolioPage() {
                                 flexWrap: 'wrap',
                             }}>
                                 <button
-                                    onClick={() => scanLink(link.id, link.url)}
+                                    onClick={() => scanLink(link.id)}
                                     disabled={scanning === link.id}
                                     className="btn-secondary"
                                     style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-50) var(--space-75)' }}

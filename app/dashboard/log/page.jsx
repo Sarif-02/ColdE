@@ -1,6 +1,7 @@
 'use client'
 import MessageDialog from '@/components/MessageDialog'
-import { useState, useEffect } from 'react'
+import { useCallback, useState } from 'react'
+import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
 import Link from 'next/link'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
@@ -77,12 +78,8 @@ export default function EmailLogPage() {
   const [loadError, setLoadError] = useState('')
   const perPage = 20
 
-  useEffect(() => {
-    if (user) loadEmails()
-  }, [user, page, filterStatus])
+  const loadEmails = useCallback(async (signal) => {
 
-  async function loadEmails() {
-    setLoading(true)
     const supabase = createClient()
     let query = supabase
       .from('emails_sent')
@@ -96,11 +93,14 @@ export default function EmailLogPage() {
     }
 
     const { data, count, error } = await query
+    if (signal?.aborted) return
     setLoadError(error ? 'Could not load email history. Refresh to try again.' : '')
     setEmails(data || [])
     setTotalCount(count || 0)
     setLoading(false)
-  }
+  }, [user, page, filterStatus])
+
+  useWorkspaceLoad(loadEmails, Boolean(user))
 
   const filteredEmails = emails.filter((email) => {
     if (!search) return true
@@ -131,7 +131,7 @@ export default function EmailLogPage() {
     ])
     const csv = [headers, ...rows]
       .map((row) => row.map((cell) =>
-        `"${String(cell).replace(/"/g, '""')}"`
+        `"${String(cell).replace(/^(\s*[=+@-]|[\t\r])/g, "'$1").replace(/"/g, '""')}"`
       ).join(','))
       .join('\n')
     const blob = new Blob([csv], { type: 'text/csv' })
@@ -144,14 +144,13 @@ export default function EmailLogPage() {
     URL.revokeObjectURL(url)
   }
 
+  async function recordEvent(id,action) {
+    const response=await fetch('/api/email-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action})}).catch(()=>null)
+    if(!response?.ok){setLoadError('Could not record the message outcome.');return false}
+    await loadEmails();return true
+  }
   async function markReplied(emailId, currentValue) {
-    const supabase = createClient()
-    await supabase
-      .from('emails_sent')
-      .update({ replied: !currentValue })
-      .eq('id', emailId)
-      .eq('user_id', user.id)
-    loadEmails()
+    return recordEvent(emailId,currentValue?'undo_reply':'replied')
   }
 
   const totalPages = Math.ceil(totalCount / perPage)
@@ -222,14 +221,15 @@ export default function EmailLogPage() {
             })
             const data = await res.json()
             if (!res.ok || data.error) throw new Error()
+            if (!res.ok) throw new Error(data.error)
             if (data.repliesFound > 0) {
               setReplyNotice(`Found ${data.repliesFound} new replies.`)
               loadEmails()
             } else {
               setReplyNotice('No new replies found')
             }
-          } catch {
-            setReplyNotice('Could not check replies. Check the sender connection in Settings and try again.')
+          } catch (error) {
+            setReplyNotice(error.message || 'Could not check replies.')
           } finally { setChecking(false) }
         }}
         className="btn-secondary"
@@ -592,6 +592,7 @@ export default function EmailLogPage() {
               </div>
             )}
 
+            <button className="btn-secondary" onClick={async()=>{if(window.confirm('Confirm a permanent bounce and suppress this address?') && await recordEvent(selectedEmail.id,'permanent_bounce'))setSelectedEmail(null)}}>Record permanent bounce</button>
             {/* Actions */}
             <div style={{ display: 'flex', gap: 'var(--space-75)' }}>
               <button

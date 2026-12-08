@@ -1,5 +1,6 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useCallback, useState } from 'react'
+import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 
@@ -74,12 +75,7 @@ export default function AdminOverviewPage() {
   const [recentEmails, setRecentEmails] = useState([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    loadStats()
-    loadRecentData()
-  }, [])
-
-  async function loadStats() {
+  const loadStats = useCallback(async (signal) => {
     const supabase = createClient()
     const today = new Date().toISOString().split('T')[0]
 
@@ -91,13 +87,14 @@ export default function AdminOverviewPage() {
       { count: activeCampaigns },
       { count: failedEmails },
     ] = await Promise.all([
-      supabase.from('profiles').select('*', { count: 'exact', head: true }),
+      supabase.from('profiles').select('id,full_name,agency_name,role,daily_limit,created_at,sender_email,sender_connected', { count: 'exact', head: true }),
       supabase.from('emails_sent').select('*', { count: 'exact', head: true }),
       supabase.from('emails_sent').select('*', { count: 'exact', head: true }).gte('sent_at', `${today}T00:00:00`),
       supabase.from('campaigns').select('*', { count: 'exact', head: true }),
       supabase.from('campaigns').select('*', { count: 'exact', head: true }).eq('status', 'active'),
       supabase.from('emails_sent').select('*', { count: 'exact', head: true }).eq('status', 'failed'),
     ])
+    if (signal?.aborted) return
 
     setStats({
       totalUsers: totalUsers || 0,
@@ -108,19 +105,23 @@ export default function AdminOverviewPage() {
       failedEmails: failedEmails || 0,
     })
     setLoading(false)
-  }
+  }, [])
 
-  async function loadRecentData() {
+  const loadRecentData = useCallback(async (signal) => {
     const supabase = createClient()
     const [{ data: users }, { data: emails }] = await Promise.all([
-      supabase.from('profiles').select('*')
+      supabase.from('profiles').select('id,full_name,agency_name,role,daily_limit,created_at,sender_email,sender_connected')
         .order('created_at', { ascending: false }).limit(5),
       supabase.from('emails_sent').select('*, profiles(full_name)')
         .order('sent_at', { ascending: false }).limit(8),
     ])
+    if (signal?.aborted) return
     setRecentUsers(users || [])
     setRecentEmails(emails || [])
-  }
+  }, [])
+
+  useWorkspaceLoad(loadStats)
+  useWorkspaceLoad(loadRecentData)
 
   const statCards = [
     {

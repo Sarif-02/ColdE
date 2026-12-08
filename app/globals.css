@@ -365,3 +365,10 @@ tbody tr:hover { background: var(--surface-muted); }
 .message-dialog::backdrop { background:var(--backdrop); }
 body:has(dialog[open]) { overflow:hidden; }
 .metric-ledger dd small { display:block; font:400 var(--text-sm)/var(--leading-sm) var(--body); }
+
+.recovery-workspace > .card + .card { margin-top: var(--space-200); }
+.recovery-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: var(--space-150); align-items: end; margin-block: var(--space-150); }
+.recovery-form label { display: grid; gap: var(--space-50); }
+.recovery-form label:has(input[type="checkbox"]) { display: block; }
+.recovery-workspace details { border-top: 1px solid var(--card-border); padding-block:var(--space-100); }
+.recovery-workspace summary { cursor: pointer; }

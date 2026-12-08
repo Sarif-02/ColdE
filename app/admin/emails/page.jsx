@@ -1,6 +1,7 @@
 'use client'
 import MessageDialog from '@/components/MessageDialog'
-import { useState, useEffect } from 'react'
+import { useCallback, useState } from 'react'
+import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
 import { createClient } from '@/lib/supabase/client'
 
 const Icons = {
@@ -46,10 +47,8 @@ export default function AdminEmailsPage() {
   const [selectedEmail, setSelectedEmail] = useState(null)
   const perPage = 25
 
-  useEffect(() => { loadEmails() }, [page, filterStatus])
+  const loadEmails = useCallback(async (signal) => {
 
-  async function loadEmails() {
-    setLoading(true)
     const supabase = createClient()
     let query = supabase
       .from('emails_sent')
@@ -63,11 +62,14 @@ export default function AdminEmailsPage() {
     }
 
     const { data, count, error } = await query
+    if (signal?.aborted) return
     setLoadError(error ? 'Could not load email history. Refresh to try again.' : '')
     setEmails(data || [])
     setTotalCount(count || 0)
     setLoading(false)
-  }
+  }, [page, filterStatus])
+
+  useWorkspaceLoad(loadEmails)
 
   const filteredEmails = emails.filter((e) => {
     if (!search) return true

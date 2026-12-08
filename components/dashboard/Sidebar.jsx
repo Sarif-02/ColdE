@@ -9,6 +9,8 @@ import { createClient } from '@/lib/supabase/client'
 const navItems = [
   { label: 'Dashboard', href: '/dashboard' },
   { label: 'Campaigns', href: '/dashboard/campaigns' },
+  { label: 'Discovery & contacts', href: '/dashboard/discovery' },
+  { label: 'Billing', href: '/dashboard/billing' },
   { label: 'Send Emails', href: '/dashboard/emails' },
   { label: 'Email Log', href: '/dashboard/log' },
   { label: 'Portfolio', href: '/dashboard/portfolio' },

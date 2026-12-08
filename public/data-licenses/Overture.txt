@@ -1,0 +1,16 @@
+ColdE regional Places directory
+
+Source: Overture Maps Foundation, Places. Each result identifies its release and contributing datasets.
+ColdE selects named points by category and bounds, removes contact fields and derives a website classification.
+Data sources and release-specific attribution: https://docs.overturemaps.org/attribution/#places
+
+Meta, Microsoft, BrightQuery, Birdeye, DAC, Krick, OpenTravel Alliance, PinMeTo, RenderSEO and Uberall supply CDLA-Permissive-2.0 data.
+Agreement: /data-licenses/CDLA-Permissive-2.0.txt
+
+Foursquare data transformed by Overture into its schema. Copyright 2024 Foursquare Labs, Inc. All rights reserved.
+License: /data-licenses/Apache-2.0.txt
+Provider notice: /data-licenses/Foursquare-NOTICE.txt
+Source notice: https://opensource.foursquare.com/places-notice-txt/
+
+AllThePlaces contributions are available under CC0.
+Dedication: /data-licenses/CC0-1.0.txt

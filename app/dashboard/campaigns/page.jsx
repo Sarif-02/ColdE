@@ -1,5 +1,6 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useCallback, useState } from 'react'
+import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
@@ -12,21 +13,20 @@ export default function CampaignsPage() {
   const [actionLoading, setActionLoading] = useState(null)
   const [deleteConfirm, setDeleteConfirm] = useState(null)
 
-  useEffect(() => {
-    if (user) loadCampaigns()
-  }, [user])
-
-  async function loadCampaigns() {
+  const loadCampaigns = useCallback(async (signal) => {
     const supabase = createClient()
     const { data, error } = await supabase
       .from('campaigns')
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
+    if (signal?.aborted) return
     if (error) setError('Could not load campaigns. Refresh to try again.')
     setCampaigns(data || [])
     setLoading(false)
-  }
+  }, [user])
+
+  useWorkspaceLoad(loadCampaigns, Boolean(user))
 
   async function toggleCampaign(campaign) {
     setActionLoading(campaign.id)

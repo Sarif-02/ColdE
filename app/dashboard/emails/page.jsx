@@ -1,6 +1,9 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useCallback, useState } from 'react'
+import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
+import Followups from '@/components/dashboard/Followups'
 import { useAuth } from '@/hooks/useAuth'
+import { requestDraftPreview } from '@/lib/request-draft-preview'
 import { createClient } from '@/lib/supabase/client'
 
 const Icons = {
@@ -86,6 +89,7 @@ export default function EmailsPage() {
   const [mode, setMode] = useState('manual')
   const [portfolioLinks, setPortfolioLinks] = useState([])
   const [selectedLinks, setSelectedLinks] = useState([])
+  const [loadedWorkspaceId, setLoadedWorkspaceId] = useState(null)
 
   // Recipient
   const [recipientEmail, setRecipientEmail] = useState('')
@@ -113,25 +117,47 @@ export default function EmailsPage() {
   const [sending, setSending] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [result, setResult] = useState(null)
-  const [bulkResults, setBulkResults] = useState(null)
+  const [purpose,setPurpose]=useState('')
+  const [campaignId,setCampaignId]=useState('')
+  const [campaigns,setCampaigns]=useState([])
   const [error, setError] = useState('')
   const [previewSubject, setPreviewSubject] = useState('')
   const [previewBody, setPreviewBody] = useState('')
   const [showPreview, setShowPreview] = useState(false)
 
-  useEffect(() => {
-    if (user) loadPortfolioLinks()
-  }, [user])
-
-  async function loadPortfolioLinks() {
+  const loadPortfolioLinks = useCallback(async (signal) => {
     const supabase = createClient()
-    const { data } = await supabase
+    const { data, error: portfolioError } = await supabase
       .from('portfolio_links')
       .select('*')
       .eq('user_id', user.id)
+    const current=await supabase.from('campaigns').select('id,name').eq('user_id',user.id)
+    if (signal?.aborted) return
+    if (portfolioError || current.error) {
+      setLoadedWorkspaceId(null)
+      setError('Could not load the workspace for this draft. Refresh the page to retry.')
+      return
+    }
+    const contactId = new URLSearchParams(window.location.search).get('contact')
+    if (contactId) {
+      try {
+        const response = await fetch('/api/contacts?id='+encodeURIComponent(contactId), { signal })
+        const result = await response.json()
+        if (signal?.aborted) return
+        const contact = result.contacts?.[0]
+        if (!response.ok || contact?.eligibility !== 'eligible') throw Error(result.error || 'Review this contact before drafting.')
+        setRecipientEmail(contact.email)
+        setBusinessName(contact.business)
+        setCountry(contact.country)
+      } catch (e) { if (signal?.aborted) return; setError(e.message) }
+    }
+    setCampaigns(current.data || [])
     setPortfolioLinks(data || [])
     setSelectedLinks((data || []).map((l) => l.id))
-  }
+    setLoadedWorkspaceId(user.id)
+  }, [user])
+
+  useWorkspaceLoad(loadPortfolioLinks, Boolean(user))
 
   function getPortfolioSummary() {
     return portfolioLinks
@@ -158,108 +184,39 @@ export default function EmailsPage() {
 
   async function generatePreview() {
     setGenerating(true)
+    setShowPreview(false)
     setError('')
     try {
-      const res = await fetch('/api/writer/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          niche, country, city,
-          briefingWhy, briefingOffer, briefingInstructions,
-          mustInclude, mustNotInclude,
-          portfolioSummary: getPortfolioSummary(),
-          senderName: profile?.full_name || 'Sarif',
-          agencyName: profile?.agency_name || 'ColdE',
-          emailType, manualTemplate, manualSubject,
-          businessName, isPreview: true,
-        }),
+      const data = await requestDraftPreview({
+        niche, country, city, businessName,
+        briefingWhy, briefingOffer, briefingInstructions, mustInclude, mustNotInclude,
+        portfolioSummary: getPortfolioSummary(),
+        senderName: profile?.full_name || '',
+        agencyName: profile?.agency_name || 'ColdE',
+        emailType, manualTemplate, manualSubject,
       })
-      const data = await res.json()
-      if (!res.ok || data.error) throw new Error('Preview unavailable')
       setPreviewSubject(data.subject || '')
       setPreviewBody(data.body || '')
       setShowPreview(true)
-    } catch {
-      setError('Failed to generate preview.')
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setGenerating(false)
     }
-    setGenerating(false)
   }
 
-  async function sendManualEmail() {
-    if (!recipientEmail) {
-      setError('Please enter a recipient email')
-      return
-    }
+  async function approvePreview() {
     setSending(true)
     setError('')
-    setResult(null)
-    setBulkResults(null)
     try {
-      const res = await fetch('/api/emails/manual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          recipientEmail, businessName, niche,
-          country, city, emailType,
-          manualSubject, manualTemplate,
-          briefingWhy, briefingOffer, briefingInstructions,
-          mustInclude, mustNotInclude,
-          portfolioSummary: getPortfolioSummary(),
-          senderName: profile?.full_name || 'Sarif',
-          agencyName: profile?.agency_name || 'ColdE',
-        }),
-      })
-      const data = await res.json()
-      if (data.success) {
-        setResult({ success: true, message: `Email sent to ${recipientEmail}` })
-        setPreviewSubject(data.subject)
-        setPreviewBody(data.body)
-        setShowPreview(true)
-      } else {
-        setError(data.error || 'Failed to send')
-      }
-    } catch {
-      setError('Something went wrong.')
-    }
-    setSending(false)
-  }
-
-  async function sendBulkEmails() {
-    const emailList = bulkEmails
-      .split('\n')
-      .map((e) => e.trim())
-      .filter((e) => e.includes('@'))
-    if (emailList.length === 0) {
-      setError('Please enter at least one valid email')
-      return
-    }
-    setSending(true)
-    setError('')
-    setResult(null)
-    setBulkResults(null)
-    try {
-      const res = await fetch('/api/emails/bulk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          emails: emailList,
-          niche, country, city, emailType,
-          manualSubject, manualTemplate,
-          briefingWhy, briefingOffer, briefingInstructions,
-          mustInclude, mustNotInclude,
-          portfolioSummary: getPortfolioSummary(),
-          senderName: profile?.full_name || 'Sarif',
-          agencyName: profile?.agency_name || 'ColdE',
-          dailyLimit: getFinalLimit(),
-        }),
-      })
-      const data = await res.json()
-      if (data.success) setBulkResults(data)
-      else setError(data.error || 'Bulk send failed')
-    } catch {
-      setError('Something went wrong.')
-    }
-    setSending(false)
+      const emails=mode==='manual' ? [recipientEmail] : bulkEmails.split('\n').map(e=>e.trim()).filter(Boolean)
+      if(mode!=='manual' && emails.length>getFinalLimit()) throw new Error('The recipient list exceeds your selected limit.')
+      const res=await fetch(mode==='manual'?'/api/emails/manual':'/api/emails/bulk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emails,campaignId,purpose,subject:previewSubject,body:previewBody,approved:true})})
+      const data=await res.json()
+      if(!res.ok)throw new Error(data.error)
+      setResult({success:true,message:data.message})
+    }catch(error){setError(error.message || 'Could not queue messages.')}
+    finally{setSending(false)}
   }
 
   const bulkEmailCount = bulkEmails
@@ -273,10 +230,11 @@ export default function EmailsPage() {
       <div className="page-header">
         <h1 className="page-title">Send emails</h1>
         <p className="page-subtitle">
-          Send single or bulk emails for testing or direct outreach
+          Preview the message, then approve it for contacts who have given permission.
         </p>
       </div>
 
+      <Followups />
       {/* Sender Warning */}
       {!profile?.sender_connected && (
         <div className="alert alert-warning"
@@ -330,7 +288,7 @@ export default function EmailsPage() {
                 onClick={() => {
                   setMode(m.id)
                   setResult(null)
-                  setBulkResults(null)
+                  setShowPreview(false)
                   setError('')
                 }}
                 style={{
@@ -805,11 +763,13 @@ export default function EmailsPage() {
             </div>
           )}
 
+          <label className="label">Approved purpose<select className="input" value={purpose} onChange={e=>setPurpose(e.target.value)}><option value="">Choose purpose</option><option value="requested_information">Information requested by the recipient</option><option value="client_service">Existing client service</option></select></label>
+          <label className="label">Schedule<select className="input" value={campaignId} onChange={e=>setCampaignId(e.target.value)}><option value="">Next processing run</option>{campaigns.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           {/* Action Buttons */}
           <div style={{ display: 'flex', gap: 'var(--space-75)' }}>
             <button
               onClick={generatePreview}
-              disabled={generating || sending}
+              disabled={!user || loadedWorkspaceId !== user.id || generating || sending}
               className="btn-secondary"
               style={{ flex: 1, justifyContent: 'center' }}
             >
@@ -825,10 +785,8 @@ export default function EmailsPage() {
             </button>
 
             <button
-              onClick={mode === 'manual'
-                ? sendManualEmail
-                : sendBulkEmails}
-              disabled={sending || generating}
+              onClick={approvePreview}
+              disabled={sending || generating || !purpose || !showPreview || !previewBody || !previewSubject}
               className="btn-primary"
               style={{ flex: 1, justifyContent: 'center' }}
             >
@@ -839,9 +797,9 @@ export default function EmailsPage() {
                   Sending...
                 </>
               ) : mode === 'manual' ? (
-                <><Icons.Send /> Send email</>
+                <><Icons.Send /> Approve email</>
               ) : (
-                <><Icons.Send /> Send to {bulkEmailCount}</>
+                <><Icons.Send /> Approve {bulkEmailCount}</>
               )}
             </button>
           </div>
@@ -859,103 +817,6 @@ export default function EmailsPage() {
             <div className="alert alert-success">
               <Icons.Check />
               {result.message}
-            </div>
-          )}
-
-          {/* Bulk Results */}
-          {bulkResults && (
-            <div className="card">
-              <h3 className="section-title"
-                style={{ marginBottom: 'var(--space-100)' }}>
-                Bulk send results
-              </h3>
-
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: 'var(--space-75)',
-                marginBottom: 'var(--space-200)',
-              }}>
-                {[
-                  {
-                    label: 'Sent',
-                    value: bulkResults.summary.sent,
-                    color: 'var(--success)',
-                    bg: 'var(--icon-bg-success)',
-                  },
-                  {
-                    label: 'Failed',
-                    value: bulkResults.summary.failed,
-                    color: 'var(--destructive)',
-                    bg: 'var(--icon-bg-danger)',
-                  },
-                  {
-                    label: 'Skipped',
-                    value: bulkResults.summary.skipped,
-                    color: 'var(--warning)',
-                    bg: 'var(--icon-bg-warning)',
-                  },
-                ].map((s) => (
-                  <div key={s.label} className="card-sm"
-                    style={{ textAlign: 'center' }}>
-                    <p style={{
-                      fontSize: 'var(--text-xl)',
-                      fontWeight: '700',
-                      color: s.color,
-                      margin: 0,
-                    }}>
-                      {s.value}
-                    </p>
-                    <p style={{
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--muted-foreground)',
-                      margin: 'var(--space-25) 0 0',
-                    }}>
-                      {s.label}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <div style={{
-                maxHeight: '200px',
-                overflowY: 'auto',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 'var(--space-50)',
-              }}>
-                {bulkResults.results.map((r, i) => (
-                  <div key={i} style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: 'var(--space-75) var(--space-75)',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--background)',
-                    fontSize: 'var(--text-sm)',
-                  }}>
-                    <span style={{
-                      color: 'var(--muted-foreground)',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      flex: 1,
-                      marginRight: 'var(--space-75)',
-                    }}>
-                      {r.email}
-                    </span>
-                    <span className={`badge ${
-                      r.status === 'sent'
-                        ? 'badge-success'
-                        : r.status === 'skipped'
-                          ? 'badge-warning'
-                          : 'badge-danger'
-                    }`}>
-                      {r.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
             </div>
           )}
 
@@ -1039,7 +900,7 @@ export default function EmailsPage() {
                 Copy email
               </button>
             </div>
-          ) : !bulkResults && !result && (
+          ) : !result && (
             <div className="card">
               <div className="empty-state" style={{ padding: 'var(--space-400)' }}>
 

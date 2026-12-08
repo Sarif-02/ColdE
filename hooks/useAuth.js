@@ -1,57 +1,44 @@
- 'use client'
-import { useState, useEffect } from 'react'
+'use client'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
-// Custom hook to get current logged in user
-// and their profile data from database
+const columns =
+  'id,full_name,agency_name,role,daily_limit,created_at,sender_email,sender_connected'
 export function useAuth() {
-  const [user, setUser] = useState(null)
-  const [profile, setProfile] = useState(null)
-  const [loading, setLoading] = useState(true)
-
+  const [state, setState] = useState({
+    user: null,
+    profile: null,
+    loading: true,
+  })
   useEffect(() => {
-    const supabase = createClient()
-
-    // Get current session
-    async function getUser() {
-      const { data: { user } } = await supabase.auth.getUser()
-      setUser(user)
-
-      if (user) {
-        // Get their profile from database
-        const { data: profile } = await supabase
+    const client = createClient()
+    let generation = 0,
+      timer
+    const {
+      data: { subscription },
+    } = client.auth.onAuthStateChange((_event, session) => {
+      const current = ++generation
+      clearTimeout(timer)
+      if (!session?.user) {
+        setState({ user: null, profile: null, loading: false })
+        return
+      }
+      // Supabase finishes its auth callback before the authenticated profile query starts.
+      timer = setTimeout(async () => {
+        const user = session.user
+        const { data: profile } = await client
           .from('profiles')
-          .select('*')
+          .select(columns)
           .eq('id', user.id)
-          .single()
-        setProfile(profile)
-      }
-
-      setLoading(false)
+          .maybeSingle()
+        if (current === generation) setState({ user, profile, loading: false })
+      }, 0)
+    })
+    return () => {
+      generation++
+      clearTimeout(timer)
+      subscription.unsubscribe()
     }
-
-    getUser()
-
-    // Listen for auth changes (login, logout)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setUser(session?.user ?? null)
-        if (session?.user) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', session.user.id)
-            .single()
-          setProfile(profile)
-        } else {
-          setProfile(null)
-        }
-        setLoading(false)
-      }
-    )
-
-    return () => subscription.unsubscribe()
   }, [])
-
-  return { user, profile, loading }
+  return state
 }

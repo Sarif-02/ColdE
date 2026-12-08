@@ -1,8 +1,8 @@
 'use client'
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 
 const Icons = {
   User: () => (
@@ -63,6 +63,7 @@ const Icons = {
 function SettingsContent() {
   const { user, profile } = useAuth()
 
+  const router=useRouter()
   const searchParams = useSearchParams()
 
   const error = searchParams.get('error')
@@ -71,20 +72,39 @@ function SettingsContent() {
   const [activeTab, setActiveTab] = useState(error || connected ? 'email' : 'profile')
 
   // Profile
-  const [fullName, setFullName] = useState('')
-  const [agencyName, setAgencyName] = useState('')
+  const [fullNameOverride, setFullName] = useState(null)
+  const fullName = fullNameOverride ?? profile?.full_name ?? ''
+  const [agencyNameOverride, setAgencyName] = useState(null)
+  const agencyName = agencyNameOverride ?? profile?.agency_name ?? ''
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileMsg, setProfileMsg] = useState('')
 
   // Email
-  const [senderEmail, setSenderEmail] = useState('')
+  const [senderEmailOverride, setSenderEmail] = useState(null)
+  const senderEmail = senderEmailOverride ?? profile?.sender_email ?? ''
   const [smtpHost, setSmtpHost] = useState('')
   const [smtpPort, setSmtpPort] = useState('587')
   const [smtpUser, setSmtpUser] = useState('')
   const [smtpPass, setSmtpPass] = useState('')
   const [emailSaving, setEmailSaving] = useState(false)
   const [emailMsg, setEmailMsg] = useState('')
-  const [emailConnected, setEmailConnected] = useState(false)
+  const [emailConnectedOverride, setEmailConnected] = useState(null)
+  const [senderStatus, setSenderStatus] = useState(null)
+  useEffect(() => {
+    if (!user) return
+    const controller = new AbortController()
+    fetch('/api/sender/connect', { signal: controller.signal })
+      .then(async response => {
+        const result = await response.json()
+        if (!response.ok) throw Error(result.error)
+        if (!controller.signal.aborted) setSenderStatus({ connected: Boolean(result.sender) })
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setSenderStatus({ error: error.message })
+      })
+    return () => controller.abort()
+  }, [user])
+  const emailConnected = emailConnectedOverride ?? senderStatus?.connected ?? false
   const [emailMethod, setEmailMethod] = useState(error || connected ? 'gmail' : 'smtp')
 
   // Password
@@ -93,14 +113,6 @@ function SettingsContent() {
   const [passwordSaving, setPasswordSaving] = useState(false)
   const [passwordMsg, setPasswordMsg] = useState('')
 
-  useEffect(() => {
-    if (profile) {
-      setFullName(profile.full_name || '')
-      setAgencyName(profile.agency_name || '')
-      setSenderEmail(profile.sender_email || '')
-      setEmailConnected(profile.sender_connected || false)
-    }
-  }, [profile])
 
   async function saveProfile(e) {
     e.preventDefault()
@@ -120,41 +132,22 @@ function SettingsContent() {
     e.preventDefault()
     setEmailSaving(true)
     setEmailMsg('')
-    const supabase = createClient()
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        sender_email: senderEmail,
-        sender_connected: true,
-        sender_email_token: JSON.stringify({
-          method: emailMethod,
-          smtp_host: smtpHost,
-          smtp_port: smtpPort,
-          smtp_user: smtpUser,
-          smtp_pass: smtpPass,
-        }),
-      })
-      .eq('id', user.id)
+    const {error}=await fetch('/api/sender/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'connect',senderEmail,smtpHost,smtpPort,smtpUser,smtpPass})}).then(r=>r.json()).catch(()=>({error:'Connection failed.'}))
     if (error) {
-      setEmailMsg('Failed to save email settings.')
+      setEmailMsg(error)
     } else {
       setEmailMsg('Sender email connected.')
       setEmailConnected(true)
+      setSmtpPass('')
     }
     setEmailSaving(false)
     setTimeout(() => setEmailMsg(''), 3000)
   }
 
   async function removeSenderEmail() {
-    const supabase = createClient()
-    await supabase
-      .from('profiles')
-      .update({
-        sender_email: null,
-        sender_connected: false,
-        sender_email_token: null,
-      })
-      .eq('id', user.id)
+    const {error,message}=await fetch('/api/sender/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'disconnect'})}).then(r=>r.json()).catch(()=>({error:'Disconnection failed.'}))
+    if(error){setEmailMsg(error);return}
+    setEmailMsg(message || 'Sender disconnected.')
     setSenderEmail('')
     setEmailConnected(false)
     setSmtpHost('')
@@ -197,6 +190,9 @@ function SettingsContent() {
 
       {connected === 'success' && <p role="status" className="alert alert-success">Gmail connected. You can send from your Gmail address.</p>}
       {error && <p role="alert" className="alert alert-danger">{({
+        gmail_schema: 'Apply the ColdE database migrations, then connect Gmail again.',
+        gmail_config: 'Gmail configuration is incomplete. Contact the workspace administrator.',
+        gmail_state: 'This connection request expired. Start again from Settings.',
         gmail_denied: 'Gmail permission was declined. Choose Connect Gmail to try again.',
         gmail_no_code: 'Google returned without a connection code. Start the connection again.',
         gmail_token_failed: 'Google could not authorize this mailbox. Connect Gmail again.',
@@ -204,7 +200,8 @@ function SettingsContent() {
         gmail_save_failed: 'ColdE could not save the sender connection. Connect Gmail again.',
         gmail_unexpected: 'Gmail connection was interrupted. Start the connection again.',
       })[error] || 'Could not connect Gmail. Try connecting your mailbox again.'}</p>}
-      {/* Header */}
+        {senderStatus?.error && <p role="alert" className="alert alert-warning">{senderStatus.error}</p>}
+        {/* Header */}
       <div className="page-header">
         <h1 className="page-title">Settings</h1>
         <p className="page-subtitle">
@@ -809,6 +806,7 @@ function SettingsContent() {
         </div>
       </div>
 
+      {activeTab==='password' && <details className="card"><summary>Delete account</summary><p>Deleting your account erases your workspace. Resolve outstanding deliveries and cancel any paid subscription first.</p><form className="form-group" onSubmit={async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));const r=await fetch('/api/account',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).catch(()=>null);if(!r?.ok){setPasswordMsg(r?(await r.json()).error:'Account deletion failed.');return}await createClient().auth.signOut({scope:'local'});router.replace('/')}}><label>Current password (Google users can sign in again within five minutes)<input className="input" name="password" type="password" autoComplete="current-password"/></label><label>Type DELETE to confirm<input className="input" name="confirmation" required pattern="DELETE"/></label><button className="btn-secondary">Permanently delete account</button></form></details>}
       <style jsx global>{`
         @media (max-width: 768px) {
           .settings-grid {

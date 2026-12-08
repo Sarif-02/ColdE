@@ -1,8 +1,10 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
+import CampaignHealth from '@/components/dashboard/CampaignHealth'
 
 function getGreeting(name) {
   const hour = new Date().getHours()
@@ -25,14 +27,7 @@ export default function DashboardPage() {
   const [recentEmails, setRecentEmails] = useState([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    if (user) {
-      loadStats()
-      loadRecentEmails()
-    }
-  }, [user])
-
-  async function loadStats() {
+  const loadStats = useCallback(async (signal) => {
     const supabase = createClient()
     const today = new Date().toISOString().split('T')[0]
 
@@ -62,6 +57,7 @@ export default function DashboardPage() {
         .eq('user_id', user.id)
         .eq('replied', true),
     ])
+    if (signal?.aborted) return
 
     setStats({
       totalSent: totalSent || 0,
@@ -70,9 +66,9 @@ export default function DashboardPage() {
       totalReplies: totalReplies || 0,
     })
     setLoading(false)
-  }
+  }, [user])
 
-  async function loadRecentEmails() {
+  const loadRecentEmails = useCallback(async (signal) => {
     const supabase = createClient()
     const { data, error } = await supabase
       .from('emails_sent')
@@ -80,10 +76,14 @@ export default function DashboardPage() {
       .eq('user_id', user.id)
       .order('sent_at', { ascending: false })
       .limit(5)
+    if (signal?.aborted) return
     setRecentEmails(data || [])
     if (error) setLoadError('Recent emails could not load. Refresh to try again.')
     setRecentLoading(false)
-  }
+  }, [user])
+
+  useWorkspaceLoad(loadStats, Boolean(user))
+  useWorkspaceLoad(loadRecentEmails, Boolean(user))
 
   const metrics = [
     ['Total sent', stats.totalSent],
@@ -115,6 +115,7 @@ export default function DashboardPage() {
           </div>
         ))}
       </dl>
+      <CampaignHealth />
       <section className="card">
         <header className="work-heading">
           <h2 className="section-title">Recent emails</h2>
