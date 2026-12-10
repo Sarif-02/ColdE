@@ -37,6 +37,11 @@ export default function Discovery() {
     [moreSaved, setMoreSaved] = useState(false)
   const [readErrors, setReadErrors] = useState({})
   const [nextSearch, setNextSearch] = useState(null)
+  const [regions, setRegions] = useState([])
+  const [websiteFilter, setWebsiteFilter] = useState('')
+  const [contactBusiness, setContactBusiness] = useState(null)
+  const [candidate, setCandidate] = useState(null)
+  const [candidates, setCandidates] = useState([])
   async function refresh() {
     const [a, b] = await Promise.all([api(places), api(contacts)])
     setSaved(a.businesses)
@@ -47,6 +52,8 @@ export default function Discovery() {
   }
   useEffect(() => {
     let live = true
+    api(places + '?regions=1').then(d => { if (live) setRegions(d.regions) })
+      .catch(() => { if (live) setRegions(null) })
     Promise.allSettled([api(places), api(contacts)]).then(([a, b]) => {
       if (!live) return
       const errors = {}
@@ -95,17 +102,21 @@ export default function Discovery() {
       </p>
       <section className="card">
         <h2 className="section-title">Find businesses</h2>
+        <p>{regions === null ? 'Regional coverage could not be loaded.' : regions.length
+          ? 'Installed city-center extracts · ' + regions.map(r => r.city_key.replace(/\b\w/g, c => c.toUpperCase()) + ' (' + r.country + ')').join(', ')
+          : 'No installed city-center extracts.'}</p>
         <form
           className="recovery-form"
           onSubmit={submit(async (f) => {
             setNextSearch(null)
+            setWebsiteFilter('')
             setRecords([])
             const d = await api(places, 'POST', f)
             setRecords(d.businesses)
             if (d.nextCursor) setNextSearch({ ...f, provider: 'overture', cursor: d.nextCursor })
             const result = d.total
               ? d.total +
-                ' business matches. Import authorized contacts separately.'
+                ' businesses loaded. Save a business to review its contacts.'
               : 'No business matches in this search area.'
             return [result, d.notice].filter(Boolean).join(' ')
           })}
@@ -127,7 +138,8 @@ export default function Discovery() {
               )}
             </select>
           </label>
-          <Field name="city" label="City" />
+          <Field name="city" label="City" list="discovery-cities" />
+          <datalist id="discovery-cities">{regions?.map(r => <option key={r.country+r.city_key} value={r.city_key} />)}</datalist>
           <label>
             Category
             <select className="input" name="category">
@@ -151,7 +163,13 @@ export default function Discovery() {
         {records.some(b => b.provider === 'Overture Maps') && (
           <p><a href="/data-licenses/Overture.txt" target="_blank" rel="noreferrer">Overture data sources and licenses</a></p>
         )}
-        {records.map((b) => (
+        {records.length > 0 && <label>Website evidence on loaded pages
+          <select className="input" value={websiteFilter} onChange={e => setWebsiteFilter(e.target.value)}>
+            <option value="">All classifications</option>
+            {Array.from(new Set(records.map(b => b.classification.status))).map(s => <option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}
+          </select>
+        </label>}
+        {records.filter(b => !websiteFilter || b.classification.status === websiteFilter).map((b) => (
           <p key={b.source_id}>
             <strong>{b.name}</strong> ·{' '}
             <a
@@ -210,6 +228,16 @@ export default function Discovery() {
                 {b.name} · {b.city} · {b.provider} ·{' '}
                 {b.classification.status.replaceAll('_', ' ')} ·{' '}
                 {b.colde_contacts?.[0]?.count ?? 'unknown'} linked contacts
+                {' '}<button className="btn-secondary" disabled={busy} onClick={() => act(async () => {
+                  setSelected(null)
+                  setCandidate(null)
+                  setCandidates([])
+                  setContactBusiness(b)
+                  const d = await api('/api/finder/emails', 'POST', { businessId: b.id })
+                  setCandidates(d.results)
+                  document.getElementById('authorized-contacts')?.scrollIntoView({block:'start'})
+                  return d.message
+                })}>Review contacts</button>
               </p>
             ))
         ) : (
@@ -314,10 +342,16 @@ export default function Discovery() {
         </details>
       </section>
       <section className="card">
-        <h2 className="section-title">Authorized contacts</h2>
+        <h2 id="authorized-contacts" className="section-title">Authorized contacts</h2>
+        {contactBusiness && !selected && <div>
+          <p>{contactBusiness.name} · {candidates.length} provider candidates. Record permission separately before drafting.</p>
+          {candidates.map(c => <p key={c.email}>{c.email} · {c.kind} · {c.verification} · {c.source} · Source date {c.observedAt || 'unknown'}{' '}
+            <button className="btn-secondary" type="button" onClick={() => setCandidate(c)}>Use for review</button></p>)}
+          <button className="btn-secondary" type="button" onClick={() => { setContactBusiness(null); setCandidate(null); setCandidates([]) }}>Clear business selection</button>
+        </div>}
         <form
           className="recovery-form"
-          key={selected?.id || 'new'}
+          key={selected?.id || [contactBusiness?.id, candidate?.email].join('/')}
           onSubmit={submit(async (f) => {
             const edit = Boolean(selected)
             const result = await update(
@@ -325,6 +359,9 @@ export default function Discovery() {
               edit ? { ...f, id: selected.id, action: 'correct' } : f,
             )
             setSelected(null)
+            setContactBusiness(null)
+            setCandidate(null)
+            setCandidates([])
             return result.duplicates ? 'This address is already on file or suppressed after deletion.' : 'Contact saved for review.'
           })}
         >
@@ -335,7 +372,7 @@ export default function Discovery() {
                 key={k}
                 name={k}
                 label={k === 'source' ? 'Authorized source' : k}
-                defaultValue={selected?.[k] || ''}
+                defaultValue={selected?.[k] ?? ({business: contactBusiness?.name, country: contactBusiness?.country, email: candidate?.email, source: candidate?.source}[k] || '')}
               />
             ))}
           <label>
@@ -343,7 +380,7 @@ export default function Discovery() {
             <select
               className="input"
               name="businessId"
-              defaultValue={selected?.business_id || ''}
+              defaultValue={selected ? selected.business_id || '' : contactBusiness?.id || ''}
             >
               <option value="">No saved business selected</option>
               {selected?.business_id &&
@@ -364,7 +401,7 @@ export default function Discovery() {
             <select
               className="input"
               name="kind"
-              defaultValue={selected?.kind || 'unknown'}
+              defaultValue={selected?.kind || candidate?.kind || 'unknown'}
             >
               <option>unknown</option>
               <option>general</option>

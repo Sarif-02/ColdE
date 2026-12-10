@@ -124,6 +124,7 @@ export default function EmailsPage() {
   const [previewSubject, setPreviewSubject] = useState('')
   const [previewBody, setPreviewBody] = useState('')
   const [showPreview, setShowPreview] = useState(false)
+  const [draftTaskId, setDraftTaskId] = useState(null)
 
   const loadPortfolioLinks = useCallback(async (signal) => {
     const supabase = createClient()
@@ -196,6 +197,7 @@ export default function EmailsPage() {
         emailType, manualTemplate, manualSubject,
       })
       setPreviewSubject(data.subject || '')
+      setDraftTaskId(data.taskId || null)
       setPreviewBody(data.body || '')
       setShowPreview(true)
     } catch (error) {
@@ -211,7 +213,7 @@ export default function EmailsPage() {
     try {
       const emails=mode==='manual' ? [recipientEmail] : bulkEmails.split('\n').map(e=>e.trim()).filter(Boolean)
       if(mode!=='manual' && emails.length>getFinalLimit()) throw new Error('The recipient list exceeds your selected limit.')
-      const res=await fetch(mode==='manual'?'/api/emails/manual':'/api/emails/bulk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emails,campaignId,purpose,subject:previewSubject,body:previewBody,approved:true})})
+      const res=await fetch(mode==='manual'?'/api/emails/manual':'/api/emails/bulk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emails,campaignId,purpose,subject:previewSubject,body:previewBody,draftTaskId,approved:true})})
       const data=await res.json()
       if(!res.ok)throw new Error(data.error)
       setResult({success:true,message:data.message})

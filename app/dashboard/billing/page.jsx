@@ -12,7 +12,7 @@ export default function Billing() {
         const d = await r.json()
         if (!r.ok) throw Error(d.error)
         if (live) {
-          setSub(d.subscription)
+          setSub({ ...d.subscription, ownerTest: d.ownerTest })
           setMsg('')
         }
       })
@@ -50,7 +50,7 @@ export default function Billing() {
       </header>
       {sub && (
         <p>
-          {sub.plan} · {sub.status} · Current period ends{' '}
+          {sub.plan} · {sub.ownerTest ? 'Owner test access' : sub.status} · Current period ends{' '}
           {new Date(sub.expires_at).toLocaleDateString()}
         </p>
       )}

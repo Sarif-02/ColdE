@@ -8,7 +8,7 @@ export const GET = route(async (request) => {
   const dry = new URL(request.url).searchParams.get('dry_run') === '1'
   const owner = (table, columns) =>
     db.from(table).select(columns).eq('user_id', user.id)
-  const [campaigns, runs, jobs, stats, sender, usage, sub, tasks, regions] =
+  const [campaigns, runs, jobs, stats, sender, usage, sub, tasks, regions, pipeline, tests] =
     await Promise.all([
       owner('campaigns', '*')
         .order('created_at', { ascending: false })
@@ -30,6 +30,9 @@ export const GET = route(async (request) => {
         .order('created_at', { ascending: false })
         .limit(10),
       db.from('colde_overture_regions').select('release').eq('active', true).limit(1),
+      db.rpc('colde_workspace_pipeline', { p_user: user.id }),
+      db.from('colde_contacts').select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id).eq('country', 'ZZ'),
     ])
   const problems = []
   function read(section, response) {
@@ -50,6 +53,9 @@ export const GET = route(async (request) => {
     diagnostics = read('Worker and contact diagnostics', stats),
     mailbox = read('Sender', sender),
     recent = read('Tasks', tasks)
+  read('Mailbox tests', tests)
+  if (diagnostics && tests.count != null)
+    diagnostics.contacts = Math.max(0, diagnostics.contacts - tests.count)
   let subscription = read('Subscription', sub)
   if (!sub.error && !subscription && Number.isFinite(Date.parse(user.created_at))) {
     // colde_trial uses the Auth signup date when a legacy account first needs a plan.
@@ -125,6 +131,7 @@ export const GET = route(async (request) => {
     jobs: counts,
     tasks: recent,
     diagnostics,
+    pipeline: read('Workspace pipeline', pipeline),
     lastRun: history?.last_run,
     lastReplyCheck: history?.last_reply_check,
     lastDiscovery: history?.discovery,

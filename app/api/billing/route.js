@@ -9,6 +9,7 @@ import { billingProvider, planPrice, plans } from '@/lib/recovery/billing'
 export const GET = route(async () => {
   const { db, user } = await actor()
   checked(await db.rpc('colde_trial', { p_user: user.id }))
+  const pipeline = checked(await db.rpc('colde_workspace_pipeline', { p_user: user.id }))
   return {
     subscription: checked(
       await db
@@ -18,6 +19,7 @@ export const GET = route(async () => {
         .single(),
     ),
     plans,
+    ownerTest: pipeline.owner_test,
   }
 })
 export const POST = route(async (request) => {

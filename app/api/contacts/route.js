@@ -22,6 +22,7 @@ export const GET = route(async (request) => {
       'id,email,business,business_id,country,source,kind,reviewed_at,refreshed_at,permission',
     )
     .eq('user_id', user.id)
+    .neq('country', 'ZZ')
     .order('refreshed_at', { ascending: false })
     .order('id')
   if (params.get('id')) q = q.eq('id', params.get('id'))

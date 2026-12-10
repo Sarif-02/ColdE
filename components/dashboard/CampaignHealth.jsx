@@ -75,6 +75,14 @@ export default function CampaignHealth() {
             {d?.suppressed ?? 'unknown'} · Sources include manual entry and CSV.
             Mailbox verification is unavailable.
           </p>
+          {health.pipeline && (
+            <p>
+              Businesses needing website review {health.pipeline.website_review} ·
+              Drafts awaiting approval {health.pipeline.drafts_awaiting_approval} ·
+              Approved messages {health.pipeline.approved} · Queued {health.jobs ? health.jobs.pending ?? 0 : 'unknown'} ·
+              Blocked {health.jobs ? health.jobs.blocked ?? 0 : 'unknown'} · Accepted {health.pipeline.accepted} · Replies {health.pipeline.replies}
+            </p>
+          )}
           <p>
             Sender{' '}
             {health.sender ||
@@ -83,7 +91,7 @@ export default function CampaignHealth() {
                 : 'disconnected')}{' '}
             · Monthly reservations {health.usage ?? 'unknown'} /{' '}
             {health.monthlyLimit ?? 'unknown'} · {health.plan}{' '}
-            {health.subscriptionStatus}{' '}
+            {health.pipeline?.owner_test ? 'owner test access' : health.subscriptionStatus}{' '}
             {health.expires && 'through ' + time(health.expires)}
           </p>
           <p>

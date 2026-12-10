@@ -107,7 +107,13 @@ export const POST = route(async (request) => {
 })
 export const GET = route(async (request) => {
   const { user, db } = await actor()
-  const page = Number(new URL(request.url).searchParams.get('page') || 0)
+  const params = new URL(request.url).searchParams
+  if (params.has('regions')) {
+    const regions = checked(await db.from('colde_overture_regions').select('country,city_key,release,row_count')
+      .eq('active', true).order('country').order('city_key'))
+    return { regions }
+  }
+  const page = Number(params.get('page') || 0)
   if (!Number.isSafeInteger(page) || page < 0 || page > 100000)
     throw new RequestError('Invalid business page.')
   const businesses = checked(

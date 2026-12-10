@@ -1,6 +1,8 @@
 """Build bounded, release-pinned regional Places extracts. Contact values stay inside DuckDB."""
 import argparse
 import json
+import math
+import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -19,9 +21,20 @@ LABELS = {'bakery': 'Bakery', 'restaurant': 'Restaurant', 'coffee_shop': 'Cafe',
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--market', choices=MARKETS, action='append', required=True)
+    parser.add_argument('--market', metavar='CC/City', action='append', required=True)
+    parser.add_argument('--center', type=float, nargs=2, metavar=('LONGITUDE', 'LATITUDE'),
+                        help='Center of one new regional extract. The bounding box extends 0.008 degrees in each direction.')
     parser.add_argument('--output-dir', type=Path, required=True)
     args = parser.parse_args()
+    markets = dict(MARKETS)
+    if args.center:
+        if (len(args.market) != 1 or not re.fullmatch(r'[A-Z]{2}/[\w .-]{1,80}', args.market[0])
+                or '..' in args.market[0] or not all(math.isfinite(n) for n in args.center)
+                or abs(args.center[0]) > 179.992 or abs(args.center[1]) > 89.992):
+            parser.error('Supply one CC/City and a valid longitude and latitude for its bounding box.')
+        markets[args.market[0]] = args.center
+    if any(m not in markets for m in args.market):
+        parser.error('Supply --center LONGITUDE LATITUDE for a new city.')
     args.output_dir.mkdir(parents=True, exist_ok=True)
     url = f'https://stac.overturemaps.org/{RELEASE}/places/catalog.json'
     catalog = get(url)
@@ -31,7 +44,7 @@ def main():
         items = list(pool.map(get, links))
     for market in dict.fromkeys(args.market):
         country, city = market.split('/')
-        x, y = MARKETS[market]
+        x, y = markets[market]
         west, south, east, north = box = [x-.008, y-.008, x+.008, y+.008]
         assets = {str(i): item['assets']['aws'] for i, item in enumerate(items)
                   if item['bbox'][0] <= east and item['bbox'][2] >= west
