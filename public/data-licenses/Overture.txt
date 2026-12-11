@@ -1,7 +1,8 @@
 ColdE regional Places directory
 
 Source: Overture Maps Foundation, Places. Each result identifies its release and contributing datasets.
-ColdE selects named points by category and bounds, removes contact fields and derives a website classification.
+ColdE selects named points by category and bounds, removes contact fields from regional search results and derives a website classification.
+Contact review separately displays a limited set of licensed business-role addresses with their dataset, record identifier, license and source date.
 Data sources and release-specific attribution: https://docs.overturemaps.org/attribution/#places
 
 Meta, Microsoft, BrightQuery, Birdeye, DAC, Krick, OpenTravel Alliance, PinMeTo, RenderSEO and Uberall supply CDLA-Permissive-2.0 data.

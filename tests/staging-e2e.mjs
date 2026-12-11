@@ -402,7 +402,7 @@ try {
     await page.locator('form select[name=country]').first().selectOption('GB')
     await page.getByLabel('City',{exact:true}).first().fill('Bristol')
     await page.getByRole('button',{name:'Search',exact:true}).click()
-    await page.getByText(/5 business matches/).waitFor()
+    await page.getByText(/5 businesses loaded/).waitFor()
     await page.getByRole('button',{name:'Bookmark',exact:true}).first().click()
     await page.getByText(/0 linked contacts/).waitFor()
     missingWriterObjects.set('/rest/v1/rpc/colde_rate',{code:'PGRST202',message:'Missing shared limiter'})
@@ -411,8 +411,10 @@ try {
     missingWriterObjects.clear()
     console.log('PASS · attributed Overture pilot through authenticated discovery form, durable job, classification and bookmark')
   }
+  let installedRegion
   if (process.env.COLDE_TEST_REGION) {
     const region = JSON.parse(await readFile(process.env.COLDE_TEST_REGION, 'utf8'))
+    installedRegion = region
     const restaurants = region.places.filter(row => row.category === 'Restaurant').length
     assert.ok(restaurants > 50)
     const args = [resolve('scripts/import-overture.mjs'), process.env.COLDE_TEST_REGION, api]
@@ -502,7 +504,11 @@ try {
     headers: { Authorization: 'Bearer ' + secret },
   })
   assert.ok(cron.ok())
-  assert.equal((await cron.json()).results[0].reason, 'sender_disconnected')
+  const dryRun = await cron.json()
+  assert.equal(dryRun.results[0].reason, 'sender_disconnected')
+  assert.equal(dryRun.sent, 0)
+  assert.equal(dryRun.dry_run, true)
+  assert.equal((await call('/api/health')).diagnostics.workers.scheduler, undefined)
   assert.equal((await page.request.get(app + '/api/scheduler')).status(), 401)
   const owner = accounts.get(email).user.id
   const weekdayCols=['monday','tuesday','wednesday','thursday','friday','saturday','sunday'].map(d=>'send_'+d)
@@ -517,6 +523,9 @@ try {
   const run=await page.request.get(app+'/api/scheduler',{headers:{Authorization:'Bearer '+secret}})
   assert.equal(run.status(),200)
   assert.equal(handoffs,2)
+  const workers = (await call('/api/health')).diagnostics.workers
+  assert.ok(Date.parse(workers.scheduler))
+  assert.ok(Date.parse(workers.tasks))
   const receipt=(await db.query('select status,message_id,thread_id,email_log_id from colde_jobs where campaign_id=$1',[campaign])).rows[0]
   assert.equal(receipt.status,'sent');assert.equal(receipt.message_id,'fixture-message');assert.equal(receipt.thread_id,'fixture-thread');assert.ok(receipt.email_log_id)
   assert.equal((await db.query('select count(*)::int n from colde_usage')).rows[0].n,2)
@@ -560,15 +569,22 @@ try {
     ).status(),
     403,
   )
-  const provider = await page.request.post(app + '/api/finder/businesses', {
-    data: {
+  if (installedRegion) {
+    const fallback = await call('/api/finder/businesses', 'POST', {
       provider: 'osm',
-      country: 'GB',
-      city: 'Bristol',
-      category: 'Bakery',
-    },
+      country: installedRegion.country,
+      city: installedRegion.city,
+      category: 'Restaurant',
+    })
+    assert.match(fallback.notice, /Showing Overture Maps/)
+    assert.equal(fallback.businesses.length, 50)
+    assert.ok(fallback.businesses.every(b => b.provider === 'Overture Maps'))
+  }
+  const provider = await page.request.post(app + '/api/finder/businesses', {
+    data: { provider: 'osm', country: 'GB', city: 'Outside fixture coverage', category: 'Bakery' },
   })
   assert.equal(provider.status(), 503)
+  assert.equal((await provider.json()).code, 'PROVIDER_UNAVAILABLE')
   await call('/api/finder/businesses', 'POST', {
     action: 'import',
     csv: 'name,country,city,category,source\nFixture bakery,GB,Bristol,Bakery,Customer brief',

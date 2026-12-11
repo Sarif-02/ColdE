@@ -345,7 +345,11 @@ export default function Discovery() {
         <h2 id="authorized-contacts" className="section-title">Authorized contacts</h2>
         {contactBusiness && !selected && <div>
           <p>{contactBusiness.name} · {candidates.length} provider candidates. Record permission separately before drafting.</p>
+          {candidates.some(c => c.provider === 'Overture Maps') && (
+            <p><a href="/data-licenses/Overture.txt" target="_blank" rel="noreferrer">Overture sources and notices</a></p>
+          )}
           {candidates.map(c => <p key={c.email}>{c.email} · {c.kind} · {c.verification} · {c.source} · Source date {c.observedAt || 'unknown'}{' '}
+            {c.license === 'CDLA-Permissive-2.0' && <a href="/data-licenses/CDLA-Permissive-2.0.txt" target="_blank" rel="noreferrer">Data license</a>}{' '}
             <button className="btn-secondary" type="button" onClick={() => setCandidate(c)}>Use for review</button></p>)}
           <button className="btn-secondary" type="button" onClick={() => { setContactBusiness(null); setCandidate(null); setCandidates([]) }}>Clear business selection</button>
         </div>}
