@@ -1,9 +1,18 @@
 'use client'
 import { googleMapsSearch } from '@/lib/recovery/policy.mjs'
+import { websiteFilters } from '@/lib/recovery/website.mjs'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 const places = '/api/finder/businesses',
   contacts = '/api/contacts'
+const categories = ['Bakery', 'Restaurant', 'Cafe', 'Dentist', 'Gym', 'Salon', 'Florist']
+const shortFilterLabels = {
+  opportunity: 'Potentially no website',
+  no_website_found: 'No site found after review',
+  third_party_listing_only: 'Third-party listing only',
+  independent_website: 'Independent website',
+  unconfirmed: 'Unconfirmed',
+}
 const fields = ['email', 'business', 'country', 'source', 'kind']
 async function api(url, method = 'GET', body) {
   const r = await fetch(url, {
@@ -38,7 +47,52 @@ export default function Discovery() {
   const [readErrors, setReadErrors] = useState({})
   const [nextSearch, setNextSearch] = useState(null)
   const [regions, setRegions] = useState([])
-  const [websiteFilter, setWebsiteFilter] = useState('')
+  const [counts, setCounts] = useState(null)
+  const [matchTotal, setMatchTotal] = useState(null)
+  const [chosen, setChosen] = useState([])
+  const [campaigns, setCampaigns] = useState([])
+  const [campaignId, setCampaignId] = useState('')
+  const [country, setCountry] = useState('US')
+  const [city, setCity] = useState('')
+  const [category, setCategory] = useState('Restaurant')
+  const campaign = campaigns.find((c) => c.id === campaignId)
+  function chooseCampaign(id, options) {
+    const c = options.find((c) => c.id === id)
+    setCampaignId(c?.id || '')
+    if (c) {
+      setCountry(c.country || 'US')
+      setCity(c.city || '')
+      setCategory(categories.includes(c.niche) ? c.niche : '')
+    }
+  }
+  function resetSearch() {
+    setChosen([])
+    setRecords([])
+    setCounts(null)
+    setNextSearch(null)
+    setMsg('')
+  }
+  async function saveSelection(rows) {
+    const first = rows[0]
+    const result = await api(places, 'POST', {
+      action: 'save_opportunities',
+      campaignId,
+      release: first.release,
+      city: first.city,
+      country: first.country,
+      category: first.category,
+      ids: rows.map((r) => r.source_id),
+    })
+    setChosen([])
+    await refresh()
+    document.getElementById('saved-opportunities')?.scrollIntoView({ block: 'start' })
+    return (
+      result.saved +
+      (result.saved === 1 ? ' business saved' : ' businesses saved') +
+      (campaign ? ' to ' + campaign.name : '') +
+      '.'
+    )
+  }
   const [contactBusiness, setContactBusiness] = useState(null)
   const [candidate, setCandidate] = useState(null)
   const [candidates, setCandidates] = useState([])
@@ -52,8 +106,23 @@ export default function Discovery() {
   }
   useEffect(() => {
     let live = true
-    api(places + '?regions=1').then(d => { if (live) setRegions(d.regions) })
-      .catch(() => { if (live) setRegions(null) })
+    api(places + '?campaigns=1')
+      .then((d) => {
+        if (!live) return
+        setCampaigns(d.campaigns)
+        const id = new URLSearchParams(window.location.search).get('campaign')
+        if (id) chooseCampaign(id, d.campaigns)
+      })
+      .catch((e) => {
+        if (live) setMsg(e.message)
+      })
+    api(places + '?regions=1')
+      .then((d) => {
+        if (live) setRegions(d.regions)
+      })
+      .catch(() => {
+        if (live) setRegions(null)
+      })
     Promise.allSettled([api(places), api(contacts)]).then(([a, b]) => {
       if (!live) return
       const errors = {}
@@ -102,25 +171,65 @@ export default function Discovery() {
       </p>
       <section className="card">
         <h2 className="section-title">Find businesses</h2>
-        <p>{regions === null ? 'Regional coverage could not be loaded.' : regions.length
-          ? 'Installed city-center extracts · ' + regions.map(r => r.city_key.replace(/\b\w/g, c => c.toUpperCase()) + ' (' + r.country + ')').join(', ')
-          : 'No installed city-center extracts.'}</p>
+        <p>
+          {regions === null
+            ? 'Regional coverage could not be loaded.'
+            : regions.length
+              ? 'Installed regional extracts · ' +
+                regions
+                  .map(
+                    (r) =>
+                      r.city_key.replace(/\b\w/g, (c) => c.toUpperCase()) +
+                      ' (' +
+                      r.country +
+                      ')',
+                  )
+                  .join(', ')
+              : 'No installed city-center extracts.'}
+        </p>
         <form
           className="recovery-form"
+          onChange={resetSearch}
           onSubmit={submit(async (f) => {
-            setNextSearch(null)
-            setWebsiteFilter('')
-            setRecords([])
+            resetSearch()
             const d = await api(places, 'POST', f)
             setRecords(d.businesses)
-            if (d.nextCursor) setNextSearch({ ...f, provider: 'overture', cursor: d.nextCursor })
+            setCounts(d.counts)
+            setMatchTotal(d.total)
+            if (d.nextCursor)
+              setNextSearch({ ...f, provider: 'overture', cursor: d.nextCursor })
             const result = d.total
-              ? d.total +
-                ' businesses loaded. Save a business to review its contacts.'
+              ? d.total + ' matching businesses. Save a business to review its contacts.'
               : 'No business matches in this search area.'
             return [result, d.notice].filter(Boolean).join(' ')
           })}
         >
+          <label>
+            Campaign
+            <select
+              disabled={busy}
+              className="input"
+              value={campaignId}
+              onChange={(e) => chooseCampaign(e.target.value, campaigns)}
+            >
+              <option value="">Workspace only</option>
+              {campaigns.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Website status
+            <select className="input" name="websiteStatus" defaultValue="opportunity">
+              {Object.entries(websiteFilters).map(([k, v]) => (
+                <option key={k} value={k} title={v}>
+                  {shortFilterLabels[k] || v}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             Source
             <select className="input" name="provider">
@@ -130,47 +239,95 @@ export default function Discovery() {
           </label>
           <label>
             Country
-            <select className="input" name="country">
-              {['US', 'GB', 'CA', 'AU', 'AE', 'NZ', 'DE', 'FR', 'SG', 'ZA'].map(
-                (k) => (
-                  <option key={k}>{k}</option>
-                ),
-              )}
+            <select
+              className="input"
+              name="country"
+              value={country}
+              onChange={(e) => {
+                setCountry(e.target.value)
+                setCity('')
+              }}
+            >
+              {['US', 'GB', 'CA', 'AU', 'AE', 'NZ', 'DE', 'FR', 'SG', 'ZA'].map((k) => (
+                <option key={k}>{k}</option>
+              ))}
             </select>
           </label>
-          <Field name="city" label="City" list="discovery-cities" />
-          <datalist id="discovery-cities">{regions?.map(r => <option key={r.country+r.city_key} value={r.city_key} />)}</datalist>
+          <Field
+            name="city"
+            label="City"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            list="discovery-cities"
+          />
+          <datalist id="discovery-cities">
+            {regions
+              ?.filter((r) => r.country === country)
+              .map((r) => (
+                <option key={r.country + r.city_key} value={r.city_key} />
+              ))}
+          </datalist>
           <label>
             Category
-            <select className="input" name="category">
-              {[
-                'Bakery',
-                'Restaurant',
-                'Cafe',
-                'Dentist',
-                'Gym',
-                'Salon',
-                'Florist',
-              ].map((c) => (
-                <option key={c}>{c}</option>
-              ))}
+            <select
+              className="input"
+              name="category"
+              required
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="" disabled>Choose a supported category</option>
+              {categories.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
           <button className="btn-primary" disabled={busy}>
             Search
           </button>
         </form>
-        {records.some(b => b.provider === 'Overture Maps') && (
-          <p><a href="/data-licenses/Overture.txt" target="_blank" rel="noreferrer">Overture data sources and licenses</a></p>
+        {records.some((b) => b.provider === 'Overture Maps') && (
+          <p>
+            <a href="/data-licenses/Overture.txt" target="_blank" rel="noreferrer">
+              Overture data sources and licenses
+            </a>
+          </p>
         )}
-        {records.length > 0 && <label>Website evidence on loaded pages
-          <select className="input" value={websiteFilter} onChange={e => setWebsiteFilter(e.target.value)}>
-            <option value="">All classifications</option>
-            {Array.from(new Set(records.map(b => b.classification.status))).map(s => <option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}
-          </select>
-        </label>}
-        {records.filter(b => !websiteFilter || b.classification.status === websiteFilter).map((b) => (
-          <p key={b.source_id}>
+        {counts && (
+          <p>
+            Matching businesses · {matchTotal} ·{' '}
+            {Object.entries(websiteFilters)
+              .filter(([k]) => !['all', 'opportunity'].includes(k))
+              .map(([k, label]) => label + ' ' + (counts[k] || 0))
+              .join(' · ')}
+          </p>
+        )}
+        {chosen.length > 0 && (
+          <button
+            className="btn-primary"
+            disabled={busy}
+            onClick={() =>
+              act(() => saveSelection(records.filter((b) => chosen.includes(b.source_id))))
+            }
+          >
+            Save {chosen.length} selected{campaign ? ' to ' + campaign.name : ''}
+          </button>
+        )}
+        {records.map((b) => (
+          <p key={b.source_id} style={{ overflowWrap: 'anywhere' }}>
+            {b.release && (
+              <input
+                type="checkbox"
+                aria-label={'Select ' + b.name}
+                checked={chosen.includes(b.source_id)}
+                disabled={busy || (!chosen.includes(b.source_id) && chosen.length >= 50)}
+                onChange={(e) =>
+                  setChosen(
+                    e.target.checked
+                      ? [...chosen, b.source_id]
+                      : chosen.filter((id) => id !== b.source_id),
+                  )
+                }
+              />
+            )}
             <strong>{b.name}</strong> ·{' '}
             <a
               href={googleMapsSearch(b.name, b.city, b.country)}
@@ -179,32 +336,58 @@ export default function Discovery() {
             >
               Check on Google Maps
             </a>{' '}
-            · {b.classification.status.replaceAll('_', ' ')} ·{' '}
-            {b.classification.confidence} · {b.attribution} · Source date{' '}
-            {b.observed_at || 'unknown'}{' '}
+            · {(b.website_review?.status || b.classification.status).replaceAll('_', ' ')} ·{' '}
+            {b.classification.confidence.replaceAll('_', ' ')} · {b.attribution} · Source date{' '}
+            {b.observed_at || 'unknown'} ·{' '}
+            {b.candidates == null
+              ? 'Contact availability unassessed'
+              : b.candidates === 1
+                ? '1 published contact candidate'
+                : b.candidates + ' published contact candidates'}
+            {b.classification.evidence.map((item, i) => (
+              <span key={i}>
+                {' '}
+                · {item.channel || item.type || 'Review'} {item.url || item.source}
+              </span>
+            ))}{' '}
             <button
               className="btn-secondary"
               disabled={busy}
               onClick={() =>
                 act(async () => {
+                  if (b.release) return saveSelection([b])
                   await api(places, 'POST', { action: 'bookmark', record: b })
                   await refresh()
                 })
               }
             >
-              Bookmark
+              {campaign && b.release ? 'Save to ' + campaign.name : 'Bookmark'}
             </button>
           </p>
         ))}
-        {nextSearch && <button className="btn-secondary" disabled={busy} onClick={() => act(async () => {
-          const page = await api(places, 'POST', nextSearch)
-          setRecords(previous => [...previous, ...page.businesses])
-          setNextSearch(page.nextCursor ? { ...nextSearch, cursor: page.nextCursor } : null)
-          return page.notice
-        })}>Load more search results</button>}
+        {nextSearch && (
+          <button
+            className="btn-secondary"
+            disabled={busy}
+            onClick={() =>
+              act(async () => {
+                const page = await api(places, 'POST', nextSearch)
+                setRecords((previous) => [...previous, ...page.businesses])
+                setNextSearch(
+                  page.nextCursor ? { ...nextSearch, cursor: page.nextCursor } : null,
+                )
+                return page.notice
+              })
+            }
+          >
+            Load more search results
+          </button>
+        )}
       </section>
       <section className="card">
-        <h2 className="section-title">Saved businesses</h2>
+        <h2 id="saved-opportunities" className="section-title">
+          Saved businesses
+        </h2>
         <label>
           Filter records
           <input
@@ -224,21 +407,118 @@ export default function Discovery() {
                 .includes(search.toLowerCase()),
             )
             .map((b) => (
-              <p key={b.id}>
+              <div key={b.id}>
                 {b.name} · {b.city} · {b.provider} ·{' '}
-                {b.classification.status.replaceAll('_', ' ')} ·{' '}
-                {b.colde_contacts?.[0]?.count ?? 'unknown'} linked contacts
-                {' '}<button className="btn-secondary" disabled={busy} onClick={() => act(async () => {
-                  setSelected(null)
-                  setCandidate(null)
-                  setCandidates([])
-                  setContactBusiness(b)
-                  const d = await api('/api/finder/emails', 'POST', { businessId: b.id })
-                  setCandidates(d.results)
-                  document.getElementById('authorized-contacts')?.scrollIntoView({block:'start'})
-                  return d.message
-                })}>Review contacts</button>
-              </p>
+                {(b.website_review?.status || b.classification.status).replaceAll('_', ' ')}{' '}
+                · {b.colde_contacts?.[0]?.count ?? 'unknown'} linked contacts
+                {campaign &&
+                  (b.colde_campaign_businesses?.some(
+                    (link) => link.campaign_id === campaignId,
+                  ) ? (
+                    <span> · In {campaign.name}</span>
+                  ) : (
+                    <button
+                      className="btn-secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        act(async () => {
+                          await api(places, 'POST', {
+                            action: 'link_campaign',
+                            id: b.id,
+                            campaignId,
+                          })
+                          await refresh()
+                          return 'Business added to ' + campaign.name + '.'
+                        })
+                      }
+                    >
+                      Add to {campaign.name}
+                    </button>
+                  ))}{' '}
+                <button
+                  className="btn-secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    act(async () => {
+                      setSelected(null)
+                      setCandidate(null)
+                      setCandidates([])
+                      setContactBusiness(b)
+                      const d = await api('/api/finder/emails', 'POST', {
+                        businessId: b.id,
+                      })
+                      setCandidates(d.results)
+                      document
+                        .getElementById('authorized-contacts')
+                        ?.scrollIntoView({ block: 'start' })
+                      return d.message
+                    })
+                  }
+                >
+                  Review contacts
+                </button>
+                <details>
+                  <summary>Review website</summary>
+                  <p>
+                    {[b.name, b.city, b.country].join(' · ')} ·{' '}
+                    {b.website_review?.source || b.classification.attribution}
+                    {b.website_review?.assessed_at &&
+                      ' · Reviewed ' +
+                        new Date(b.website_review.assessed_at).toLocaleDateString()}
+                  </p>
+                  {b.classification.evidence?.map((e, i) => (
+                    <p key={i} style={{ overflowWrap: 'anywhere' }}>
+                      {e.url || e.source}
+                    </p>
+                  ))}
+                  <form
+                    className="recovery-form"
+                    onSubmit={submit(async (values) => {
+                      await api(places, 'POST', {
+                        action: 'review_website',
+                        id: b.id,
+                        ...values,
+                      })
+                      await refresh()
+                      return 'Website assessment saved. Search again to update the counts.'
+                    })}
+                  >
+                    <select
+                      className="input"
+                      aria-label="Assessment"
+                      name="status"
+                      defaultValue={b.website_review?.status || 'unconfirmed'}
+                    >
+                      {[
+                        'unconfirmed',
+                        'independent_website',
+                        'no_website_found',
+                        'website_unavailable',
+                      ].map((k) => (
+                        <option key={k} value={k}>
+                          {websiteFilters[k]}
+                        </option>
+                      ))}
+                    </select>
+                    <Field
+                      name="website"
+                      label="Official URL if found"
+                      required={false}
+                      defaultValue={b.website_review?.website || ''}
+                    />
+                    <Field
+                      name="evidence"
+                      label="Evidence matching this business and location"
+                      minLength={12}
+                      maxLength={500}
+                      defaultValue={b.website_review?.source || ''}
+                    />
+                    <button className="btn-secondary" disabled={busy}>
+                      Save assessment
+                    </button>
+                  </form>
+                </details>
+              </div>
             ))
         ) : (
           <p>No saved businesses.</p>
@@ -249,9 +529,7 @@ export default function Discovery() {
             disabled={busy}
             onClick={() =>
               act(async () => {
-                const d = await api(
-                  places + '?page=' + Math.floor(saved.length / 50),
-                )
+                const d = await api(places + '?page=' + Math.floor(saved.length / 50))
                 setSaved([...saved, ...d.businesses])
                 setMoreSaved(d.hasMore)
                 return 'Loaded another page.'
@@ -279,16 +557,10 @@ export default function Discovery() {
               <select className="input" name="reviewStatus">
                 <option value="">Use listed URL evidence</option>
                 <option value="website_unavailable">Website unavailable</option>
-                <option value="no_website_found">
-                  No independent website found
-                </option>
+                <option value="no_website_found">No independent website found</option>
               </select>
             </label>
-            <Field
-              name="reviewEvidence"
-              label="Review evidence"
-              required={false}
-            />
+            <Field name="reviewEvidence" label="Review evidence" required={false} />
             <button className="btn-secondary" disabled={busy}>
               Save business
             </button>
@@ -305,9 +577,7 @@ export default function Discovery() {
                 mapping: f,
               })
               await refresh()
-              return (
-                d.added + ' businesses saved, ' + d.duplicates + ' duplicates.'
-              )
+              return d.added + ' businesses saved, ' + d.duplicates + ' duplicates.'
             })}
           >
             <label>
@@ -325,16 +595,9 @@ export default function Discovery() {
                 }}
               />
             </label>
-            {['name', 'country', 'city', 'category', 'source', 'website'].map(
-              (k) => (
-                <Field
-                  key={k}
-                  name={k}
-                  label={k + ' column'}
-                  defaultValue={k}
-                />
-              ),
-            )}
+            {['name', 'country', 'city', 'category', 'source', 'website'].map((k) => (
+              <Field key={k} name={k} label={k + ' column'} defaultValue={k} />
+            ))}
             <button disabled={busy || !businessCsv} className="btn-secondary">
               Import businesses
             </button>
@@ -342,17 +605,60 @@ export default function Discovery() {
         </details>
       </section>
       <section className="card">
-        <h2 id="authorized-contacts" className="section-title">Authorized contacts</h2>
-        {contactBusiness && !selected && <div>
-          <p>{contactBusiness.name} · {candidates.length} provider candidates. Record permission separately before drafting.</p>
-          {candidates.some(c => c.provider === 'Overture Maps') && (
-            <p><a href="/data-licenses/Overture.txt" target="_blank" rel="noreferrer">Overture sources and notices</a></p>
-          )}
-          {candidates.map(c => <p key={c.email}>{c.email} · {c.kind} · {c.verification} · {c.source} · Source date {c.observedAt || 'unknown'}{' '}
-            {c.license === 'CDLA-Permissive-2.0' && <a href="/data-licenses/CDLA-Permissive-2.0.txt" target="_blank" rel="noreferrer">Data license</a>}{' '}
-            <button className="btn-secondary" type="button" onClick={() => setCandidate(c)}>Use for review</button></p>)}
-          <button className="btn-secondary" type="button" onClick={() => { setContactBusiness(null); setCandidate(null); setCandidates([]) }}>Clear business selection</button>
-        </div>}
+        <h2 id="authorized-contacts" className="section-title">
+          Authorized contacts
+        </h2>
+        {contactBusiness && !selected && (
+          <div>
+            <p>
+              {contactBusiness.name} ·{' '}
+              {candidates.length
+                ? candidates.length +
+                  ' published candidates. Record permission separately before drafting.'
+                : 'No licensed business contact available. You can add an authorized contact below.'}
+            </p>
+            {candidates.some((c) => c.provider === 'Overture Maps') && (
+              <p>
+                <a href="/data-licenses/Overture.txt" target="_blank" rel="noreferrer">
+                  Overture sources and notices
+                </a>
+              </p>
+            )}
+            {candidates.map((c) => (
+              <p key={c.email}>
+                {c.email} · {c.kind} · {c.verification} · {c.source} · Source date{' '}
+                {c.observedAt || 'unknown'}{' '}
+                {c.license === 'CDLA-Permissive-2.0' && (
+                  <a
+                    href="/data-licenses/CDLA-Permissive-2.0.txt"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Data license
+                  </a>
+                )}{' '}
+                <button
+                  className="btn-secondary"
+                  type="button"
+                  onClick={() => setCandidate(c)}
+                >
+                  Use for review
+                </button>
+              </p>
+            ))}
+            <button
+              className="btn-secondary"
+              type="button"
+              onClick={() => {
+                setContactBusiness(null)
+                setCandidate(null)
+                setCandidates([])
+              }}
+            >
+              Clear business selection
+            </button>
+          </div>
+        )}
         <form
           className="recovery-form"
           key={selected?.id || [contactBusiness?.id, candidate?.email].join('/')}
@@ -366,7 +672,9 @@ export default function Discovery() {
             setContactBusiness(null)
             setCandidate(null)
             setCandidates([])
-            return result.duplicates ? 'This address is already on file or suppressed after deletion.' : 'Contact saved for review.'
+            return result.duplicates
+              ? 'This address is already on file or suppressed after deletion.'
+              : 'Contact saved for review.'
           })}
         >
           {fields
@@ -376,7 +684,16 @@ export default function Discovery() {
                 key={k}
                 name={k}
                 label={k === 'source' ? 'Authorized source' : k}
-                defaultValue={selected?.[k] ?? ({business: contactBusiness?.name, country: contactBusiness?.country, email: candidate?.email, source: candidate?.source}[k] || '')}
+                defaultValue={
+                  selected?.[k] ??
+                  ({
+                    business: contactBusiness?.name,
+                    country: contactBusiness?.country,
+                    email: candidate?.email,
+                    source: candidate?.source,
+                  }[k] ||
+                    '')
+                }
               />
             ))}
           <label>
@@ -384,14 +701,14 @@ export default function Discovery() {
             <select
               className="input"
               name="businessId"
-              defaultValue={selected ? selected.business_id || '' : contactBusiness?.id || ''}
+              defaultValue={
+                selected ? selected.business_id || '' : contactBusiness?.id || ''
+              }
             >
               <option value="">No saved business selected</option>
               {selected?.business_id &&
                 !saved.some((b) => b.id === selected.business_id) && (
-                  <option value={selected.business_id}>
-                    {selected.business}
-                  </option>
+                  <option value={selected.business_id}>{selected.business}</option>
                 )}
               {saved.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -430,9 +747,7 @@ export default function Discovery() {
           <form
             className="recovery-form"
             onSubmit={submit(async (f) => {
-              const mapping = Object.fromEntries(
-                fields.map((k) => [k, f[k] || k]),
-              )
+              const mapping = Object.fromEntries(fields.map((k) => [k, f[k] || k]))
               const d = await update('POST', { csv, mapping })
               return d.added + ' imported, ' + d.duplicates + ' duplicates.'
             })}
@@ -465,26 +780,37 @@ export default function Discovery() {
         ) : people.length ? (
           people
             .filter((p) =>
-              (p.business + ' ' + p.email)
-                .toLowerCase()
-                .includes(search.toLowerCase()),
+              (p.business + ' ' + p.email).toLowerCase().includes(search.toLowerCase()),
             )
             .map((p) => (
               <details key={p.id}>
                 <summary>
-                  {p.business} · {p.email} ·{' '}
-                  {p.reviewed_at ? 'Reviewed' : 'Needs review'}
+                  {p.business} · {p.email} · {p.reviewed_at ? 'Reviewed' : 'Needs review'}
                 </summary>
                 <p>
                   {p.country} · {p.kind} · Source {p.source} · Updated{' '}
-                  {new Date(p.refreshed_at).toLocaleDateString()} · Email
-                  verification unknown · {p.eligibility.replaceAll('_', ' ')}
+                  {new Date(p.refreshed_at).toLocaleDateString()} · Email verification
+                  unknown · {p.eligibility.replaceAll('_', ' ')}
                 </p>
-                {p.eligibility === 'eligible' && (
-                  <Link href={'/dashboard/emails?contact=' + p.id}>
-                    Draft for a campaign
-                  </Link>
-                )}
+                {p.eligibility === 'eligible' &&
+                  (!campaignId ||
+                    saved.some(
+                      (b) =>
+                        b.id === p.business_id &&
+                        b.colde_campaign_businesses?.some(
+                          (link) => link.campaign_id === campaignId,
+                        ),
+                    )) && (
+                    <Link
+                      href={
+                        '/dashboard/emails?contact=' +
+                        p.id +
+                        (campaignId ? '&campaign=' + campaignId : '')
+                      }
+                    >
+                      Draft for a campaign
+                    </Link>
+                  )}
                 <form
                   className="recovery-form"
                   onSubmit={submit(async (f) => {
@@ -497,24 +823,16 @@ export default function Discovery() {
                     return 'Review recorded.'
                   })}
                 >
-                  <Field
-                    name="permission"
-                    label="Evidence of permission"
-                    minLength={12}
-                  />
+                  <Field name="permission" label="Evidence of permission" minLength={12} />
                   <label>
-                    <input type="checkbox" name="relationship" required />I
-                    confirmed the business relationship and permission to
-                    contact this address.
+                    <input type="checkbox" name="relationship" required />I confirmed the
+                    business relationship and permission to contact this address.
                   </label>
                   <button className="btn-secondary" disabled={busy}>
                     Approve contact
                   </button>
                 </form>
-                <button
-                  className="btn-secondary"
-                  onClick={() => setSelected(p)}
-                >
+                <button className="btn-secondary" onClick={() => setSelected(p)}>
                   Correct
                 </button>{' '}
                 <button
@@ -531,9 +849,7 @@ export default function Discovery() {
                   className="btn-secondary"
                   onClick={() => {
                     if (
-                      window.confirm(
-                        'Delete this contact and associated message history?',
-                      )
+                      window.confirm('Delete this contact and associated message history?')
                     )
                       act(async () => {
                         await update('DELETE', { id: p.id })
@@ -553,9 +869,7 @@ export default function Discovery() {
             disabled={busy}
             onClick={() =>
               act(async () => {
-                const d = await api(
-                  contacts + '?page=' + Math.floor(people.length / 50),
-                )
+                const d = await api(contacts + '?page=' + Math.floor(people.length / 50))
                 setPeople([...people, ...d.contacts])
                 setMorePeople(d.hasMore)
                 return 'Loaded another page.'

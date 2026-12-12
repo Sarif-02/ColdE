@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
+import { classifyWebsite, matchesStatus } from '../lib/recovery/website.mjs'
 import { searchDirectory } from '../lib/recovery/directory.js'
 
 test('regional imports preserve the active release on failure and restrict catalog access', async () => {
@@ -27,8 +28,7 @@ test('regional imports preserve the active release on failure and restrict catal
       JSON.stringify(rows),
     ])
   const active = async () =>
-    (await db.query('select release from colde_overture_regions where active'))
-      .rows
+    (await db.query('select release from colde_overture_regions where active')).rows
   try {
     await db.exec(
       'create role anon; create role authenticated; create role service_role bypassrls;',
@@ -55,8 +55,7 @@ test('regional imports preserve the active release on failure and restrict catal
     await load(first, [place])
     assert.deepEqual(await active(), [{ release: newer }])
     assert.equal(
-      (await db.query('select count(*)::int n from colde_overture_places'))
-        .rows[0].n,
+      (await db.query('select count(*)::int n from colde_overture_places')).rows[0].n,
       2,
     )
     await db.exec('reset role; set role authenticated')
@@ -92,6 +91,25 @@ test('Overpass capacity errors identify the independent regional fallback and re
   )
   let reads = 0
   const db = {
+    rpc() {
+      reads++
+      return {
+        data: {
+          rows: [
+            {
+              id: 'sample',
+              name: 'Example',
+              sources: [{ dataset: 'Example' }],
+              status: 'unconfirmed',
+              websites: [],
+              candidates: 0,
+            },
+          ],
+          counts: { unconfirmed: 1 },
+          total: 1,
+        },
+      }
+    },
     from() {
       reads++
       return {
@@ -128,4 +146,101 @@ test('Overpass capacity errors identify the independent regional fallback and re
   status = 429
   await assert.rejects(searchDirectory(db, selection), /rate limit/)
   assert.equal(reads, 2)
+})
+
+test('normalized imported URLs have identical database and application assessments', async () => {
+  const db = new PGlite()
+  try {
+    const sql = await readFile(
+      new URL('../supabase/migrations/202612110001_opportunities.sql', import.meta.url),
+      'utf8',
+    )
+    await db.exec(
+      sql.slice(
+        sql.indexOf('create function public.colde_source_website_status'),
+        sql.indexOf('alter table public.colde_overture_places'),
+      ),
+    )
+    for (const [urls, status, channel] of [
+      [[], 'unconfirmed'],
+      [
+        ['https://127.0.0.1/', 'file:///etc/hosts', 'https://name:password@example.test/'],
+        'unconfirmed',
+      ],
+      [['https://shop.example.test/'], 'independent_website', 'website'],
+      [['https://www.instagram.com/test/'], 'social_media_only', 'social'],
+      [['https://example.wordpress.com/'], 'independent_website', 'hosted website'],
+      [['https://sites.google.com/view/fixture'], 'independent_website', 'hosted website'],
+      [['https://wordpress.com/'], 'unconfirmed', 'ambiguous'],
+      [['https://bit.ly/fixture'], 'unconfirmed', 'ambiguous'],
+      [['https://www.opentable.com/r/fixture'], 'third_party_listing_only', 'booking'],
+      [
+        ['https://www.doordash.com/store/fixture'],
+        'third_party_listing_only',
+        'marketplace',
+      ],
+      [['https://www.yelp.com/biz/fixture'], 'third_party_listing_only', 'directory'],
+      [['https://www.yelp.com/', 'https://facebook.com/'], 'unconfirmed', 'directory'],
+      [
+        ['https://instagram.com/', 'https://sample.wixsite.com/menu'],
+        'independent_website',
+        'social',
+      ],
+    ]) {
+      const result = classifyWebsite(urls)
+      assert.equal(result.status, status)
+      assert.equal(result.evidence[0]?.channel, channel)
+      const query = await db.query('select colde_source_website_status($1) status', [
+        JSON.stringify(urls),
+      ])
+      assert.equal(query.rows[0].status, status)
+      assert.equal(matchesStatus(status, 'opportunity'), status !== 'independent_website')
+    }
+  } finally {
+    await db.close()
+  }
+})
+
+test('absence and unavailability require review evidence', () => {
+  for (const status of ['no_website_found', 'website_unavailable']) {
+    assert.equal(classifyWebsite([], { status }).status, 'unconfirmed')
+    const reviewed = classifyWebsite([], {
+      status,
+      source: 'Fixture location checked',
+      assessed_at: '2026-12-11',
+    })
+    assert.equal(reviewed.status, status)
+    assert.equal(reviewed.review_status, 'reviewed')
+    assert.equal(reviewed.assessed_at, '2026-12-11')
+  }
+})
+
+test('directory cursors cannot cross locations, categories or website filters', async () => {
+  const search = {
+    country: 'US',
+    city: 'New York',
+    category: 'Restaurant',
+    provider: 'overture',
+  }
+  const cursor = {
+    ...search,
+    id: 'fixture',
+    cityKey: 'new york',
+    release: '2026-11-18.0',
+    websiteStatus: 'opportunity',
+  }
+  for (const change of [
+    { city: 'Bristol' },
+    { category: 'Bakery' },
+    { country: 'GB' },
+    { websiteStatus: 'all' },
+  ])
+    await assert.rejects(
+      searchDirectory({}, { ...search, ...change, cursor }),
+      /new search/,
+    )
+  await assert.rejects(
+    searchDirectory({}, { ...search, websiteStatus: 'other' }),
+    /supported website status/,
+  )
 })

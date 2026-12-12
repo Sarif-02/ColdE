@@ -269,7 +269,7 @@ try {
     CRON_SECRET: secret,
     UNSUBSCRIBE_SECRET: secret,
     SENDER_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
-    APPROVED_DELIVERY_COUNTRIES: 'GB',
+    APPROVED_DELIVERY_COUNTRIES: 'GB,US',
     NEXT_TELEMETRY_DISABLED: '1',
   }
   for (const key of [
@@ -337,7 +337,7 @@ try {
   await page.locator('form button[type=submit]').click()
   await page.waitForURL('**/dashboard')
   const call = async (path, method = 'GET', body) => {
-    const r = await page.request.fetch(app + path, { method, data: body })
+    const r = await page.request.fetch(app + path, { method, data: body, timeout: 90000 })
     const d = await r.json()
     assert.ok(r.ok(), path + ' ' + r.status() + ' ' + JSON.stringify(d))
     return d
@@ -398,15 +398,17 @@ try {
   assert.equal((await call('/api/billing')).subscription.plan, 'growth')
   await page.goto(app + '/dashboard/discovery')
   if (env.OVERTURE_SNAPSHOT) {
+    await page.locator('select[name=websiteStatus]').selectOption('all')
+    await page.locator('select[name=category]').selectOption('Bakery')
     await page.locator('form select[name=provider]').selectOption('overture')
     await page.locator('form select[name=country]').first().selectOption('GB')
     await page.getByLabel('City',{exact:true}).first().fill('Bristol')
     await page.getByRole('button',{name:'Search',exact:true}).click()
-    await page.getByText(/5 businesses loaded/).waitFor()
+    await page.getByText(/5 matching businesses/).waitFor()
     await page.getByRole('button',{name:'Bookmark',exact:true}).first().click()
     await page.getByText(/0 linked contacts/).waitFor()
     missingWriterObjects.set('/rest/v1/rpc/colde_rate',{code:'PGRST202',message:'Missing shared limiter'})
-    const legacyPilot=await call('/api/finder/businesses','POST',{provider:'overture',country:'GB',city:'Bristol',category:'Bakery'})
+    const legacyPilot=await call('/api/finder/businesses','POST',{provider:'overture',country:'GB',city:'Bristol',category:'Bakery',websiteStatus:'all'})
     assert.equal(legacyPilot.total,5);assert.ok(legacyPilot.notice)
     missingWriterObjects.clear()
     console.log('PASS · attributed Overture pilot through authenticated discovery form, durable job, classification and bookmark')
@@ -415,6 +417,7 @@ try {
   if (process.env.COLDE_TEST_REGION) {
     const region = JSON.parse(await readFile(process.env.COLDE_TEST_REGION, 'utf8'))
     installedRegion = region
+    await page.locator('select[name=websiteStatus]').selectOption('all')
     const restaurants = region.places.filter(row => row.category === 'Restaurant').length
     assert.ok(restaurants > 50)
     const args = [resolve('scripts/import-overture.mjs'), process.env.COLDE_TEST_REGION, api]
@@ -514,7 +517,102 @@ try {
   const weekdayCols=['monday','tuesday','wednesday','thursday','friday','saturday','sunday'].map(d=>'send_'+d)
   const open = new Date(Date.now()-3600000).toISOString().slice(11,16), close = new Date(Date.now()+3600000).toISOString().slice(11,16)
   const campaign=(await db.query("insert into campaigns(user_id,name,status,daily_limit,duration_start,timezone,send_time_start,send_time_end,"+weekdayCols.join(',')+") values($1,'Fixture campaign','active',2,current_date-1,'UTC',$2,$3,true,true,true,true,true,true,true) returning id",[owner,open,close])).rows[0].id
-  assert.equal((await call('/api/emails/manual','POST',{...payload,campaignId:campaign})).added,1)
+  const approvedPayload = {...payload,campaignId:campaign}
+  if(installedRegion){
+    await db.query('update campaigns set country=$1,city=$2,niche=$3 where id=$4',[installedRegion.country,installedRegion.city,'Restaurant',campaign])
+    const selection={provider:'overture',country:installedRegion.country,city:installedRegion.city,category:'Restaurant'}
+    const found=await call('/api/finder/businesses','POST',selection)
+    assert.ok(found.businesses.every(b=>b.classification.status!=='independent_website'))
+    if(selection.country==='US' && selection.city==='New York'){
+      assert.equal(found.total,171); assert.equal(found.counts.independent_website,113)
+      assert.equal(found.counts.unconfirmed,108); assert.equal(found.counts.social_media_only,63)
+      const seen=new Set(found.businesses.map(b=>b.source_id))
+      let after=found.nextCursor.id
+      while(after) {
+        const {rows:[{page:chunk}]}=await db.query('select colde_opportunity_page($1,$2,$3,$4,$5,$6,$7) page',
+          [owner,selection.country,selection.city.toLowerCase(),installedRegion.release,selection.category,'opportunity',after])
+        for(const row of chunk.rows.slice(0,50)) {
+          assert.notEqual(row.status,'independent_website')
+          assert.equal(seen.has(row.id),false)
+          seen.add(row.id)
+        }
+        after=chunk.rows.length>50 ? chunk.rows[49].id : null
+      }
+      assert.equal(seen.size,171)
+      console.log('PASS all four opportunity pages, unique IDs, database and search counts')
+    }
+    if(process.env.COLDE_TEST_CANDIDATES) {
+      await db.query(await readFile(process.env.COLDE_TEST_CANDIDATES,'utf8'))
+      const {rows:[candidate]}=await db.query("select p.id from colde_overture_contacts k join colde_overture_places p using(country,city_key,release,id) where p.country=$1 and p.website_status='social_media_only' order by p.id limit 1",[selection.country])
+      assert.ok(candidate)
+      await call('/api/finder/businesses','POST',{action:'save_opportunities',ids:[candidate.id],country:selection.country,city:selection.city,category:'Restaurant',release:installedRegion.release})
+      const savedCandidate=(await call('/api/finder/businesses')).businesses.find(b=>b.source_id===candidate.id)
+      const contacts=await call('/api/finder/emails','POST',{businessId:savedCandidate.id})
+      assert.equal(contacts.results[0].kind,'general')
+      assert.equal(contacts.results[0].verification,'unverified')
+      assert.ok(contacts.results[0].recordId && contacts.results[0].observedAt)
+      console.log('PASS authenticated source-attributed regional contact lookup')
+    }
+    await page.goto(app+'/dashboard/discovery?campaign='+campaign)
+    await page.getByRole('option',{name:'Fixture campaign'}).waitFor({state:'attached'})
+    await page.waitForFunction(() => document.querySelector('select[name=city],input[name=city]')?.value)
+    assert.equal(await page.locator('select[name=websiteStatus]').inputValue(),'opportunity')
+    assert.equal(await page.getByLabel('City',{exact:true}).first().inputValue(),selection.city)
+    await page.locator('select[name=country]').first().selectOption(selection.country)
+    await page.getByLabel('City',{exact:true}).first().fill(selection.city)
+    await page.locator('select[name=category]').selectOption(selection.category)
+    await page.getByRole('button',{name:'Search',exact:true}).click()
+    const firstResult = page.locator('input[type=checkbox][aria-label^="Select "]').first()
+    await firstResult.waitFor()
+    if (process.env.COLDE_TEST_SCREENSHOTS) {
+      const output = resolve(process.env.COLDE_TEST_SCREENSHOTS)
+      await mkdir(output, { recursive: true })
+      for (const width of [375,1280]) {
+        await page.setViewportSize({ width, height: 900 })
+        await firstResult.evaluate(el=>el.closest('p').previousElementSibling.scrollIntoView())
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+        await page.screenshot({path:join(output,'search-results-'+width+'.png')})
+      }
+    }
+    await firstResult.check()
+    await page.getByRole('button',{name:/Save 1 selected/}).click()
+    await page.getByText(/1 business saved/).waitFor()
+    const chosen=found.businesses[0]
+    const saved=(await call('/api/finder/businesses')).businesses.find(b=>b.source_id===chosen.source_id)
+    assert.ok(saved)
+    await call('/api/finder/businesses','POST',{action:'link_campaign',id:saved.id,campaignId:campaign})
+    const reviewed=await call('/api/finder/businesses','POST',{action:'review_website',id:saved.id,status:'unconfirmed',
+      evidence:'Regional metadata for '+chosen.name+' in '+chosen.city+' requires an independent check.'})
+    assert.equal(reviewed.updated,true)
+    await call('/api/contacts','PATCH',{action:'correct',id:record.id,email:record.email,kind:'general',business:chosen.name,country:chosen.country,source:'Requested isolated test',businessId:saved.id})
+    await call('/api/contacts','PATCH',{action:'approve',id:record.id,relationshipConfirmed:true,permission:'Requested isolated test delivery'})
+    await page.reload()
+    const contactCard=page.locator('details').filter({hasText:record.email}).last()
+    await contactCard.locator('summary').first().click()
+    await page.getByRole('link',{name:'Draft for a campaign'}).click()
+    const previewButton=page.getByRole('button',{name:'Preview',exact:true})
+    await previewButton.click()
+    await page.getByText('Here is the catalogue you requested.',{exact:true}).last().waitFor()
+    assert.equal(await page.locator('#recipientEmail').inputValue(),record.email)
+    assert.equal(await page.locator('#niche').inputValue(),selection.category)
+    assert.equal(await page.locator('#city').inputValue(),selection.city)
+    assert.equal(await page.locator('#campaignSchedule').inputValue(),campaign)
+    assert.ok(sawSummary)
+    const counts=(await call('/api/finder/businesses?campaigns=1')).campaigns.find(c=>c.id===campaign).counts
+    assert.equal(counts.matching,found.total)
+    assert.equal(counts.reviewed,1);assert.equal(counts.saved,1);assert.equal(counts.eligible,1);assert.equal(counts.drafts,1)
+    console.log('PASS campaign discovery, reviewed test contact and portfolio-based draft', found.total)
+    await page.locator('#approvedPurpose').selectOption('requested_information')
+    const approval=page.waitForResponse(r=>r.url().endsWith('/api/emails/manual'))
+    await page.getByRole('button',{name:'Approve email'}).click()
+    assert.equal((await (await approval).json()).added,1)
+  } else {
+    assert.equal((await call('/api/emails/manual','POST',approvedPayload)).added,1)
+  }
+  const queuedCampaign=(await call('/api/finder/businesses?campaigns=1')).campaigns.find(c=>c.id===campaign)
+  assert.equal(queuedCampaign.counts.drafts,0)
+  assert.equal(queuedCampaign.counts.approved,1)
+  assert.equal(queuedCampaign.counts.queued,1)
   process.env.SENDER_ENCRYPTION_KEY=env.SENDER_ENCRYPTION_KEY
   const cipher=encryptSender(owner,{access:'fixture-token',refresh:'fixture-refresh',scope:'https://www.googleapis.com/auth/gmail.send',expires:Date.now()+3600000})
   await db.query("select colde_save_sender($1,'owner@example.test','gmail',$2)",[owner,cipher])
@@ -523,6 +621,9 @@ try {
   const run=await page.request.get(app+'/api/scheduler',{headers:{Authorization:'Bearer '+secret}})
   assert.equal(run.status(),200)
   assert.equal(handoffs,2)
+  const processed=(await call('/api/finder/businesses?campaigns=1')).campaigns.find(c=>c.id===campaign)
+  assert.equal(processed.counts.accepted,1)
+  assert.equal(processed.counts.queued,0)
   const workers = (await call('/api/health')).diagnostics.workers
   assert.ok(Date.parse(workers.scheduler))
   assert.ok(Date.parse(workers.tasks))
@@ -574,7 +675,7 @@ try {
       provider: 'osm',
       country: installedRegion.country,
       city: installedRegion.city,
-      category: 'Restaurant',
+      category: 'Restaurant', websiteStatus:'all',
     })
     assert.match(fallback.notice, /Showing Overture Maps/)
     assert.equal(fallback.businesses.length, 50)
@@ -596,7 +697,7 @@ try {
   if (process.env.COLDE_TEST_SCREENSHOTS) {
     const output = resolve(process.env.COLDE_TEST_SCREENSHOTS)
     await mkdir(output, { recursive: true })
-    for (const name of ['discovery', 'billing'])
+    for (const name of ['discovery', 'campaigns', 'billing'])
       for (const theme of ['light', 'dark'])
         for (const width of [375, 1280]) {
           await page.setViewportSize({ width, height: 900 })
@@ -607,6 +708,15 @@ try {
           await page.goto(app + '/dashboard/' + name, {
             waitUntil: 'networkidle',
           })
+          if (name === 'discovery') {
+            await page.locator('select[name=websiteStatus]').waitFor()
+            await page.locator('div').filter({has: page.locator('details > summary', {hasText:'Review website'})}).last().waitFor()
+          }
+          if (name === 'campaigns') await page.getByText('Find campaign opportunities').first().waitFor()
+          if (name !== 'billing') {
+            const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+            assert.ok(fits, name+' overflow at '+width)
+          }
           await page.screenshot({
             path: join(output, name + '-' + theme + '-' + width + '.png'),
           })

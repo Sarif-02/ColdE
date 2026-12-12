@@ -42,7 +42,12 @@ export const GET = route(async (request) => {
     : []
   const excluded = new Set(suppressed.map((c) => c.email)),
     allowed = markets()
+  const location = params.has('id') && visible[0]?.business_id
+    ? checked(await db.from('colde_businesses').select('city')
+        .eq('user_id',user.id).eq('id',visible[0].business_id).maybeSingle())
+    : null
   return {
+    location,
     hasMore: rows.length > 50,
     contacts: visible.map(({ permission, ...row }) => {
       const eligibility = excluded.has(row.email)

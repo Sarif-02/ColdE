@@ -38,7 +38,29 @@ test('owner grant, scoped mailbox test and reversible regional activation', asyn
       await db.query("select colde_import_overture('GB','Bristol',$1,'[-1,-1,1,1]',$2,$3)", [release,'a'.repeat(64),place])
     await db.query("select colde_activate_region('GB','Bristol','2026-11-18.0')")
     assert.equal((await one('select release from colde_overture_regions where active')).release,'2026-11-18.0')
+    const page = async (tenant, filter) => (await one(
+      "select colde_opportunity_page($1,'GB','bristol','2026-11-18.0','Cafe',$2,'') p", [tenant,filter]
+    )).p
+    const campaign = (await one("insert into campaigns(user_id,name,status,daily_limit) values($1,'Review','paused',1) returning id",[owner])).id
+    const save = async tenant => db.query('select colde_save_opportunities($1,$2,$3)',[tenant,campaign,JSON.stringify([
+      {source_id:'one',name:'One',city:'Bristol',country:'GB',category:'Cafe',classification:{status:'unconfirmed'}}
+    ])])
+    await assert.rejects(save(user), /Campaign unavailable/)
+    await save(owner)
+    await db.query("update colde_businesses set website_review=$1 where user_id=$2",
+      [{status:'no_website_found',source:'Fixture manual search'},owner])
+    await save(owner)
+    assert.equal((await page(owner,'no_website_found')).total,1)
+    assert.equal((await page(user,'unconfirmed')).total,1)
+    assert.equal((await page(user,'no_website_found')).total,0)
+    assert.equal((await one('select count(*)::int n from colde_campaign_businesses')).n,1)
+    await db.query("update colde_businesses set website_review=$1 where user_id=$2",
+      [{status:'independent_website',source:'Fixture manual search',website:'https://one.example.test'},owner])
+    assert.equal((await page(owner,'opportunity')).total,0)
+    assert.equal((await page(user,'opportunity')).total,1)
     await db.exec('set role authenticated')
+    await assert.rejects(page(owner,'all'), /permission denied/)
+    await assert.rejects(save(owner), /permission denied/)
     await assert.rejects(claim, /permission denied/)
     await assert.rejects(db.query('select * from colde_overture_contacts'), /permission denied/)
     await assert.rejects(db.query("select colde_activate_region('GB','Bristol','2026-12-01.0')"), /permission denied/)

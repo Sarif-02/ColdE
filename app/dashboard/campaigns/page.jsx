@@ -3,28 +3,63 @@ import { useCallback, useState } from 'react'
 import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
+import { evaluateSchedule } from '@/lib/recovery/schedule.mjs'
 import Link from 'next/link'
 
 export default function CampaignsPage() {
   const { user } = useAuth()
   const [campaigns, setCampaigns] = useState([])
+  const [pipeline, setPipeline] = useState({})
+  const [limits, setLimits] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [actionLoading, setActionLoading] = useState(null)
   const [deleteConfirm, setDeleteConfirm] = useState(null)
 
-  const loadCampaigns = useCallback(async (signal) => {
-    const supabase = createClient()
-    const { data, error } = await supabase
-      .from('campaigns')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-    if (signal?.aborted) return
-    if (error) setError('Could not load campaigns. Refresh to try again.')
-    setCampaigns(data || [])
-    setLoading(false)
-  }, [user])
+  const loadCampaigns = useCallback(
+    async (signal) => {
+      const supabase = createClient()
+      const { data, error } = await supabase
+        .from('campaigns')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+      try {
+        const response = await fetch('/api/finder/businesses?campaigns=1', { signal })
+        if (!response.ok) throw Error()
+        const result = await response.json()
+        const healthResponse = await fetch('/api/health', { signal })
+        const health = healthResponse.ok ? await healthResponse.json() : null
+        if (signal?.aborted) return
+        setLimits({
+          daily: result.dailyLimit,
+          monthly: health?.monthlyLimit,
+          used: health?.usage,
+        })
+        setPipeline(
+          Object.fromEntries(
+            result.campaigns.map((c) => [
+              c.id,
+              {
+                ...c.counts,
+                allowed: c.allowed,
+                blockers:
+                  health?.campaigns?.find((item) => item.id === c.id)?.blockers || [],
+                missing: health?.missing || [],
+              },
+            ]),
+          ),
+        )
+      } catch {
+        if (!signal?.aborted) setError('Campaign progress is unavailable.')
+      }
+      if (signal?.aborted) return
+      if (error) setError('Could not load campaigns. Refresh to try again.')
+      setCampaigns(data || [])
+      setLoading(false)
+    },
+    [user],
+  )
 
   useWorkspaceLoad(loadCampaigns, Boolean(user))
 
@@ -46,11 +81,46 @@ export default function CampaignsPage() {
   async function deleteCampaign(id) {
     setActionLoading(id)
     const supabase = createClient()
-    const { error } = await supabase.from('campaigns').delete().eq('id', id).eq('user_id', user.id)
+    const { error } = await supabase
+      .from('campaigns')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', user.id)
     if (error) setError('Could not update this campaign. Try again.')
     setActionLoading(null)
     setDeleteConfirm(null)
     loadCampaigns()
+  }
+
+  function state(c) {
+    if (c.status !== 'active') return c.status
+    const p = pipeline[c.id]
+    if (!p) return 'Progress unavailable'
+    if (p.processing) return 'Processing'
+    if (p.queued) {
+      if (!p.allowed) return 'Paused · delivery disabled'
+      const schedule = evaluateSchedule(c).reason
+      if (schedule === 'after_end') return 'Completed · schedule ended'
+      if (['weekday_disabled', 'before_start', 'outside_window'].includes(schedule))
+        return 'Scheduled · outside window'
+      if (
+        schedule !== 'eligible' ||
+        p.missing.length ||
+        p.blockers.some((code) =>
+          ['sender_disconnected', 'subscription_required', 'monthly_limit'].includes(code),
+        )
+      )
+        return 'Blocked · configuration required'
+      return 'Ready · approved jobs available'
+    }
+    if (p.blocked || p.uncertain || p.failed) return 'Blocked · review message log'
+    if (p.accepted && p.approved === p.accepted && !p.drafts)
+      return 'Approved queue completed'
+    if (!p.saved) return 'Active · awaiting discovery'
+    if (!p.reviewed) return 'Active · awaiting website review'
+    if (!p.contacts && !p.candidates) return 'Active · no contacts available'
+    if (!p.eligible) return 'Active · awaiting contact eligibility'
+    return p.drafts ? 'Active · awaiting draft approval' : 'Active · awaiting first draft'
   }
 
   const activeCampaigns = campaigns.filter((c) => c.status === 'active')
@@ -70,6 +140,17 @@ export default function CampaignsPage() {
           New campaign
         </Link>
       </header>
+      {limits?.daily && (
+        <p>
+          Shared account limit · {limits.daily} per UTC day
+          {limits.monthly && limits.used != null && (
+            <>
+              {' '}
+              · {limits.used} of {limits.monthly} used this month
+            </>
+          )}
+        </p>
+      )}
       {error && (
         <p role="alert" className="alert alert-danger">
           {error}
@@ -82,8 +163,8 @@ export default function CampaignsPage() {
           <section className="card welcome-note">
             <h2 className="heading-5">Choose your first market</h2>
             <p>
-              Pick a business niche and town. The campaign wizard will walk you through your pitch,
-              portfolio and sending schedule.
+              Pick a business niche and town. The campaign wizard will walk you through your
+              pitch, portfolio and sending schedule.
             </p>
             <Link href="/dashboard/campaigns/new">Create first campaign</Link>
           </section>
@@ -96,15 +177,50 @@ export default function CampaignsPage() {
                 <h2 className="heading-5">{c.name || [c.niche, c.country].join(' · ')}</h2>
                 <p>{[c.niche, c.city, c.country].filter(Boolean).join(' · ')}</p>
               </div>
-              <span className="badge badge-gray">{c.status}</span>
+              <span className="badge badge-gray">{state(c)}</span>
             </header>
             <p>
-              {c.email_type === 'ai' ? 'AI email' : 'Manual template'} · {c.send_time_start} –{' '}
-              {c.send_time_end}
-              {c.duration_end && ' · Until ' + new Date(c.duration_end).toLocaleDateString()}
+              {c.email_type === 'ai' ? 'AI email' : 'Manual template'} · {c.send_time_start}{' '}
+              – {c.send_time_end}
+              {c.duration_end &&
+                ' · Until ' + new Date(c.duration_end).toLocaleDateString()}
             </p>
+            {pipeline[c.id] && (
+              <p>
+                {Object.entries(pipeline[c.id])
+                  .filter(
+                    ([key]) =>
+                      !['campaign_id', 'allowed', 'blockers', 'missing'].includes(key),
+                  )
+                  .map(([key, count]) =>
+                    key === 'matching' && count == null
+                      ? 'Select an installed city to count matches'
+                      : (key === 'drafts' ? 'drafts awaiting approval' : key) + ' ' + count,
+                  )
+                  .join(' · ')}
+                {!pipeline[c.id].allowed && ' · Campaign country disabled'}
+              </p>
+            )}
+            {pipeline[c.id]?.blockers.length > 0 && (
+              <p>
+                {pipeline[c.id].blockers
+                  .map((reason) => reason.replaceAll('_', ' '))
+                  .join(' · ')}
+              </p>
+            )}
+            {pipeline[c.id]?.eligible > 0 && (
+              <Link href={'/dashboard/emails?campaign=' + c.id}>Open campaign writer</Link>
+            )}
+            {(pipeline[c.id]?.failed > 0 ||
+              pipeline[c.id]?.uncertain > 0 ||
+              pipeline[c.id]?.blocked > 0) && (
+              <Link href="/dashboard/log">Review message log</Link>
+            )}
+            <Link href={'/dashboard/discovery?campaign=' + c.id}>
+              Find campaign opportunities
+            </Link>
             <label>
-              Sent today · {c.emails_sent_today || 0} / {c.daily_limit}
+              Campaign limit · sent today · {c.emails_sent_today || 0} / {c.daily_limit}
               <progress value={c.emails_sent_today || 0} max={c.daily_limit || 1} />
             </label>
             <div className="work-actions">

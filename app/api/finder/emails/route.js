@@ -6,7 +6,7 @@ export const POST = route(async (request) => {
   const { businessId } = await jsonBody(request)
   if (!businessId) return { results: [], message: 'Select a saved business to look up contacts.' }
   const business = checked(await db.from('colde_businesses')
-    .select('id,name,country,city,source_id,provider,category')
+    .select('id,user_id,name,country,city,source_id,provider,category')
     .eq('user_id', user.id).eq('id', businessId).maybeSingle())
   if (!business) throw new RequestError('Business unavailable.', 404)
   const results = await lookupBusinessContacts(db, business)
