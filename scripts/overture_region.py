@@ -32,7 +32,7 @@ def main():
     args = parser.parse_args()
     markets = dict(MARKETS)
     if args.center:
-        if (len(args.market) != 1 or not re.fullmatch(r'[A-Z]{2}/[\w .-]{1,80}', args.market[0])
+        if (len(args.market) != 1 or not re.fullmatch(r"[A-Z]{2}/[\w .,'’()-]{1,80}", args.market[0])
                 or '..' in args.market[0] or not all(math.isfinite(n) for n in args.center)
                 or abs(args.center[0]) > 179.992 or abs(args.center[1]) > 89.992):
             parser.error('Supply one CC/City and a valid longitude and latitude for its bounding box.')
@@ -41,7 +41,7 @@ def main():
         parser.error('Supply a valid release identifier')
     if args.bbox:
         w,s,e,n=args.bbox
-        if (args.center or len(args.market)!=1 or not re.fullmatch(r'[A-Z]{2}/[\w .-]{1,80}',args.market[0])
+        if (args.center or len(args.market)!=1 or not re.fullmatch(r"[A-Z]{2}/[\w .,'’()-]{1,80}",args.market[0])
                 or '..' in args.market[0] or not (-180<=w<e<=180 and -90<=s<n<=90)
                 or e-w>0.25 or n-s>0.25):
             parser.error('Supply one valid CC/City and a bounding box up to 0.25 degrees per side')

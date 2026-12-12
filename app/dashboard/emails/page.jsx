@@ -133,6 +133,7 @@ export default function EmailsPage() {
       .select('*')
       .eq('user_id', user.id)
     const current=await supabase.from('campaigns').select('*').eq('user_id',user.id)
+    const plans=await fetch('/api/finder/businesses?campaigns=1',{signal}).then(r=>r.ok?r.json():null).catch(()=>null)
     if (signal?.aborted) return
     if (portfolioError || current.error) {
       setLoadedWorkspaceId(null)
@@ -141,12 +142,13 @@ export default function EmailsPage() {
     }
     const params = new URLSearchParams(window.location.search)
     const contactId = params.get('contact')
-    const campaign = current.data?.find(c => c.id === params.get('campaign'))
+    const available=(current.data||[]).map(c=>({...c,discovery:plans?.campaigns?.find(p=>p.id===c.id)?.discovery}))
+    const campaign = available.find(c => c.id === params.get('campaign'))
     if (campaign) {
       setCampaignId(campaign.id)
-      setNiche(campaign.niche || '')
+      setNiche(campaign.discovery?.category || campaign.niche || '')
       setCountry(campaign.country || '')
-      setCity(campaign.city || '')
+      setCity(campaign.discovery?.city || campaign.city || '')
       setBriefingWhy(campaign.briefing_why || '')
       setBriefingOffer(campaign.briefing_offer || '')
       setBriefingInstructions(campaign.briefing_instructions || '')
@@ -168,9 +170,9 @@ export default function EmailsPage() {
         if (result.location) setCity(result.location.city)
       } catch (e) { if (signal?.aborted) return; setError(e.message) }
     }
-    setCampaigns(current.data || [])
+    setCampaigns(available)
     setPortfolioLinks(data || [])
-    setSelectedLinks((data || []).map((l) => l.id))
+    setSelectedLinks(campaign?.discovery?.portfolio_ids ?? (campaign && !plans ? [] : (data || []).map((l) => l.id)))
     setLoadedWorkspaceId(user.id)
   }, [user])
 
@@ -207,7 +209,7 @@ export default function EmailsPage() {
       const data = await requestDraftPreview({
         niche, country, city, businessName,
         briefingWhy, briefingOffer, briefingInstructions, mustInclude, mustNotInclude,
-        portfolioSummary: getPortfolioSummary(), campaignId: campaignId || null,
+        language: campaigns.find(c=>c.id===campaignId)?.discovery?.language, portfolioSummary: getPortfolioSummary(), campaignId: campaignId || null,
         senderName: profile?.full_name || '',
         agencyName: profile?.agency_name || 'ColdE',
         emailType, manualTemplate, manualSubject,
@@ -782,7 +784,13 @@ export default function EmailsPage() {
           )}
 
           <label className="label">Approved purpose<select id="approvedPurpose" className="input" value={purpose} onChange={e=>setPurpose(e.target.value)}><option value="">Choose purpose</option><option value="requested_information">Information requested by the recipient</option><option value="client_service">Existing client service</option></select></label>
-          <label className="label">Schedule<select id="campaignSchedule" className="input" value={campaignId} onChange={e=>setCampaignId(e.target.value)}><option value="">Next processing run</option>{campaigns.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label className="label">Schedule<select id="campaignSchedule" className="input" value={campaignId} onChange={e=>{
+            const plan=campaigns.find(c=>c.id===e.target.value)?.discovery
+            setCampaignId(e.target.value)
+            setSelectedLinks(plan?.portfolio_ids ?? [])
+            setShowPreview(false)
+            setDraftTaskId(null)
+          }}><option value="">Next processing run</option>{campaigns.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           {/* Action Buttons */}
           <div style={{ display: 'flex', gap: 'var(--space-75)' }}>
             <button

@@ -6,6 +6,7 @@ import {
   RequestError,
   markets,
 } from '@/lib/recovery/api'
+import { verificationStatus } from '@/lib/recovery/verification.mjs'
 import { contactRecord } from '@/lib/recovery/contacts.mjs'
 
 import { linkBusiness } from '@/lib/recovery/imports'
@@ -19,7 +20,7 @@ export const GET = route(async (request) => {
   let q = db
     .from('colde_contacts')
     .select(
-      'id,email,business,business_id,country,source,kind,reviewed_at,refreshed_at,permission',
+      'id,email,business,business_id,country,source,kind,reviewed_at,refreshed_at,permission,verification,colde_businesses(colde_campaign_businesses(campaign_id))',
     )
     .eq('user_id', user.id)
     .neq('country', 'ZZ')
@@ -49,7 +50,7 @@ export const GET = route(async (request) => {
   return {
     location,
     hasMore: rows.length > 50,
-    contacts: visible.map(({ permission, ...row }) => {
+    contacts: visible.map(({ permission, colde_businesses, ...row }) => {
       const eligibility = excluded.has(row.email)
         ? 'suppressed'
         : !row.reviewed_at || !permission
@@ -59,7 +60,8 @@ export const GET = route(async (request) => {
             : !allowed.includes(row.country)
               ? 'country_not_enabled'
               : 'eligible'
-      return { ...row, eligibility }
+      const campaignIds = colde_businesses?.colde_campaign_businesses?.map(link=>link.campaign_id) || []
+      return { ...row, eligibility, campaignIds, verificationStatus:verificationStatus(row.verification) }
     }),
   }
 })
@@ -132,7 +134,7 @@ export const PATCH = route(async (request) => {
         .update({
           ...(await linkBusiness(db, user.id, values, input.businessId)),
           reviewed_at: null,
-          permission: null,
+          permission: null,verification:null,
           refreshed_at: new Date().toISOString(),
         })
         .eq('user_id', user.id)

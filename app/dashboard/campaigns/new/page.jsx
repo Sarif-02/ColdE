@@ -8,6 +8,9 @@ import { requestDraftPreview } from '@/lib/request-draft-preview'
 import Link from 'next/link'
 import { targetMarkets } from '@/lib/target-markets'
 
+import DiscoveryOptions, {manualDiscovery} from '../../DiscoveryOptions'
+import {categories} from '@/lib/recovery/markets.mjs'
+
 const NICHES = [
   'Restaurant', 'Bakery', 'Cafe', 'Pizza Shop',
   'Dentist', 'Doctor', 'Physiotherapist', 'Optician',
@@ -128,6 +131,7 @@ export default function NewCampaignPage() {
   const [niche, setNiche] = useState('')
   const [customNiche, setCustomNiche] = useState('')
   const [country, setCountry] = useState('')
+  const [options,setOptions]=useState(manualDiscovery)
   const [city, setCity] = useState('')
 
   // Step 2
@@ -230,7 +234,7 @@ export default function NewCampaignPage() {
     setError('')
     try {
       const data = await requestDraftPreview({
-        niche: niche || customNiche, country, city,
+        niche: niche || customNiche, country, city, language:options.language,
         briefingWhy, briefingOffer, briefingInstructions, mustInclude, mustNotInclude,
         portfolioSummary: getPortfolioSummary(),
         senderName: profile?.full_name || '',
@@ -250,7 +254,7 @@ export default function NewCampaignPage() {
     setLaunching(true)
     setError('')
     const supabase = createClient()
-    const { error } = await supabase
+    const { data:created,error } = await supabase
       .from('campaigns')
       .insert({
         user_id: user.id,
@@ -283,11 +287,23 @@ export default function NewCampaignPage() {
         emails_sent_today: 0,
         send_follow_up: sendFollowUp,
         follow_up_days: 3,
-      })
+      }).select('id').single()
     if (error) {
       setError(error.message || 'Failed to create campaign.')
       setLaunching(false)
       return
+    }
+    if (city.trim() && categories.includes(niche || customNiche)) {
+      try {
+        const response=await fetch('/api/campaigns/discovery',{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({...options,country,city,category:niche||customNiche,campaignId:created.id,portfolioIds:selectedLinks})
+        })
+        if (!response.ok) throw Error()
+      } catch {
+        router.push('/dashboard/discovery?campaign='+created.id+'&setup=retry')
+        return
+      }
     }
     router.push('/dashboard/campaigns')
   }
@@ -297,6 +313,10 @@ export default function NewCampaignPage() {
       if (!niche && !customNiche) {
         setError('Please select or enter a niche')
         return false
+      }
+      if(options.frequency!=='off' && (!city.trim() || !categories.includes(niche || customNiche))){
+        setError('Automatic discovery requires a city and a supported category. Choose manual only for other campaigns.')
+        return
       }
       if (!country) {
         setError('Please select a target country')
@@ -469,7 +489,7 @@ export default function NewCampaignPage() {
               <label htmlFor="city" className="label">
                 City
                 <span className="label-optional">
-                  optional — leave blank for whole country
+                  required for regional discovery
                 </span>
               </label>
               <input id="city"
@@ -480,6 +500,11 @@ export default function NewCampaignPage() {
                 placeholder="e.g. London, Manchester, New York..."
               />
             </div>
+            <details className="form-group">
+              <summary>Campaign discovery · {options.frequency==='off'?'manual':options.frequency}</summary>
+              <p>Regional settings apply to a city and a supported category ({categories.join(', ')}). Uninstalled regions need operator preparation.</p>
+              <div className="recovery-form"><DiscoveryOptions value={options} onChange={setOptions} filters/></div>
+            </details>
           </div>
         )}
 

@@ -14,7 +14,12 @@ def main():
     parser.add_argument("region", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--category", required=True)
+    parser.add_argument("--extended",action="store_true",help="Include additional general and multilingual aliases for review on migration 21+")
     args = parser.parse_args()
+    aliases="info|hello|contact|office|reception|bookings|reservations|support|sales|team|enquiries|inquiries"
+    if args.extended:
+        aliases+="|booking|reservation|events|catering|restaurant|dining|general|enquiry|inquiry|customer[.]?service|service|kontakt|bonjour|accueil|resa|reservierung|hallo|enquire|contactus|mail"
+
     if args.output.suffix != '.sql' or args.region.resolve() == args.output.resolve():
         parser.error('Use a separate private .sql output file')
     region = json.loads(args.region.read_bytes())
@@ -38,10 +43,10 @@ def main():
         db.register_filesystem(fs)
         rows = db.execute("""select id,names.primary,sources,len(emails)>0,
           list_filter(emails, lambda e: regexp_full_match(lower(trim(e)),
-          '(info|hello|contact|office|reception|bookings|reservations|support|sales|team|enquiries|inquiries)@[a-z0-9.-]+[.][a-z]{2,}'))
+          ?))
           from read_parquet(?) where id in (select unnest(?)) and bbox.xmin between ? and ? and bbox.ymin between ? and ?
           qualify row_number() over(partition by id order by version desc)=1""",
-          [["overture://"+k for k in assets],list(places),box[0],box[2],box[1],box[3]]).fetchall()
+          ["("+aliases+")@[a-z0-9.-]+[.][a-z]{2,}",["overture://"+k for k in assets],list(places),box[0],box[2],box[1],box[3]]).fetchall()
     candidates = []
     flags = []
     for ident,name,sources,has_email,roles in rows:
@@ -59,6 +64,8 @@ def main():
             continue
         for address in sorted(set(e.lower().strip() for e in roles or [])):
             if len(address)>254 or address.split("@")[1] in {"gmail.com","yahoo.com","outlook.com","hotmail.com","icloud.com"}:
+                continue
+            if ".." in address or any(not part or part.startswith("-") or part.endswith("-") for part in address.split("@")[1].split(".")):
                 continue
             candidates.append(dict(id=ident,name=name,email=address,country=region["country"],
                 city_key=region["city"].lower(),release=release,category=args.category,dataset="meta",

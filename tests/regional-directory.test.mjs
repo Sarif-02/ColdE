@@ -152,17 +152,20 @@ test('normalized imported URLs have identical database and application assessmen
   const db = new PGlite()
   try {
     const sql = await readFile(
-      new URL('../supabase/migrations/202612110001_opportunities.sql', import.meta.url),
+      new URL('../supabase/migrations/202612120001_discovery_plans.sql', import.meta.url),
       'utf8',
     )
     await db.exec(
       sql.slice(
-        sql.indexOf('create function public.colde_source_website_status'),
-        sql.indexOf('alter table public.colde_overture_places'),
+        sql.indexOf('create or replace function public.colde_source_website_status'),
+        sql.indexOf('update public.colde_overture_places set websites'),
       ),
     )
     for (const [urls, status, channel] of [
       [[], 'unconfirmed'],
+      [['https://www.zomato.com/mumbai/test'],'third_party_listing_only','marketplace'],
+      [['https://www.facebook.com./shop'],'social_media_only','social'],
+      [['https://example.carrd.co/'],'independent_website','hosted website'],
       [
         ['https://127.0.0.1/', 'file:///etc/hosts', 'https://name:password@example.test/'],
         'unconfirmed',

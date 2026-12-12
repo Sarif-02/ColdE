@@ -42,6 +42,8 @@ export default function CampaignsPage() {
               c.id,
               {
                 ...c.counts,
+                matching:c.discovery?.frequency && c.discovery.frequency!=='off' ? c.discovery.matched : c.counts.matching,
+                discovery:c.discovery,
                 allowed: c.allowed,
                 blockers:
                   health?.campaigns?.find((item) => item.id === c.id)?.blockers || [],
@@ -96,7 +98,7 @@ export default function CampaignsPage() {
     if (c.status !== 'active') return c.status
     const p = pipeline[c.id]
     if (!p) return 'Progress unavailable'
-    if (p.processing) return 'Processing'
+    if (p.processing) return 'Processing approved jobs'
     if (p.queued) {
       if (!p.allowed) return 'Paused · delivery disabled'
       const schedule = evaluateSchedule(c).reason
@@ -107,7 +109,7 @@ export default function CampaignsPage() {
         schedule !== 'eligible' ||
         p.missing.length ||
         p.blockers.some((code) =>
-          ['sender_disconnected', 'subscription_required', 'monthly_limit'].includes(code),
+          ['sender_disconnected','scheduler_execution_unconfirmed','scheduler_heartbeat_overdue', 'subscription_required', 'monthly_limit'].includes(code),
         )
       )
         return 'Blocked · configuration required'
@@ -116,6 +118,10 @@ export default function CampaignsPage() {
     if (p.blocked || p.uncertain || p.failed) return 'Blocked · review message log'
     if (p.accepted && p.approved === p.accepted && !p.drafts)
       return 'Approved queue completed'
+    if (p.discovery?.state==='waiting_for_region') return 'Waiting for regional data'
+    if (['pending','queued','processing'].includes(p.discovery?.state)) return 'Discovery in progress'
+    if (p.discovery?.state==='failed') return 'Discovery failed'
+    if (p.discovery?.state==='completed' && p.discovery.matched===0 && !p.saved) return 'No matching opportunities'
     if (!p.saved) return 'Active · awaiting discovery'
     if (!p.reviewed) return 'Active · awaiting website review'
     if (!p.contacts && !p.candidates) return 'Active · no contacts available'
@@ -190,7 +196,7 @@ export default function CampaignsPage() {
                 {Object.entries(pipeline[c.id])
                   .filter(
                     ([key]) =>
-                      !['campaign_id', 'allowed', 'blockers', 'missing'].includes(key),
+                      !['campaign_id', 'allowed', 'blockers', 'missing','discovery'].includes(key),
                   )
                   .map(([key, count]) =>
                     key === 'matching' && count == null
@@ -198,7 +204,7 @@ export default function CampaignsPage() {
                       : (key === 'drafts' ? 'drafts awaiting approval' : key) + ' ' + count,
                   )
                   .join(' · ')}
-                {!pipeline[c.id].allowed && ' · Campaign country disabled'}
+                {!pipeline[c.id].allowed && ' · Delivery paused until country approval'}
               </p>
             )}
             {pipeline[c.id]?.blockers.length > 0 && (
@@ -208,6 +214,9 @@ export default function CampaignsPage() {
                   .join(' · ')}
               </p>
             )}
+            {!c.city && !pipeline[c.id]?.discovery && <p>Select a city in discovery to see matching businesses.</p>}
+            {pipeline[c.id]?.discovery && <p>Discovery · {pipeline[c.id].discovery.city} · {pipeline[c.id].discovery.frequency} · {pipeline[c.id].discovery.state.replaceAll('_',' ')} {pipeline[c.id].discovery.last_error}</p>}
+            {pipeline[c.id]?.blockers.includes('sender_disconnected') && <Link href="/dashboard/settings">Connect sender</Link>}
             {pipeline[c.id]?.eligible > 0 && (
               <Link href={'/dashboard/emails?campaign=' + c.id}>Open campaign writer</Link>
             )}

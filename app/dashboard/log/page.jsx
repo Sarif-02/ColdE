@@ -220,9 +220,11 @@ export default function EmailLogPage() {
               headers: { 'Content-Type': 'application/json' },
             })
             const data = await res.json()
-            if (!res.ok || data.error) throw new Error()
-            if (!res.ok) throw new Error(data.error)
-            if (data.repliesFound > 0) {
+            if (!res.ok || data.error) throw new Error(data.error || 'Unable to sync replies.')
+            if(data.failed){
+              setReplyNotice(`Found ${data.repliesFound} replies. Could not check ${data.failed} threads. Check your Gmail connection.`)
+              if(data.repliesFound) loadEmails()
+            } else if (data.repliesFound > 0) {
               setReplyNotice(`Found ${data.repliesFound} new replies.`)
               loadEmails()
             } else {

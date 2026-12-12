@@ -20,7 +20,7 @@ if (
   throw Error('Use HTTPS for a remote database.')
 if ((await stat(file)).size > 8 * 1024 ** 2)
   throw Error('Split this market into smaller supported regions before import.')
-const { country, city, release, bbox, places } = JSON.parse(
+const { country, city, release, bbox, places, coverage } = JSON.parse(
   await readFile(file, 'utf8'),
 )
 const digest = createHash('sha256')
@@ -41,4 +41,12 @@ const { data, error } = await client.rpc('colde_import_overture', {
 })
 if (error)
   throw Error('Regional import failed: ' + error.code + ' ' + error.message)
+if (process.argv.includes('--coverage')) {
+  const sum = key => Object.values(coverage || {}).reduce((n, group)=>n+group[key],0)
+  if(sum('places')!==places.length) throw Error('Coverage summary does not match region')
+  const fields=await client.rpc('colde_set_region_fields',{
+    p_digest:digest,p_places:places.length,p_email:sum('email_field'),p_role:sum('role_field'),
+  })
+  if(fields.error) throw Error('Region imported but field summary failed. Retry with migration 21.')
+}
 console.log(country, city, release, data, 'places', digest)

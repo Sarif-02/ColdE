@@ -25,6 +25,8 @@ globalThis.fetch = (input, options) => {
   const url = new URL(
     typeof input === 'string' || input instanceof URL ? input : input.url,
   )
+  if(url.hostname==='api.sendgrid.com')return originalFetch(origin+'/fixture/validation',options)
+  if(url.hostname==='gmail.googleapis.com'&&url.pathname.includes('/threads/'))return originalFetch(origin+'/fixture/metadata',options)
   if (
     url.hostname === 'generativelanguage.googleapis.com' ||
     url.hostname === 'gmail.googleapis.com'

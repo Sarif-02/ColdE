@@ -254,6 +254,7 @@ export const GET = route(async (request) => {
         .select('id,name,niche,country,city,status')
         .eq('user_id', user.id),
     )
+    const plans=checked(await db.from('colde_discovery_plans').select('*').eq('user_id',user.id))
     const account = checked(
       await db.from('profiles').select('daily_limit').eq('id', user.id).maybeSingle(),
     )
@@ -275,6 +276,7 @@ export const GET = route(async (request) => {
     return {
       campaigns: campaigns.map((c) => ({
         ...c,
+        discovery:plans.find(plan=>plan.campaign_id===c.id),
         country: countryCode(c.country),
         allowed: markets().includes(countryCode(c.country)),
         counts: counts.find((row) => row.campaign_id === c.id),
@@ -283,15 +285,16 @@ export const GET = route(async (request) => {
     }
   }
   if (params.has('regions')) {
-    const regions = checked(
-      await db
-        .from('colde_overture_regions')
-        .select('country,city_key,release,row_count,bbox')
-        .eq('active', true)
-        .order('country')
-        .order('city_key'),
-    )
-    return { regions }
+    await enforceRateLimit(db,user.id,'coverage',30,60)
+    const regions=checked(await db.rpc('colde_region_coverage'))
+    const requests=checked(await db.from('colde_region_requests').select('country,city_key,requested_at').eq('user_id',user.id))
+    const validation=await db.from('colde_contacts').select('id',{count:'exact',head:true})
+      .eq('user_id',user.id).eq('verification->>status','provider_valid')
+      .gte('verification->>checked_at',new Date(Date.now()-30*86400000).toISOString())
+    checked(validation)
+    return {regions,requests,allowed:markets(),validated:validation.count,
+      liveConfigured:Boolean(process.env.OSM_GEOCODER_URL && process.env.OSM_OVERPASS_URL),
+      verificationConfigured:Boolean(process.env.SENDGRID_VALIDATION_API_KEY)}
   }
   const page = Number(params.get('page') || 0)
   if (!Number.isSafeInteger(page) || page < 0 || page > 100000)

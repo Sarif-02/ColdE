@@ -9,6 +9,7 @@ export const POST = route(async (request) => {
     started = Date.now(),
     processed = []
   checked(await db.rpc('colde_expire_tasks'))
+  await Promise.all([1,2,3].map(async () => checked(await db.rpc('colde_queue_discovery',{p_campaign:null}))))
   for (let i = 0; i < 5 && Date.now() - started < 18000; i++) {
     const run = await executeTask(db)
     if (!run) break

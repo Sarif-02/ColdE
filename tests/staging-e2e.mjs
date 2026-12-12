@@ -186,6 +186,17 @@ try {
         }
         return send(200,{candidates:[{content:{parts:[{text:JSON.stringify(output)}]}}]})
       }
+      if(url.pathname==='/fixture/validation'){
+        if(token!=='fixture-validation'||data.email!=='team@example.test')return send(403,{})
+        return send(200,{result:{verdict:'Valid'}})
+      }
+      if(url.pathname==='/fixture/metadata'){
+        if(token!=='fixture-token')return send(403,{})
+        return send(200,{messages:[
+          {id:'fixture-message',internalDate:'100',labelIds:['SENT']},
+          {id:'fixture-reply',internalDate:'110',payload:{headers:[{name:'From',value:'Fixture <team@example.test>'}]}}
+        ]})
+      }
       if (url.pathname === '/fixture/mail') {
         const mime=Buffer.from(data.raw,'base64url').toString()
         if (token!=='fixture-token' || !mime.includes('To: team@example.test')) return send(403,{})
@@ -284,11 +295,14 @@ try {
     'STRIPE_WEBHOOK_SECRET',
     'BOUNCE_RELAY_SECRET',
     'GMAIL_REPLY_SYNC',
+    'SENDGRID_VALIDATION_API_KEY',
     'OVERTURE_SNAPSHOT',
   ])
     env[key] = ''
   const pilot = resolve('.local-data/overture-pilot.json')
   if (existsSync(pilot)) env.OVERTURE_SNAPSHOT=pilot
+  env.GMAIL_REPLY_SYNC='true'
+  env.SENDGRID_VALIDATION_API_KEY='fixture-validation'
   env.GEMINI_API_KEY='fixture'
   env.NODE_OPTIONS='--require "'+resolve('tests/fixture-providers.cjs').replaceAll('\\','/')+'"'
   start(
@@ -420,7 +434,7 @@ try {
     await page.locator('select[name=websiteStatus]').selectOption('all')
     const restaurants = region.places.filter(row => row.category === 'Restaurant').length
     assert.ok(restaurants > 50)
-    const args = [resolve('scripts/import-overture.mjs'), process.env.COLDE_TEST_REGION, api]
+    const args = [resolve('scripts/import-overture.mjs'), process.env.COLDE_TEST_REGION, api, '--coverage']
     const options = { env: { ...process.env, OVERTURE_IMPORT_URL: api, OVERTURE_IMPORT_SERVICE_KEY: testKey('service_role') } }
     await promisify(execFile)(process.execPath, args, options)
     await promisify(execFile)(process.execPath, args, options)
@@ -477,6 +491,12 @@ try {
   assert.equal(second.eligibility,'needs_review')
   if (env.OVERTURE_SNAPSHOT) {
     const b=(await call('/api/finder/businesses')).businesses[0]
+    const contactCsv='email,business,country,source,businessId,permission\nlinked@example.test,"'+b.name.replaceAll('"','""')+'",'+b.country+',Contract,'+b.id+',forged'
+    assert.equal((await call('/api/contacts','POST',{csv:contactCsv})).added,1)
+    const linked=(await call('/api/contacts')).contacts.find(c=>c.email==='linked@example.test')
+    assert.equal(linked.business_id,b.id)
+    assert.equal(linked.eligibility,'needs_review')
+    await call('/api/contacts','DELETE',{id:linked.id})
     const correction={id:second.id,action:'correct',email:second.email,businessId:b.id,country:b.country,source:'Signed request',kind:'general'}
     assert.equal((await page.request.patch(app+'/api/contacts',{data:{...correction,business:'Wrong business'}})).status(),422)
     await call('/api/contacts','PATCH',{...correction,business:b.name})
@@ -586,6 +606,14 @@ try {
     assert.equal(reviewed.updated,true)
     await call('/api/contacts','PATCH',{action:'correct',id:record.id,email:record.email,kind:'general',business:chosen.name,country:chosen.country,source:'Requested isolated test',businessId:saved.id})
     await call('/api/contacts','PATCH',{action:'approve',id:record.id,relationshipConfirmed:true,permission:'Requested isolated test delivery'})
+    const validation='/api/contacts/verify'
+    const direct=await call('/api/finder/emails','POST',{businessId:saved.id})
+    assert.ok(direct.results.some(c=>c.saved && c.email===record.email))
+    assert.equal((await page.request.post(app+validation,{data:{id:record.id}})).status(),400)
+    const verified=await call(validation,'POST',{id:record.id,validationAuthorized:true})
+    assert.equal(verified.verification.status,'provider_valid')
+    assert.equal((await call(validation,'POST',{id:record.id,validationAuthorized:true})).verification.checked_at,verified.verification.checked_at)
+    console.log('PASS · linked workspace mailbox, permission gate and cached validation fixture')
     await page.reload()
     const contactCard=page.locator('details').filter({hasText:record.email}).last()
     await contactCard.locator('summary').first().click()
@@ -640,6 +668,10 @@ try {
   await page.locator('#campaignName').fill('Controlled staging campaign')
   await page.getByRole('button',{name:'Restaurant',exact:true}).click()
   await page.getByRole('button',{name:'United States',exact:true}).click()
+  await page.locator('#city').fill('Test pending city')
+  await page.getByText('Campaign discovery · manual',{exact:true}).click()
+  await page.getByLabel('Save matching Overture businesses').selectOption('weekly')
+  await page.getByLabel('Draft language').selectOption('French')
   const nextStep = page.getByRole('button',{name:'Next',exact:true})
   await nextStep.click()
   await page.locator('#briefingWhy').fill('Requested staging portfolio details')
@@ -648,12 +680,25 @@ try {
   await page.getByRole('button',{name:'Launch campaign',exact:true}).click()
   await page.waitForURL('**/dashboard/campaigns')
   await page.getByRole('heading',{name:'Controlled staging campaign'}).waitFor()
+  const createdPlan=(await call('/api/finder/businesses?campaigns=1')).campaigns.find(c=>c.name==='Controlled staging campaign').discovery
+  assert.equal(createdPlan.frequency,'weekly')
+  assert.equal(createdPlan.state,'waiting_for_region')
+  assert.equal(createdPlan.language,'French')
   await page.goto(app+'/dashboard')
   await page.getByRole('button',{name:'Check health',exact:true}).click()
   await page.getByText(/Last workspace run/).waitFor()
   const gmailConfig = await page.request.get(app+'/api/gmail/connect',{maxRedirects:0})
   assert.match(gmailConfig.headers().location,/settings\?error=gmail_config/)
   console.log('PASS · campaign wizard, schedule persistence, health panel, email log and Gmail configuration gate')
+  assert.equal((await page.request.post(app+'/api/replies/detect')).status(),409)
+  const metadata=encryptSender(owner,{access:'fixture-token',refresh:'fixture-refresh',scope:'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.metadata',expires:Date.now()+3600000})
+  await db.query("select colde_save_sender($1,'owner@example.test','gmail',$2)",[owner,metadata])
+  await db.query("insert into colde_jobs(user_id,campaign_id,email,contact_id,subject,body,purpose,parent_job,idempotency_key) select user_id,campaign_id,email,contact_id,subject,body,purpose,id,'reply-check' from colde_jobs where campaign_id=$1 and status='sent'",[campaign])
+  assert.ok((await call('/api/replies/detect','POST')).repliesFound>0)
+  assert.equal((await call('/api/replies/detect','POST')).repliesFound,0)
+  assert.equal((await db.query("select reason from colde_jobs where idempotency_key='reply-check'")).rows[0].reason,'recipient_replied')
+  assert.equal((await call('/api/finder/businesses?campaigns=1')).campaigns.find(c=>c.id===campaign).counts.replies,1)
+  console.log('PASS · metadata scope gate, simulated reply, pending follow-up blocked and repeat check')
   await call('/api/contacts', 'PATCH', { id: record.id, action: 'suppress' })
   const health = await call('/api/health')
   assert.equal(health.jobs.sent, 2)
@@ -721,6 +766,31 @@ try {
             path: join(output, name + '-' + theme + '-' + width + '.png'),
           })
         }
+  }
+  if(installedRegion?.city==='New York'){
+    const path='/api/campaigns/discovery'
+    const plan={country:'US',city:'New York',category:'Restaurant',campaignId:campaign,language:'French',senderCountry:'IN',frequency:'once',websiteStatus:'opportunity',portfolioIds:[]}
+    const jobCount=async()=> (await db.query('select count(*) as n from colde_jobs')).rows[0].n
+    const before=await jobCount()
+    const outside={...plan,city:'Outside fixture'}
+    assert.equal((await call(path,'POST',{...outside,action:'prepare'})).state,'pending')
+    assert.equal((await call(path,'POST',outside)).state,'waiting_for_region')
+    const coverage=await call('/api/finder/businesses?regions=1')
+    assert.ok(coverage.requests.some(r=>r.city_key==='outside fixture'))
+    const ny=coverage.regions.find(r=>r.city_key==='new york')
+    assert.equal(ny.row_count,767)
+    assert.equal(ny.field_counts.email_field,242)
+    assert.equal((await call(path,'POST',plan)).state,'processing')
+    await call(path,'POST',{action:'continue',campaignId:campaign})
+    const worker=await page.request.post(app+'/api/jobs',{headers:{Authorization:'Bearer '+secret}})
+    assert.ok(worker.ok())
+    const result=(await call('/api/finder/businesses?campaigns=1')).campaigns.find(c=>c.id===campaign)
+    assert.equal(result.discovery.state,'completed')
+    assert.equal(result.discovery.language,'French')
+    assert.equal(result.discovery.matched,171)
+    assert.equal(result.counts.saved,171)
+    assert.equal(await jobCount(),before)
+    console.log('PASS · region request, automatic filtered discovery, continuation and no new mail jobs',result.discovery.matched)
   }
   // Reproduce PostgREST's responses for partially migrated and original projects.
   const writer = '/api/writer/generate'

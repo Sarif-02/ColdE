@@ -10,6 +10,6 @@ export const POST = route(async (request) => {
     .eq('user_id', user.id).eq('id', businessId).maybeSingle())
   if (!business) throw new RequestError('Business unavailable.', 404)
   const results = await lookupBusinessContacts(db, business)
-  return { results, message: results.length ? 'Review the source and mailbox before saving a contact.'
+  return { results, availability:results.length?'available':'unavailable', message: results.length ? 'Review the source and mailbox before saving a contact.'
     : 'No licensed contact is available for this business. You can enter a contact from an authorized source.' }
 })
