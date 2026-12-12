@@ -7,9 +7,11 @@ import {
 } from '@/lib/recovery/api'
 import { normalizePortfolio } from '@/lib/recovery/portfolio.mjs'
 import { createClient } from '@/lib/supabase/server'
+import { requireAccess } from '@/lib/recovery/beta.mjs'
 
 export const POST = route(async (request) => {
   const { db, user } = await actor()
+  await requireAccess(db, user.id)
   const input = await jsonBody(request, 12000)
   const url = normalizePortfolio(input.url)
   if (

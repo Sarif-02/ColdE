@@ -52,7 +52,7 @@ const sessions = new Map(),
   accounts = new Map()
 const children = []
 let browser, server, db
-let rejectModel = false, sawSummary = false, handoffs = 0
+let rejectModel = false, sawSummary = false, handoffs = 0, threadReads = 0
 const missingWriterObjects = new Map()
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 async function ready(url) {
@@ -192,7 +192,8 @@ try {
       }
       if(url.pathname==='/fixture/metadata'){
         if(token!=='fixture-token')return send(403,{})
-        return send(200,{messages:[
+        threadReads++
+        return send(200,{id:'fixture-thread',messages:[
           {id:'fixture-message',internalDate:'100',labelIds:['SENT']},
           {id:'fixture-reply',internalDate:'110',payload:{headers:[{name:'From',value:'Fixture <team@example.test>'}]}}
         ]})
@@ -248,6 +249,11 @@ try {
           user: account.user,
         })
       }
+      if (req.method === 'GET' && url.pathname.startsWith('/auth/v1/admin/users/') &&
+          token === env.SUPABASE_SERVICE_ROLE_KEY) {
+        const account = [...accounts.values()].find(a => a.user.id === url.pathname.split('/').pop())
+        return account ? send(200, account.user) : send(404, {})
+      }
       if (
         req.method === 'DELETE' &&
         url.pathname.startsWith('/auth/v1/admin/users/') &&
@@ -296,12 +302,17 @@ try {
     'BOUNCE_RELAY_SECRET',
     'GMAIL_REPLY_SYNC',
     'SENDGRID_VALIDATION_API_KEY',
+    'ZEROBOUNCE_API_KEY',
+    'ZEROBOUNCE_OPERATOR_ID',
+    'MAILBOX_VALIDATION_PROVIDER',
+    'MAILBOX_VALIDATION_DAILY_MAX',
     'OVERTURE_SNAPSHOT',
   ])
     env[key] = ''
   const pilot = resolve('.local-data/overture-pilot.json')
   if (existsSync(pilot)) env.OVERTURE_SNAPSHOT=pilot
   env.GMAIL_REPLY_SYNC='true'
+  env.GMAIL_METADATA_APPROVED='true'
   env.SENDGRID_VALIDATION_API_KEY='fixture-validation'
   env.GEMINI_API_KEY='fixture'
   env.NODE_OPTIONS='--require "'+resolve('tests/fixture-providers.cjs').replaceAll('\\','/')+'"'
@@ -356,15 +367,55 @@ try {
     assert.ok(r.ok(), path + ' ' + r.status() + ' ' + JSON.stringify(d))
     return d
   }
-  await page.goto(app+'/dashboard/portfolio')
   const fixtureOwner = accounts.get(email).user
-  const signup = fixtureOwner.created_at
-  fixtureOwner.created_at = '2020-01-01T00:00:00.000Z'
-  const legacyHealth = await call('/api/health')
-  assert.equal(legacyHealth.subscriptionStatus, 'expired')
-  assert.equal(legacyHealth.expires, '2020-01-15T00:00:00.000Z')
-  assert.equal((await db.query('select count(*)::int n from colde_subscriptions')).rows[0].n, 0)
-  fixtureOwner.created_at = signup
+  assert.equal((await call('/api/health')).subscriptionStatus, 'pending')
+  assert.equal((await call('/api/billing')).access, false)
+  const adminPath = '/api/admin/beta'
+  const redeemPath = '/api/beta/redeem'
+  const assertBetaDenied = async (path, data) => assert.equal((await page.request.post(app + path, { data })).status(), 403)
+  await assertBetaDenied(adminPath, { action:'grant', id:fixtureOwner.id, days:30 })
+  await assertBetaDenied('/api/billing', { action:'trial_plan', plan:'growth' })
+  await db.query('select colde_trial($1)', [fixtureOwner.id])
+  await assertBetaDenied('/api/portfolio', { url:'https://portfolio.example.test/unauthorized' })
+  await assertBetaDenied('/api/writer/generate', { emailType:'ai' })
+  await assertBetaDenied('/api/campaigns/discovery', { action:'prepare' })
+  const adminPage = await browser.newPage()
+  const adminEmail = 'admin@example.test'
+  await adminPage.request.post(api + '/auth/v1/signup', { data: { email:adminEmail, password } })
+  const adminId = accounts.get(adminEmail).user.id
+  await db.query("update profiles set role='admin' where id=$1", [adminId])
+  await adminPage.goto(app + '/login')
+  await adminPage.locator('input[type=email]').fill(adminEmail)
+  await adminPage.locator('input[type=password]').fill(password)
+  await adminPage.locator('form button[type=submit]').click()
+  await adminPage.waitForURL('**/dashboard')
+  const adminCall = async data => {
+    const r = await adminPage.request.fetch(app + adminPath, data ? { method:'POST', data } : {})
+    const result = await r.json()
+    assert.ok(r.ok(), result.error)
+    return result
+  }
+  const wrongInvite = await adminCall({ action:'invite', email:'other@example.test', days:30 })
+  await assertBetaDenied(redeemPath, {code:wrongInvite.code})
+  await adminCall({ action:'cancel', id:wrongInvite.reference })
+  const invite = await adminCall({ action:'invite', email, days:30 })
+  const redeems = await Promise.all([1,2].map(() => page.request.post(app + redeemPath, {data:{code:invite.code}})))
+  assert.deepEqual(redeems.map(r => r.status()).sort(), [200,403])
+  assert.equal((await call('/api/billing')).subscription.plan, 'beta')
+  assert.equal((await call('/api/sender/connect')).allowed, false)
+  await assertBetaDenied('/api/sender/connect', { action: 'connect' })
+  const deniedGmail = await page.request.get(app+'/api/gmail/connect?replies=1', {maxRedirects:0})
+  assert.match(deniedGmail.headers().location,/settings\?error=gmail_access/)
+  assert.equal((await call('/api/health')).monthlyLimit, 0)
+  await adminCall({ action:'revoke', id:fixtureOwner.id })
+  assert.equal((await call('/api/billing')).access, false)
+  await assertBetaDenied('/api/writer/generate', { emailType:'ai' })
+  await adminCall({ action:'grant', id:fixtureOwner.id, days:30 })
+  assert.equal((await adminCall()).users.find(u => u.id === fixtureOwner.id).subscription.status, 'active')
+  await adminPage.close()
+  await db.query('delete from auth.users where id=$1',[adminId])
+  console.log('PASS · verified beta invitations, replay race, admin grant and revoke, trial denial')
+  await page.goto(app+'/dashboard/portfolio')
   await page.getByRole('button',{name:'Add link',exact:true}).click()
   await page.getByPlaceholder('https://yourportfolio.com').fill('portfolio.example.test/work#top')
   await page.locator('form button[type=submit]').click()
@@ -407,8 +458,10 @@ try {
   missingWriterObjects.clear()
   console.log('PASS · abandoned scan resumed by HTTP worker, legacy save and missing-schema diagnostics')
   const billing = await call('/api/billing')
-  assert.equal(billing.subscription.plan, 'starter')
-  await call('/api/billing', 'POST', { action: 'trial_plan', plan: 'growth' })
+  assert.equal(billing.subscription.plan, 'beta')
+  assert.equal(billing.beta.ai.used, 4)
+  // The separate delivery fixture needs a non-beta plan and more than one campaign.
+  await db.query("update colde_subscriptions set plan='growth' where user_id=$1", [fixtureOwner.id])
   assert.equal((await call('/api/billing')).subscription.plan, 'growth')
   await page.goto(app + '/dashboard/discovery')
   if (env.OVERTURE_SNAPSHOT) {
@@ -610,9 +663,13 @@ try {
     const direct=await call('/api/finder/emails','POST',{businessId:saved.id})
     assert.ok(direct.results.some(c=>c.saved && c.email===record.email))
     assert.equal((await page.request.post(app+validation,{data:{id:record.id}})).status(),400)
-    const verified=await call(validation,'POST',{id:record.id,validationAuthorized:true})
+    const check = { id:record.id, email:record.email, provider:'SendGrid', validationAuthorized:true }
+    assert.equal((await page.request.post(app+validation,{data:{...check,provider:'ZeroBounce'}})).status(),409)
+    assert.equal((await page.request.post(app+validation,{data:{...check,email:'old@example.test'}})).status(),409)
+    const verified=await call(validation,'POST',check)
     assert.equal(verified.verification.status,'provider_valid')
-    assert.equal((await call(validation,'POST',{id:record.id,validationAuthorized:true})).verification.checked_at,verified.verification.checked_at)
+    assert.equal((await call(validation,'POST',check)).verification.checked_at,verified.verification.checked_at)
+    assert.equal((await call('/api/finder/businesses?regions=1')).verificationAttempts,1)
     console.log('PASS · linked workspace mailbox, permission gate and cached validation fixture')
     await page.reload()
     const contactCard=page.locator('details').filter({hasText:record.email}).last()
@@ -691,13 +748,20 @@ try {
   assert.match(gmailConfig.headers().location,/settings\?error=gmail_config/)
   console.log('PASS · campaign wizard, schedule persistence, health panel, email log and Gmail configuration gate')
   assert.equal((await page.request.post(app+'/api/replies/detect')).status(),409)
-  const metadata=encryptSender(owner,{access:'fixture-token',refresh:'fixture-refresh',scope:'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.metadata',expires:Date.now()+3600000})
-  await db.query("select colde_save_sender($1,'owner@example.test','gmail',$2)",[owner,metadata])
+  const metadata=encryptSender(owner,{access:'fixture-token',refresh:'fixture-refresh',scope:'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.metadata',replySync:true,expires:Date.now()+3600000})
+  // Simulate a metadata grant on the original sender. New connections must skip old receipts.
+  await db.query("update colde_senders set ciphertext=$2 where user_id=$1",[owner,metadata])
   await db.query("insert into colde_jobs(user_id,campaign_id,email,contact_id,subject,body,purpose,parent_job,idempotency_key) select user_id,campaign_id,email,contact_id,subject,body,purpose,id,'reply-check' from colde_jobs where campaign_id=$1 and status='sent'",[campaign])
-  assert.ok((await call('/api/replies/detect','POST')).repliesFound>0)
+  assert.equal(threadReads,0)
+  const checks = await Promise.all([call('/api/replies/detect','POST'),call('/api/replies/detect','POST')])
+  assert.equal(checks[0].repliesFound + checks[1].repliesFound,1)
   assert.equal((await call('/api/replies/detect','POST')).repliesFound,0)
+  assert.equal(threadReads,1)
   assert.equal((await db.query("select reason from colde_jobs where idempotency_key='reply-check'")).rows[0].reason,'recipient_replied')
   assert.equal((await call('/api/finder/businesses?campaigns=1')).campaigns.find(c=>c.id===campaign).counts.replies,1)
+  assert.equal((await call('/api/sender/connect','POST',{action:'disconnect'})).message,'Sender disconnected.')
+  assert.equal((await call('/api/sender/connect')).sender,null)
+  await db.query("select colde_save_sender($1,'owner@example.test','gmail',$2)",[owner,cipher])
   console.log('PASS · metadata scope gate, simulated reply, pending follow-up blocked and repeat check')
   await call('/api/contacts', 'PATCH', { id: record.id, action: 'suppress' })
   const health = await call('/api/health')
@@ -777,6 +841,14 @@ try {
     assert.equal((await call(path,'POST',outside)).state,'waiting_for_region')
     const coverage=await call('/api/finder/businesses?regions=1')
     assert.ok(coverage.requests.some(r=>r.city_key==='outside fixture'))
+    const queueUrl = app + '/api/jobs/regions'
+    assert.equal((await page.request.get(queueUrl)).status(),401)
+    const pending = await page.request.get(queueUrl,{headers:{Authorization:'Bearer '+secret}})
+    assert.ok(pending.ok())
+    const summary = await pending.json()
+    assert.ok(summary.awaitingReview >= 1)
+    assert.equal(JSON.stringify(summary).includes('outside fixture'),false)
+    assert.ok(summary.due.every(digest => /^[a-f0-9]{64}$/.test(digest)))
     const ny=coverage.regions.find(r=>r.city_key==='new york')
     assert.equal(ny.row_count,767)
     assert.equal(ny.field_counts.email_field,242)
@@ -823,7 +895,7 @@ try {
     data: { confirmation: 'DELETE', password: 'incorrect' },
   })
   assert.equal(wrong.status(), 403)
-  await call('/api/account', 'DELETE', { confirmation: 'DELETE', password })
+  assert.equal((await call('/api/account', 'DELETE', { confirmation: 'DELETE', password })).googleRemovalRequired,false)
   assert.equal(
     (await db.query('select count(*)::int n from profiles')).rows[0].n,
     0,
@@ -832,7 +904,7 @@ try {
     'PASS · account erasure with reauthentication and cascading workspace cleanup',
   )
   console.log(
-    'PASS · signup, login, PostgREST grants, contact UI, review, import duplicate, preview approval, duplicate queueing, dry run, suppression, deletion, admin denial, provider configuration, business CSV and trial switching',
+    'PASS · signup, login, PostgREST grants, contact UI, review, import duplicate, preview approval, duplicate queueing, dry run, suppression, deletion, admin denial, provider configuration, business CSV and beta metering',
   )
 } catch (error) {
   console.error('Acceptance failure', error?.message || 'fixture failed to start')

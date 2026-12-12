@@ -100,7 +100,7 @@ test('website classifications record evidence and missing metadata', () => {
   )
 })
 test('reply requires the outbound message, the same thread and a later message from the recipient', () => {
-  const job = { message_id: 'm1', email: 'client@example.test' }
+  const job = { thread_id: 't1', message_id: 'm1', email: 'client@example.test' }
   const sent = { id: 'm1', internalDate: '100', labelIds: ['SENT'] }
   const incoming = {
     id: 'm2',
@@ -109,10 +109,10 @@ test('reply requires the outbound message, the same thread and a later message f
       headers: [{ name: 'From', value: 'Client <client@example.test>' }],
     },
   }
-  assert.ok(hasReply({ messages: [sent, incoming] }, job))
-  assert.equal(hasReply({ messages: [incoming] }, job), false)
+  assert.ok(hasReply({ id: 't1', messages: [sent, incoming] }, job))
+  assert.equal(hasReply({ id: 't1', messages: [incoming] }, job), false)
   assert.equal(
-    hasReply({ messages: [sent, { ...incoming, internalDate: '99' }] }, job),
+    hasReply({ id: 't1', messages: [sent, { ...incoming, internalDate: '99' }] }, job),
     false,
   )
 })

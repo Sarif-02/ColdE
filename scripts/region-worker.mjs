@@ -1,5 +1,4 @@
 // Run on an operator host. Queue entries never supply coordinates, commands, paths or origins.
-import { createClient } from '@supabase/supabase-js'
 import { readFile, mkdtemp, readdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -46,7 +45,26 @@ export function planRegions(catalog, requests, installed) {
   })
 }
 
+export async function extractRegion({ country, city, release, bbox }, root) {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) =>
+      /^(path|systemroot|temp|tmp|home|userprofile|pythonpath|localappdata)$/i.test(name),
+    ),
+  )
+  const dir = await mkdtemp(join(root, 'worker-'))
+  await run(
+    'python',
+    [script('overture_region.py'), '--market', country + '/' + city,
+      '--release', release, '--bbox', ...bbox.map(String), '--output-dir', dir],
+    { env, timeout: 600000 },
+  )
+  const files = await readdir(dir)
+  if (files.length !== 1 || !files[0].endsWith('.json')) throw Error('Missing output')
+  return join(dir, files[0])
+}
+
 async function worker() {
+  const { createClient } = await import('@supabase/supabase-js')
   const [file, origin, action] = process.argv.slice(2)
   if (
     !file ||
@@ -67,36 +85,14 @@ async function worker() {
   console.log(JSON.stringify({ requests, due }))
   if (action !== '--apply') return
   const root = resolve('.local-data')
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) =>
-      /^(path|systemroot|temp|tmp|home|userprofile|pythonpath|localappdata)$/i.test(name),
-    ),
-  )
   const { mkdir } = await import('node:fs/promises')
   await mkdir(root, { recursive: true })
   for (const { country, city, release, bbox } of due.slice(0, 3)) {
     try {
-      const dir = await mkdtemp(join(root, 'worker-'))
-      await run(
-        'python',
-        [
-          script('overture_region.py'),
-          '--market',
-          country + '/' + city,
-          '--release',
-          release,
-          '--bbox',
-          ...bbox.map(String),
-          '--output-dir',
-          dir,
-        ],
-        { env, timeout: 600000 },
-      )
-      const files = await readdir(dir)
-      if (files.length !== 1 || !files[0].endsWith('.json')) throw Error('Missing output')
+      const file = await extractRegion({ country, city, release, bbox }, root)
       await run(
         process.execPath,
-        [script('import-overture.mjs'), join(dir, files[0]), origin, '--coverage'],
+        [script('import-overture.mjs'), file, origin, '--coverage'],
         { timeout: 180000 },
       )
       console.log(country, city, release, 'complete')

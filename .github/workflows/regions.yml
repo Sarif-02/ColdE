@@ -1,0 +1,66 @@
+name: ColdE regional preparation
+on:
+  workflow_dispatch:
+    inputs:
+      rehearse_mumbai:
+        description: Rebuild and check the approved Mumbai extract instead of processing requests
+        type: boolean
+        default: false
+  schedule:
+    - cron: '37 3 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: colde-regional-preparation
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: vars.COLDE_REGION_WORKER == 'enabled' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Read approved work from ColdE
+        id: queue
+        env:
+          TOKEN: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.COLDE_APP_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$TOKEN"
+          test "${APP_URL%/}" = 'https://colde-indol.vercel.app'
+          queue="$RUNNER_TEMP/regions.json"
+          curl --silent --show-error --fail --max-time 45 -H "Authorization: Bearer $TOKEN" "${APP_URL%/}/api/jobs/regions" -o "$queue"
+          jq -e '(.due | type == "array" and length <= 3) and (.awaitingReview | type == "number")' "$queue" >/dev/null
+          jq '{approved: (.due|length), awaitingReview}' "$queue"
+          echo "count=$(jq '.due|length' "$queue")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: steps.queue.outputs.count != '0' || inputs.rehearse_mumbai
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.queue.outputs.count != '0' || inputs.rehearse_mumbai
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: steps.queue.outputs.count != '0' || inputs.rehearse_mumbai
+        with:
+          python-version: '3.12'
+      - name: Recreate reviewed extracts without database credentials
+        if: steps.queue.outputs.count != '0' || inputs.rehearse_mumbai
+        env:
+          REHEARSE: ${{ inputs.rehearse_mumbai }}
+        run: |
+          set -euo pipefail
+          python -m pip install --require-hashes --only-binary=:all: -r scripts/region-requirements.txt
+          args=()
+          if [ "$REHEARSE" = true ]; then args+=(--rehearse-mumbai); fi
+          node scripts/prepare-regions.mjs "$RUNNER_TEMP/regions.json" "${args[@]}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event.repository.private && steps.queue.outputs.count != '0' && !inputs.rehearse_mumbai
+        with:
+          name: regional-review
+          path: .local-data/regional-review/*.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 2

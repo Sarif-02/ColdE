@@ -1,5 +1,4 @@
 'use client'
-import MessageDialog from '@/components/MessageDialog'
 import { useCallback, useState } from 'react'
 import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
 import { createClient } from '@/lib/supabase/client'
@@ -20,20 +19,7 @@ const Icons = {
       <line x1="12" y1="15" x2="12" y2="3" />
     </svg>
   ),
-  X: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  ),
-  Eye: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  ),
+
 }
 
 export default function AdminEmailsPage() {
@@ -44,7 +30,6 @@ export default function AdminEmailsPage() {
   const [filterStatus, setFilterStatus] = useState('all')
   const [page, setPage] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
-  const [selectedEmail, setSelectedEmail] = useState(null)
   const perPage = 25
 
   const loadEmails = useCallback(async (signal) => {
@@ -52,7 +37,7 @@ export default function AdminEmailsPage() {
     const supabase = createClient()
     let query = supabase
       .from('emails_sent')
-      .select('*, profiles(full_name, agency_name)',
+      .select('id,sent_at,status,profiles(full_name,agency_name)',
         { count: 'exact' })
       .order('sent_at', { ascending: false })
       .range((page - 1) * perPage, page * perPage - 1)
@@ -75,9 +60,6 @@ export default function AdminEmailsPage() {
     if (!search) return true
     const s = search.toLowerCase()
     return (
-      e.recipient_email?.toLowerCase().includes(s) ||
-      e.business_name?.toLowerCase().includes(s) ||
-      e.niche?.toLowerCase().includes(s) ||
       e.profiles?.full_name?.toLowerCase().includes(s)
     )
   })
@@ -85,23 +67,17 @@ export default function AdminEmailsPage() {
   function exportCSV() {
     const headers = [
       'Date', 'Sent By', 'Agency',
-      'Business', 'Recipient', 'Niche',
-      'Country', 'Status', 'Replied',
+      'Status',
     ]
     const rows = filteredEmails.map((e) => [
       new Date(e.sent_at).toLocaleDateString(),
       e.profiles?.full_name || '',
       e.profiles?.agency_name || '',
-      e.business_name || '',
-      e.recipient_email || '',
-      e.niche || '',
-      e.country || '',
       e.status || '',
-      e.replied ? 'Yes' : 'No',
     ])
     const csv = [headers, ...rows]
       .map((row) => row.map((cell) =>
-        `"${String(cell).replace(/"/g, '""')}"`
+        `"${String(cell).replace(/^(\s*[=+@-]|[\t\r])/g, "'$1").replace(/"/g, '""')}"`
       ).join(','))
       .join('\n')
     const blob = new Blob([csv], { type: 'text/csv' })
@@ -132,8 +108,7 @@ export default function AdminEmailsPage() {
         <div className="page-header" style={{ marginBottom: 0 }}>
           <h1 className="page-title">All emails</h1>
           <p className="page-subtitle">
-            {totalCount.toLocaleString()} emails sent
-            across all users
+            {totalCount.toLocaleString()} delivery records across all users. Message content and recipients are hidden.
           </p>
         </div>
         <button
@@ -141,7 +116,7 @@ export default function AdminEmailsPage() {
           className="btn-secondary"
         >
           <Icons.Download />
-          Export CSV
+          Export page status
         </button>
       </div>
 
@@ -172,7 +147,7 @@ export default function AdminEmailsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by user, email, business, niche..."
+            placeholder="Search this page by user name..."
             style={{ paddingLeft: 'var(--space-400)' }}
           />
         </div>
@@ -220,16 +195,11 @@ export default function AdminEmailsPage() {
                   <tr>
                     <th>Date</th>
                     <th>Sent by</th>
-                    <th>Business</th>
-                    <th>Recipient</th>
-                    <th>Niche</th>
                     <th>Status</th>
-                    <th>Replied</th>
-                    <th>View</th>
                   </tr>
                 </thead>
                 <tbody>
-                    {filteredEmails.length === 0 && !loadError && <tr><td colSpan={12}>{search ? "No matches. Try a different search." : "Email history will appear after a user sends an email. Clear filters to see other messages."}</td></tr>}
+                    {filteredEmails.length === 0 && !loadError && <tr><td colSpan={3}>{search ? "No matches. Try a different search." : "Email history will appear after a user sends an email. Clear filters to see other messages."}</td></tr>}
                   {filteredEmails.map((email) => (
                     <tr key={email.id}>
                       <td style={{
@@ -251,32 +221,6 @@ export default function AdminEmailsPage() {
                           {email.profiles?.agency_name || ''}
                         </div>
                       </td>
-                      <td style={{
-                        fontSize: 'var(--text-sm)',
-                        maxWidth: '120px',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}>
-                        {email.business_name || '—'}
-                      </td>
-                      <td style={{
-                        fontSize: 'var(--text-sm)',
-                        color: 'var(--muted-foreground)',
-                        maxWidth: '150px',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}>
-                        {email.recipient_email}
-                      </td>
-                      <td>
-                        {email.niche && (
-                          <span className="badge badge-purple">
-                            {email.niche}
-                          </span>
-                        )}
-                      </td>
                       <td>
                         <span className={`badge ${
                           email.status === 'sent'
@@ -287,23 +231,6 @@ export default function AdminEmailsPage() {
                             ? '✓ Sent'
                             : '✕ Failed'}
                         </span>
-                      </td>
-                      <td>
-                        <span className={`badge ${
-                          email.replied
-                            ? 'badge-cyan'
-                            : 'badge-gray'
-                        }`}>
-                          {email.replied ? 'Yes' : 'No'}
-                        </span>
-                      </td>
-                      <td>
-                        <button aria-label="View details"
-                          onClick={() => setSelectedEmail(email)}
-                          className="btn-icon"
-                        >
-                          <Icons.Eye />
-                        </button>
                       </td>
                     </tr>
                   ))}
@@ -357,149 +284,6 @@ export default function AdminEmailsPage() {
         )}
       </div>
 
-      {/* Email Detail Modal */}
-      {selectedEmail && (
-        <MessageDialog onClose={() => setSelectedEmail(null)}>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 'var(--space-200)',
-            }}>
-              <h3 className="section-title">Email details</h3>
-              <button aria-label="Close"
-                onClick={() => setSelectedEmail(null)}
-                className="btn-icon"
-              >
-                <Icons.X />
-              </button>
-            </div>
-
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: 'var(--space-75)',
-              marginBottom: 'var(--space-200)',
-            }}>
-              {[
-                {
-                  label: 'Sent by',
-                  value: selectedEmail.profiles?.full_name || '—',
-                },
-                {
-                  label: 'Agency',
-                  value: selectedEmail.profiles?.agency_name || '—',
-                },
-                { label: 'To', value: selectedEmail.recipient_email },
-                {
-                  label: 'Business',
-                  value: selectedEmail.business_name || '—',
-                },
-                { label: 'Niche', value: selectedEmail.niche || '—' },
-                {
-                  label: 'Location',
-                  value: [selectedEmail.city, selectedEmail.country]
-                    .filter(Boolean).join(', ') || '—',
-                },
-                {
-                  label: 'Status',
-                  value: selectedEmail.status === 'sent'
-                    ? '✓ Sent'
-                    : '✕ Failed',
-                },
-                {
-                  label: 'Date',
-                  value: new Date(selectedEmail.sent_at)
-                    .toLocaleString(),
-                },
-              ].map((item) => (
-                <div key={item.label} style={{
-                  padding: 'var(--space-75) var(--space-100)',
-                  background: 'var(--background)',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--card-border)',
-                }}>
-                  <p style={{
-                    fontSize: 'var(--text-xs)',
-                    color: 'var(--muted-foreground)',
-                    margin: '0 0 var(--space-25)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}>
-                    {item.label}
-                  </p>
-                  <p style={{
-                    fontSize: 'var(--text-sm)',
-                    fontWeight: '500',
-                    color: 'var(--foreground)',
-                    margin: 0,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}>
-                    {item.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            {selectedEmail.email_subject && (
-              <div style={{ marginBottom: 'var(--space-100)' }}>
-                <p style={{
-                  fontSize: 'var(--text-xs)',
-                  color: 'var(--muted-foreground)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  marginBottom: 'var(--space-50)',
-                }}>
-                  Subject
-                </p>
-                <p style={{
-                  fontSize: 'var(--text-sm)',
-                  fontWeight: '600',
-                  color: 'var(--foreground)',
-                  padding: 'var(--space-75) var(--space-100)',
-                  background: 'var(--background)',
-                  border: '1px solid var(--card-border)',
-                  borderRadius: 'var(--radius-sm)',
-                  margin: 0,
-                }}>
-                  {selectedEmail.email_subject}
-                </p>
-              </div>
-            )}
-
-            {selectedEmail.email_body && (
-              <div>
-                <p style={{
-                  fontSize: 'var(--text-xs)',
-                  color: 'var(--muted-foreground)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  marginBottom: 'var(--space-50)',
-                }}>
-                  Body
-                </p>
-                <pre style={{
-                  fontFamily: 'inherit',
-                  fontSize: 'var(--text-sm)',
-                  color: 'var(--foreground)',
-                  lineHeight: '1.7',
-                  whiteSpace: 'pre-wrap',
-                  padding: 'var(--space-100)',
-                  background: 'var(--background)',
-                  border: '1px solid var(--card-border)',
-                  borderRadius: 'var(--radius-sm)',
-                  margin: 0,
-                  maxHeight: '280px',
-                  overflowY: 'auto',
-                }}>
-                  {selectedEmail.email_body}
-                </pre>
-              </div>
-            )}
-        </MessageDialog>
-      )}
     </div>
   )
 }

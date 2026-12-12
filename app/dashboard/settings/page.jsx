@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
 
 const Icons = {
   User: () => (
@@ -69,7 +70,8 @@ function SettingsContent() {
   const error = searchParams.get('error')
   const connected = searchParams.get('connected')
 
-  const [activeTab, setActiveTab] = useState(error || connected ? 'email' : 'profile')
+  const tab = searchParams.get('tab')
+  const [activeTab, setActiveTab] = useState(error || connected || tab === 'email' ? 'email' : tab === 'password' ? 'password' : 'profile')
 
   // Profile
   const [fullNameOverride, setFullName] = useState(null)
@@ -97,7 +99,7 @@ function SettingsContent() {
       .then(async response => {
         const result = await response.json()
         if (!response.ok) throw Error(result.error)
-        if (!controller.signal.aborted) setSenderStatus({ connected: Boolean(result.sender) })
+        if (!controller.signal.aborted) setSenderStatus({ ...result, connected: Boolean(result.sender) })
       })
       .catch(error => {
         if (!controller.signal.aborted) setSenderStatus({ error: error.message })
@@ -105,7 +107,32 @@ function SettingsContent() {
     return () => controller.abort()
   }, [user])
   const emailConnected = emailConnectedOverride ?? senderStatus?.connected ?? false
-  const [emailMethod, setEmailMethod] = useState(error || connected ? 'gmail' : 'smtp')
+  const [selectedMethod, setEmailMethod] = useState('gmail')
+  const emailMethod = senderStatus?.gmail ? selectedMethod : 'smtp'
+  const [replyOptIn, setReplyOptIn] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+
+  async function deleteAccount(event) {
+    event.preventDefault()
+    const body = JSON.stringify(Object.fromEntries(new FormData(event.currentTarget)))
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      const response = await fetch('/api/account', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body })
+      const result = await response.json()
+      if (!response.ok || !result.deleted) {
+        setDeleteError(result.error || 'Could not confirm deletion. Contact support.')
+        return
+      }
+      await createClient().auth.signOut({ scope: 'local' }).catch(() => {})
+      router.replace(result.googleRemovalRequired ? '/support?remove=google' : '/')
+    } catch {
+      setDeleteError('Could not confirm deletion. Please check your account or contact support.')
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   // Password
   const [newPassword, setNewPassword] = useState('')
@@ -145,10 +172,12 @@ function SettingsContent() {
   }
 
   async function removeSenderEmail() {
+    if (!window.confirm('Disconnect this sender? Queued messages may resume after reconnection. Removing Google access may also disconnect other ColdE sessions using that Google account.')) return
     const {error,message}=await fetch('/api/sender/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'disconnect'})}).then(r=>r.json()).catch(()=>({error:'Disconnection failed.'}))
     if(error){setEmailMsg(error);return}
     setEmailMsg(message || 'Sender disconnected.')
     setSenderEmail('')
+    setSenderStatus(previous => ({ ...previous, sender: null, replySync: false }))
     setEmailConnected(false)
     setSmtpHost('')
     setSmtpUser('')
@@ -188,9 +217,10 @@ function SettingsContent() {
 
     <div className="workspace-view">
 
-      {connected === 'success' && <p role="status" className="alert alert-success">Gmail connected. You can send from your Gmail address.</p>}
+      {connected === 'success' && emailConnected && senderStatus?.sender?.provider === 'gmail' && <p role="status" className="alert alert-success">Gmail connected. Delivery still requires recipient permission, message approval and an enabled country.</p>}
       {error && <p role="alert" className="alert alert-danger">{({
-        gmail_schema: 'Apply the ColdE database migrations, then connect Gmail again.',
+        gmail_schema: 'Mailbox setup is incomplete. Contact support.',
+        gmail_access: 'Check your account access or wait a minute before reconnecting. Mailbox connections are unavailable in the discovery beta.',
         gmail_config: 'Gmail configuration is incomplete. Contact the workspace administrator.',
         gmail_state: 'This connection request expired. Start again from Settings.',
         gmail_denied: 'Gmail permission was declined. Choose Connect Gmail to try again.',
@@ -431,6 +461,8 @@ function SettingsContent() {
             }}>
 
               {/* Connected Banner */}
+              {emailMsg && <p role="status" className="alert alert-info">{emailMsg}</p>}
+              {!senderStatus && <p role="status">Checking sender access…</p>}
               {emailConnected && (
                 <div style={{
                   padding: 'var(--space-100) var(--space-200)',
@@ -438,6 +470,7 @@ function SettingsContent() {
                   background: 'var(--success-soft)',
                   border: '1px solid var(--success-soft)',
                   display: 'flex',
+                  flexWrap: 'wrap',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 'var(--space-100)',
@@ -473,7 +506,7 @@ function SettingsContent() {
                         color: 'var(--muted-foreground)',
                         margin: 'var(--space-25) 0 0',
                       }}>
-                        {senderEmail}
+                        {senderStatus?.sender?.email || senderEmail}
                       </p>
                     </div>
                   </div>
@@ -491,7 +524,21 @@ function SettingsContent() {
                 </div>
               )}
 
-              <div className="card">
+              {emailConnected && <p>
+                {senderStatus?.replySync
+                  ? 'Gmail reply checks are enabled for campaign messages sent since this connection.'
+                  : 'Automatic reply checks are off. Mark replies in the Email log to stop pending follow-ups.'}
+                {' '}<Link href="/dashboard/log">Open Email log</Link>
+              </p>}
+              {senderStatus && !senderStatus.error && !senderStatus.gmail && !senderStatus.smtp && (
+                <p className="alert alert-info">
+                  {senderStatus.allowed
+                    ? 'No sender provider is configured. Contact support before connecting a mailbox.'
+                    : 'Mailbox connections and sending are unavailable for this account. The discovery beta covers research and drafts.'}
+                  {' '}<Link href="/support">Support</Link>
+                </p>
+              )}
+              {!emailConnected && (senderStatus?.gmail || senderStatus?.smtp) && <div className="card">
                 <div style={{ marginBottom: 'var(--space-200)' }}>
                   <h2 className="section-title">
                     Connect sender email
@@ -501,7 +548,7 @@ function SettingsContent() {
                     color: 'var(--muted-foreground)',
                     marginTop: 'var(--space-50)',
                   }}>
-                    Choose the mailbox to send introductions from.
+                    Use a mailbox you control for requested information and authorized client service only.
                   </p>
                 </div>
 
@@ -516,14 +563,14 @@ function SettingsContent() {
                     {
                       id: 'gmail',
                       label: 'Gmail OAuth',
-                      desc: 'One click — no password',
+                      desc: 'Google permission required',
                     },
                     {
                       id: 'smtp',
                       label: 'Custom SMTP',
-                      desc: 'Any email provider',
+                      desc: 'Approved hosts only',
                     },
-                  ].map((method) => (
+                  ].filter(method => senderStatus[method.id]).map((method) => (
                     <button
                       key={method.id}
                       aria-pressed={emailMethod === method.id}
@@ -567,10 +614,18 @@ function SettingsContent() {
                   <div>
                     <div className="alert alert-info"
                       style={{ marginBottom: 'var(--space-200)' }}>
-                      Click below to connect Gmail.
-                      Your password is never shared.
+                      Google shares your verified email address and lets ColdE send approved messages
+                      on your behalf, including while you are offline. ColdE encrypts your tokens
+                      and keeps message and thread IDs in your workspace. Google may restrict access
+                      to test users. <Link href="/privacy#google">Read how ColdE uses Google data</Link>.
                     </div>
-                    <a href="/api/gmail/connect" className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+                    {senderStatus.metadata && <label className="form-group">
+                      <span><input type="checkbox" checked={replyOptIn} onChange={event => setReplyOptIn(event.target.checked)} /> Check Gmail replies for new campaign messages</span>
+                      This optional permission covers mailbox metadata. ColdE requests sender headers, IDs,
+                      labels and times only for known campaign threads to stop follow-ups. It does not
+                      read bodies. Leave this unchecked to record replies manually.
+                    </label>}
+                    <a href={senderStatus.metadata && replyOptIn ? '/api/gmail/connect?replies=1' : '/api/gmail/connect'} className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
                       Connect Gmail account
                     </a>
                   </div>
@@ -626,7 +681,7 @@ function SettingsContent() {
                             type="text"
                             value={smtpHost}
                             onChange={(e) => setSmtpHost(e.target.value)}
-                            placeholder="smtp.gmail.com"
+                            placeholder="Approved mail server"
                             style={{ paddingLeft: 'var(--space-400)' }}
                             required
                           />
@@ -673,18 +728,9 @@ function SettingsContent() {
                         marginTop: 'var(--space-50)',
                         lineHeight: '1.5',
                       }}>
-                        For Gmail: Google Account → Security →
-                        App Passwords. Never use your real password.
+                        Use a dedicated app password from an approved provider. Never enter your main password.
                       </p>
                     </div>
-
-                    {emailMsg && (
-                      <div role="status" className={`alert ${emailMsg === 'Sender email connected.'
-                        ? 'alert-success' : 'alert-danger'}`}
-                        style={{ marginBottom: 'var(--space-100)' }}>
-                        {emailMsg}
-                      </div>
-                    )}
 
                     <button
                       type="submit"
@@ -710,7 +756,7 @@ function SettingsContent() {
                     </button>
                   </form>
                 )}
-              </div>
+              </div>}
             </div>
           )}
 
@@ -806,7 +852,25 @@ function SettingsContent() {
         </div>
       </div>
 
-      {activeTab==='password' && <details className="card"><summary>Delete account</summary><p>Deleting your account erases your workspace. Resolve outstanding deliveries and cancel any paid subscription first.</p><form className="form-group" onSubmit={async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));const r=await fetch('/api/account',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).catch(()=>null);if(!r?.ok){setPasswordMsg(r?(await r.json()).error:'Account deletion failed.');return}await createClient().auth.signOut({scope:'local'});router.replace('/')}}><label>Current password (Google users can sign in again within five minutes)<input className="input" name="password" type="password" autoComplete="current-password"/></label><label>Type DELETE to confirm<input className="input" name="confirmation" required pattern="DELETE"/></label><button className="btn-secondary">Permanently delete account</button></form></details>}
+      {activeTab === 'password' && <details className="card">
+        <summary>Delete account</summary>
+        <p>Deletion permanently removes your sign-in and active workspace, including sender credentials.
+          It cannot recall delivered mail. Resolve outstanding deliveries first.
+          {' '}<Link href="/privacy#retention">What happens to your data</Link>
+        </p>
+        <form className="form-group" onSubmit={deleteAccount}>
+          <label>Current password (Google users may sign in again within five minutes)
+            <input className="input" name="password" type="password" autoComplete="current-password" />
+          </label>
+          <label>Type DELETE to confirm
+            <input className="input" name="confirmation" required pattern="DELETE" />
+          </label>
+          {deleteError && <p role="alert" className="alert alert-danger">{deleteError}</p>}
+          <button disabled={deleting} className="btn-danger">
+            {deleting ? 'Deleting…' : 'Permanently delete account'}
+          </button>
+        </form>
+      </details>}
       <style jsx global>{`
         @media (max-width: 768px) {
           .settings-grid {

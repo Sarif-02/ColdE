@@ -3,9 +3,11 @@ import { countryCode } from '@/lib/recovery/contacts.mjs'
 import { categories, languages } from '@/lib/recovery/markets.mjs'
 import { websiteFilters } from '@/lib/recovery/website.mjs'
 import { executeTask } from '@/lib/recovery/tasks'
+import { requireAccess } from '@/lib/recovery/beta.mjs'
 
 export const POST = route(async (request) => {
   const { db, user } = await actor('campaign_discovery', 10)
+  await requireAccess(db, user.id)
   const input = await jsonBody(request, 8000)
   if (input.action === 'continue') {
     if (typeof input.campaignId !== 'string' || !/^[a-f0-9-]{36}$/i.test(input.campaignId))

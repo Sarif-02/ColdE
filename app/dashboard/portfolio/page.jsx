@@ -171,7 +171,7 @@ export default function PortfolioPage() {
                 <div className="page-header" style={{ marginBottom: 0 }}>
                     <h1 className="page-title">Portfolio links</h1>
                     <p className="page-subtitle">
-                        AI reads these links to write better personalized emails
+                        Gemini receives the public page text and your notes for analysis. Use only authorized, non-personal business content. Exclude private or confidential information.
                     </p>
                 </div>
                 <button

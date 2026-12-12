@@ -87,7 +87,7 @@ export default function AdminOverviewPage() {
       { count: activeCampaigns },
       { count: failedEmails },
     ] = await Promise.all([
-      supabase.from('profiles').select('id,full_name,agency_name,role,daily_limit,created_at,sender_email,sender_connected', { count: 'exact', head: true }),
+      supabase.from('profiles').select('id,full_name,agency_name,role,daily_limit,created_at,sender_connected', { count: 'exact', head: true }),
       supabase.from('emails_sent').select('*', { count: 'exact', head: true }),
       supabase.from('emails_sent').select('*', { count: 'exact', head: true }).gte('sent_at', `${today}T00:00:00`),
       supabase.from('campaigns').select('*', { count: 'exact', head: true }),
@@ -110,9 +110,9 @@ export default function AdminOverviewPage() {
   const loadRecentData = useCallback(async (signal) => {
     const supabase = createClient()
     const [{ data: users }, { data: emails }] = await Promise.all([
-      supabase.from('profiles').select('id,full_name,agency_name,role,daily_limit,created_at,sender_email,sender_connected')
+      supabase.from('profiles').select('id,full_name,agency_name,role,daily_limit,created_at,sender_connected')
         .order('created_at', { ascending: false }).limit(5),
-      supabase.from('emails_sent').select('*, profiles(full_name)')
+      supabase.from('emails_sent').select('id,sent_at,status,profiles(full_name)')
         .order('sent_at', { ascending: false }).limit(8),
     ])
     if (signal?.aborted) return
@@ -354,7 +354,7 @@ export default function AdminOverviewPage() {
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
                   }}>
-                    {email.recipient_email}
+                    {email.status === 'sent' ? 'Accepted' : 'Failed'}
                   </p>
                   <p style={{
                     fontSize: 'var(--text-xs)',
@@ -362,7 +362,6 @@ export default function AdminOverviewPage() {
                     margin: 0,
                   }}>
                     {email.profiles?.full_name || '—'} •{' '}
-                    {email.niche || '—'} •{' '}
                     {new Date(email.sent_at).toLocaleDateString()}
                   </p>
                 </div>

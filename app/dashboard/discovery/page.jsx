@@ -303,7 +303,9 @@ export default function Discovery() {
         {coverage && <details>
           <summary>Coverage and providers · {regions.length} installed regions</summary>
           <p>{Object.values(countries).join(' · ')}. Only the listed boundaries have Overture data. OpenStreetMap live search {coverage.liveConfigured?'configured':'requires provider endpoints'}.</p>
-          <p>Overture and authorized workspace contacts · no lookup fee. SendGrid validation {coverage.verificationConfigured?'configured · uses plan credits':'requires a validation key'} · {coverage.validated} current valid results in this workspace.</p>
+          <p>Overture and authorized workspace contacts · no lookup fee. {coverage.verificationConfigured
+            ? coverage.verificationProvider + ' checks use provider credits. Attempts in this workspace over 24 hours · ' + coverage.verificationAttempts
+            : 'Optional mailbox validation is unavailable'}. Current provider-valid results · {coverage.validated}. Checks expire after 30 days and never grant permission to send.</p>
           {regions.map(r=><details key={r.country+r.city_key}>
             <summary>{r.city_key} ({r.country}) · {r.row_count} businesses · {r.mailboxes} published general mailboxes</summary>
             <p>Overture {r.release} · imported {new Date(r.imported_at).toLocaleDateString()} · bounds {JSON.stringify(r.bbox)}</p>
@@ -851,17 +853,17 @@ export default function Discovery() {
                 </summary>
                 <p>
                   {p.country} · {p.kind} · Source {p.source} · Updated{' '}
-                  {new Date(p.refreshed_at).toLocaleDateString()} · Email verification
+                  {new Date(p.refreshed_at).toLocaleDateString()} · Email verification{' '}
                   {p.verificationStatus.replaceAll('_',' ')} {p.verification && ' · '+p.verification.provider+' · '+new Date(p.verification.checked_at).toLocaleDateString()} · {p.eligibility.replaceAll('_', ' ')}
                 </p>
-                {coverage?.verificationConfigured && p.kind==='general' && p.reviewed_at && p.eligibility!=='suppressed' && ['not_verified','expired'].includes(p.verificationStatus) && (
-                  <form onSubmit={submit(async()=>{
-                    await api(contacts+'/verify','POST',{id:p.id,validationAuthorized:true})
+                {coverage?.verificationConfigured && p.kind==='general' && ['eligible','country_not_enabled'].includes(p.eligibility) && ['not_verified','expired'].includes(p.verificationStatus) && (
+                  <form key={p.email + coverage.verificationProvider} onSubmit={submit(async()=>{
+                    await api(contacts+'/verify','POST',{id:p.id,email:p.email,provider:coverage.verificationProvider,validationAuthorized:true})
                     await refresh()
                     setCoverage(await api(places+'?regions=1'))
                     return 'Validation recorded. Permission is unchanged.'
                   })}>
-                    <label><input type="checkbox" required/> I have permission to share this address with SendGrid for validation.</label>
+                    <label><input type="checkbox" required/> I have permission to share this address with {coverage.verificationProvider} for validation.</label>
                     <button className="btn-secondary" disabled={busy}>Check mailbox</button>
                   </form>
                 )}

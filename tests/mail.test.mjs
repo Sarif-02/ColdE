@@ -19,7 +19,7 @@ process.env.SENDER_ENCRYPTION_KEY = Buffer.alloc(32, 93).toString('base64')
 process.env.UNSUBSCRIBE_SECRET = 'test-secret-for-local-tests'
 process.env.NEXT_PUBLIC_APP_URL = 'https://fixture.example.test'
 process.env.APPROVED_DELIVERY_COUNTRIES = 'GB'
-function fixture() {
+function fixture(plan = 'starter') {
   const calls = []
   const secrets = {
     access: 'test-token',
@@ -42,6 +42,8 @@ function fixture() {
           return query
         },
         maybeSingle() {
+          if (table === 'colde_subscriptions')
+            return { data: { plan, status: 'active', expires_at: new Date(Date.now() + 86400000).toISOString() } }
           return { data: sender }
         },
         update(value) {
@@ -60,6 +62,13 @@ function fixture() {
   }
   return { db, calls, sender: { ...sender, secrets } }
 }
+test('active discovery beta cannot claim or send a message', async (t) => {
+  const { db, calls } = fixture('beta')
+  const transport = t.mock.method(globalThis, 'fetch', async () => { throw Error('Unexpected provider request') })
+  assert.equal(await workOne(db, user, null, false), 'beta_delivery_disabled')
+  assert.equal(transport.mock.callCount(), 0)
+  assert.deepEqual(calls, [])
+})
 test('approved worker prepares a plain-text message and records Gmail IDs after dispatch', async (t) => {
   const { db, calls } = fixture()
   t.mock.method(globalThis, 'fetch', async (url, options) => {

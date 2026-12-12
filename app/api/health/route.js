@@ -1,4 +1,6 @@
 import plans from '@/lib/recovery/plans.json'
+import { entitlement } from '@/lib/recovery/beta.mjs'
+import { replySyncEnabled } from '@/lib/recovery/replies.mjs'
 import { actor, checked, route, markets } from '@/lib/recovery/api'
 import { evaluateSchedule, nextWindowTick } from '@/lib/recovery/schedule.mjs'
 import { workOne } from '@/lib/recovery/worker'
@@ -56,16 +58,8 @@ export const GET = route(async (request) => {
   read('Mailbox tests', tests)
   if (diagnostics && tests.count != null)
     diagnostics.contacts = Math.max(0, diagnostics.contacts - tests.count)
-  let subscription = read('Subscription', sub)
-  if (!sub.error && !subscription && Number.isFinite(Date.parse(user.created_at))) {
-    // colde_trial uses the Auth signup date when a legacy account first needs a plan.
-    const end = Date.parse(user.created_at) + 14 * 86400000
-    subscription = {
-      plan: 'starter',
-      status: end > Date.now() ? 'trialing' : 'expired',
-      expires_at: new Date(end).toISOString(),
-    }
-  }
+  const subscription = entitlement(read('Subscription', sub))
+  const monthlyLimit = subscription.plan === 'beta' ? 0 : plans.find(p => p.id === subscription.plan)?.emails
   read('Usage', usage)
   const missing = [
     'CRON_SECRET',
@@ -87,19 +81,9 @@ export const GET = route(async (request) => {
       blockers.push('no_eligible_contacts')
     if (diagnostics && !queue?.pending && !queue?.leased && !queue?.dispatching)
       blockers.push('no_approved_messages')
-    if (
-      subscription &&
-      (!['active', 'trialing'].includes(subscription.status) ||
-        Date.parse(subscription.expires_at) <= Date.now())
-    )
-      blockers.push('subscription_required')
-    if (
-      subscription &&
-      usage.count != null &&
-      usage.count >=
-        (plans.find((p) => p.id === subscription.plan)?.emails ?? Infinity)
-    )
-      blockers.push('monthly_limit')
+    if (subscription.status !== 'active') blockers.push('subscription_required')
+    else if (subscription.plan === 'beta') blockers.push('beta_delivery_disabled')
+    else if (usage.count != null && usage.count >= monthlyLimit) blockers.push('monthly_limit')
     if (!sender.error && !mailbox) blockers.push('sender_disconnected')
     if (diagnostics && !diagnostics.workers.scheduler)
       blockers.push('scheduler_execution_unconfirmed')
@@ -127,6 +111,7 @@ export const GET = route(async (request) => {
   return {
     problems,
     missing,
+    deliveryCountries: markets(),
     campaigns: campaignsOut,
     jobs: counts,
     tasks: recent,
@@ -141,7 +126,7 @@ export const GET = route(async (request) => {
     plan: subscription?.plan,
     subscriptionStatus: subscription?.status,
     expires: subscription?.expires_at,
-    monthlyLimit: plans.find((p) => p.id === subscription?.plan)?.emails,
+    monthlyLimit,
     providers: {
       overture: Boolean(activeRegions?.length ||
         (process.env.NODE_ENV !== 'production' && process.env.OVERTURE_SNAPSHOT)),
@@ -149,7 +134,7 @@ export const GET = route(async (request) => {
         process.env.OSM_GEOCODER_URL && process.env.OSM_OVERPASS_URL,
       ),
       gemini: Boolean(process.env.GEMINI_API_KEY),
-      replySync: process.env.GMAIL_REPLY_SYNC === 'true',
+      replySync: replySyncEnabled(),
     },
   }
 })

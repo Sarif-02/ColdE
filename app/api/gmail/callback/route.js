@@ -4,6 +4,8 @@ import { actor } from '@/lib/recovery/api'
 import { matchesSecret } from '@/lib/recovery/security.mjs'
 import { saveSender } from '@/lib/recovery/sender'
 import { emailAddress } from '@/lib/recovery/contacts.mjs'
+import { metadataScope, replySyncEnabled } from '@/lib/recovery/replies.mjs'
+import { gmailConfigured, requireSenderAccess } from '@/lib/recovery/sender-access.mjs'
 
 export async function GET(request) {
   const origin = process.env.NEXT_PUBLIC_APP_URL,
@@ -24,8 +26,13 @@ export async function GET(request) {
       return redirect('error=gmail_state')
     if (params.has('error') || !params.get('code'))
       return redirect('error=gmail_denied')
+    await requireSenderAccess(db, user.id)
+    const replies = params.get('state').startsWith('replies.')
+    if (!gmailConfigured() || (replies && !replySyncEnabled()))
+      return redirect('error=gmail_config')
     const res = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
+      redirect: 'error',
       body: new URLSearchParams({
         code: params.get('code'),
         redirect_uri: new URL('/api/gmail/callback', origin).href,
@@ -46,6 +53,7 @@ export async function GET(request) {
     )
       return redirect('error=gmail_token_failed')
     const me = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      redirect: 'error',
       headers: { Authorization: 'Bearer ' + data.access_token },
       signal: AbortSignal.timeout(7000),
     })
@@ -57,6 +65,7 @@ export async function GET(request) {
       refresh: data.refresh_token,
       expires: Date.now() + data.expires_in * 1000,
       scope: data.scope,
+      replySync: replies && data.scope.split(' ').includes(metadataScope),
     })
     return redirect('connected=success')
   } catch (error) {

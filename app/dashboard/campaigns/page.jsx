@@ -6,6 +6,20 @@ import { createClient } from '@/lib/supabase/client'
 import { evaluateSchedule } from '@/lib/recovery/schedule.mjs'
 import Link from 'next/link'
 
+function CampaignProgress({ progress: p }) {
+  const scheduler = p.blockers.includes('beta_delivery_disabled') ? 'Off for beta accounts'
+    : !p.allowed ? 'Off pending country approval'
+    : p.blockers.some(b=>b.startsWith('scheduler_')) ? 'Worker heartbeat unconfirmed'
+    : p.processing ? 'Processing approved jobs' : p.queued ? 'Waiting for schedule checks' : 'No pending jobs'
+  return <dl className="beta-progress">
+    <div><dt>Discovery</dt><dd>{p.matching ?? '—'} matches · {p.saved} saved · {p.reviewed} websites reviewed</dd></div>
+    <div><dt>Contact review</dt><dd>{p.candidates} candidate mailboxes · {p.contacts} contacts · {p.eligible} eligible</dd></div>
+    <div><dt>Approval</dt><dd>{p.drafts} drafts awaiting approval · {p.approved} approved · {p.queued} queued</dd></div>
+    <div><dt>Scheduled processing</dt><dd>{scheduler} · {p.processing} in progress · {p.accepted} accepted · {p.replies} replies</dd>
+      {(p.failed+p.uncertain+p.blocked)>0 && <dd>{p.failed} failed · {p.uncertain} uncertain · {p.blocked} blocked</dd>}</div>
+  </dl>
+}
+
 export default function CampaignsPage() {
   const { user } = useAuth()
   const [campaigns, setCampaigns] = useState([])
@@ -146,7 +160,8 @@ export default function CampaignsPage() {
           New campaign
         </Link>
       </header>
-      {limits?.daily && (
+      {limits?.monthly===0 && <p>Beta access · Discovery and drafts only. Delivery is disabled.</p>}
+      {limits?.monthly!==0 && Boolean(limits?.daily) && (
         <p>
           Shared account limit · {limits.daily} per UTC day
           {limits.monthly && limits.used != null && (
@@ -191,22 +206,7 @@ export default function CampaignsPage() {
               {c.duration_end &&
                 ' · Until ' + new Date(c.duration_end).toLocaleDateString()}
             </p>
-            {pipeline[c.id] && (
-              <p>
-                {Object.entries(pipeline[c.id])
-                  .filter(
-                    ([key]) =>
-                      !['campaign_id', 'allowed', 'blockers', 'missing','discovery'].includes(key),
-                  )
-                  .map(([key, count]) =>
-                    key === 'matching' && count == null
-                      ? 'Select an installed city to count matches'
-                      : (key === 'drafts' ? 'drafts awaiting approval' : key) + ' ' + count,
-                  )
-                  .join(' · ')}
-                {!pipeline[c.id].allowed && ' · Delivery paused until country approval'}
-              </p>
-            )}
+            {pipeline[c.id] && <CampaignProgress progress={pipeline[c.id]} />}
             {pipeline[c.id]?.blockers.length > 0 && (
               <p>
                 {pipeline[c.id].blockers
@@ -216,7 +216,7 @@ export default function CampaignsPage() {
             )}
             {!c.city && !pipeline[c.id]?.discovery && <p>Select a city in discovery to see matching businesses.</p>}
             {pipeline[c.id]?.discovery && <p>Discovery · {pipeline[c.id].discovery.city} · {pipeline[c.id].discovery.frequency} · {pipeline[c.id].discovery.state.replaceAll('_',' ')} {pipeline[c.id].discovery.last_error}</p>}
-            {pipeline[c.id]?.blockers.includes('sender_disconnected') && <Link href="/dashboard/settings">Connect sender</Link>}
+            {limits?.monthly!==0 && pipeline[c.id]?.blockers.includes('sender_disconnected') && <Link href="/dashboard/settings">Connect sender</Link>}
             {pipeline[c.id]?.eligible > 0 && (
               <Link href={'/dashboard/emails?campaign=' + c.id}>Open campaign writer</Link>
             )}

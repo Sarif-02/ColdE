@@ -114,6 +114,7 @@ export default function EmailsPage() {
   const [mustNotInclude, setMustNotInclude] = useState('')
 
   // UI
+  const [previewOnly,setPreviewOnly] = useState(true)
   const [sending, setSending] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [result, setResult] = useState(null)
@@ -133,6 +134,9 @@ export default function EmailsPage() {
       .select('*')
       .eq('user_id', user.id)
     const current=await supabase.from('campaigns').select('*').eq('user_id',user.id)
+    const billing=await fetch('/api/health',{signal}).then(r=>r.ok?r.json():null).catch(()=>null)
+    if (signal.aborted) return
+    setPreviewOnly(billing?.subscriptionStatus!=='active' || billing?.plan==='beta' || !billing?.deliveryCountries?.length)
     const plans=await fetch('/api/finder/businesses?campaigns=1',{signal}).then(r=>r.ok?r.json():null).catch(()=>null)
     if (signal?.aborted) return
     if (portfolioError || current.error) {
@@ -210,7 +214,7 @@ export default function EmailsPage() {
         niche, country, city, businessName,
         briefingWhy, briefingOffer, briefingInstructions, mustInclude, mustNotInclude,
         language: campaigns.find(c=>c.id===campaignId)?.discovery?.language, portfolioSummary: getPortfolioSummary(), campaignId: campaignId || null,
-        senderName: profile?.full_name || '',
+        senderName: '',
         agencyName: profile?.agency_name || 'ColdE',
         emailType, manualTemplate, manualSubject,
       })
@@ -248,15 +252,16 @@ export default function EmailsPage() {
 
       {/* Header */}
       <div className="page-header">
-        <h1 className="page-title">Send emails</h1>
+        <h1 className="page-title">Email drafts</h1>
         <p className="page-subtitle">
-          Preview the message, then approve it for contacts who have given permission.
+          AI drafts share the brief and selected summaries with Gemini. Exclude personal or confidential details.
+          {previewOnly && ' Draft previews only. Delivery is unavailable on this account.'}
         </p>
       </div>
 
       <Followups />
       {/* Sender Warning */}
-      {!profile?.sender_connected && (
+      {!previewOnly && !profile?.sender_connected && (
         <div className="alert alert-warning"
           style={{ marginBottom: 'var(--space-200)' }}>
           <Icons.Warning />
@@ -812,7 +817,7 @@ export default function EmailsPage() {
 
             <button
               onClick={approvePreview}
-              disabled={sending || generating || !purpose || !showPreview || !previewBody || !previewSubject}
+              disabled={previewOnly || sending || generating || !purpose || !showPreview || !previewBody || !previewSubject}
               className="btn-primary"
               style={{ flex: 1, justifyContent: 'center' }}
             >
@@ -820,7 +825,7 @@ export default function EmailsPage() {
                 <>
                   <div className="spinner"
                     style={{ width: '14px', height: '14px' }} />
-                  Sending...
+                  Queueing...
                 </>
               ) : mode === 'manual' ? (
                 <><Icons.Send /> Approve email</>

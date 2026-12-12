@@ -1,8 +1,10 @@
 import { actor, checked, jsonBody, RequestError, route } from '@/lib/recovery/api'
 import { lookupBusinessContacts } from '@/lib/recovery/contact-providers'
+import { requireAccess } from '@/lib/recovery/beta.mjs'
 
 export const POST = route(async (request) => {
   const { db, user } = await actor('contact_lookup', 20)
+  await requireAccess(db, user.id)
   const { businessId } = await jsonBody(request)
   if (!businessId) return { results: [], message: 'Select a saved business to look up contacts.' }
   const business = checked(await db.from('colde_businesses')

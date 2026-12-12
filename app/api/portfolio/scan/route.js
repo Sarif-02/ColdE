@@ -6,9 +6,11 @@ import {
   route,
 } from '@/lib/recovery/api'
 import { executeTask } from '@/lib/recovery/tasks'
+import { requireAccess } from '@/lib/recovery/beta.mjs'
 
 export const POST = route(async (request) => {
   const { user, db } = await actor()
+  await requireAccess(db, user.id)
   const { linkId, taskId } = await jsonBody(request, 12000)
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(linkId))
     throw new RequestError('Select a saved portfolio link.')

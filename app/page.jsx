@@ -14,11 +14,11 @@ export default function LandingPage() {
       <main id="main">
         <section className={styles.hero} aria-labelledby="hero-heading">
           <div className={styles.pitch}>
-            <h1 id="hero-heading" className={`heading-1 ${styles.headline}`}>Your next client<br /> has no website.</h1>
-            <p className={styles.lead}>Review local businesses and their websites. Draft a personal message, send it to a contact who’s given permission, and keep track of replies.</p>
+            <h1 id="hero-heading" className={`heading-1 ${styles.headline}`}>Which shops<br /> need a website?</h1>
+            <p className={styles.lead}>Explore selected city centres, check website listings and prepare personal drafts. Contact details are limited. The beta does not send email.</p>
             <div className={styles.offer}>
-              <Link href="/signup" className="btn-primary">Start free trial</Link>
-              <span className="caption-2">14 days free · Plans from $29/mo</span>
+              <Link href="/signup" className="btn-primary">Join the beta</Link>
+              <span className="caption-2">Free by invitation · No card required</span>
             </div>
           </div>
           <figure className={styles.postcard}>
@@ -36,7 +36,11 @@ export default function LandingPage() {
       </main>
       <footer className={styles.footer}>
         <Brand />
-        <nav aria-label="Footer"><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><Link href="/login">Sign in</Link></nav>
+        <nav aria-label="Footer"><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><Link href="/login">Sign in</Link>
+          <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
+          <Link href="/acceptable-use">Acceptable use</Link><Link href="/support">Support</Link>
+        </nav>
+        <p className="caption-2">ColdE · Sharif Khan, India · <a href="mailto:colde.support@gmail.com">colde.support@gmail.com</a></p>
       </footer>
     </>
   )

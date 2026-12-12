@@ -32,11 +32,11 @@ export default function AdminLayout({ children }) {
         <div className="skeleton" />
       </main>
     )
-  if (profile && profile.role !== 'admin')
+  if (profile?.role !== 'admin')
     return (
       <main className="desk-loading">
         <h1 className="page-title">Admin access required</h1>
-        <p>Your account role is {profile.role}.</p>
+        <p>Sign in with an administrator account to continue.</p>
         <Link href="/dashboard">Return to dashboard</Link>
       </main>
     )
@@ -54,6 +54,7 @@ export default function AdminLayout({ children }) {
         {[
           ['Overview', '/admin'],
           ['All users', '/admin/users'],
+          ['Beta access', '/admin/beta'],
           ['All emails', '/admin/emails'],
         ].map(([label, href]) => (
           <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}>

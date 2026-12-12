@@ -11,10 +11,13 @@ import { countryCode, countries } from '@/lib/recovery/contacts.mjs'
 import { submitTask } from '@/lib/recovery/tasks'
 import { classifyWebsite } from '@/lib/recovery/website.mjs'
 import { filterLive } from '@/lib/recovery/directory'
+import { configuredValidator } from '@/lib/recovery/verification.mjs'
 import { markets } from '@/lib/recovery/result.mjs'
 import { createHash } from 'node:crypto'
+import { requireAccess } from '@/lib/recovery/beta.mjs'
 export const POST = route(async (request) => {
   const { user, db } = await actor()
+  await requireAccess(db, user.id)
   const input = await jsonBody(request)
   const searchPilot = async () => {
     const businesses = await searchBusinesses({
@@ -292,9 +295,18 @@ export const GET = route(async (request) => {
       .eq('user_id',user.id).eq('verification->>status','provider_valid')
       .gte('verification->>checked_at',new Date(Date.now()-30*86400000).toISOString())
     checked(validation)
+    const validator = configuredValidator(user.id)
+    let verificationAttempts = 0
+    if (validator) {
+      const attempts = await db.from('colde_audit').select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id).eq('action', 'validation_attempt_' + validator.id)
+        .gte('happened_at', new Date(Date.now() - 86400000).toISOString())
+      checked(attempts)
+      verificationAttempts = attempts.count
+    }
     return {regions,requests,allowed:markets(),validated:validation.count,
       liveConfigured:Boolean(process.env.OSM_GEOCODER_URL && process.env.OSM_OVERPASS_URL),
-      verificationConfigured:Boolean(process.env.SENDGRID_VALIDATION_API_KEY)}
+      verificationConfigured:Boolean(validator), verificationProvider:validator?.name, verificationAttempts}
   }
   const page = Number(params.get('page') || 0)
   if (!Number.isSafeInteger(page) || page < 0 || page > 100000)

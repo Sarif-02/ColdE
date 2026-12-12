@@ -34,12 +34,13 @@ export default function LoginPage() {
 
   async function handleGoogleLogin() {
     const supabase = createClient()
-    await supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
       },
     })
+    if (error) setError('Google sign-in unavailable. Use your verified email instead.')
   }
 
   return (
@@ -96,7 +97,7 @@ export default function LoginPage() {
           </button>
         </form>
         <p className="body-6">
-          New to ColdE? <Link href="/signup">Start free trial</Link>
+          New to ColdE? <Link href="/signup">Join the beta</Link>
         </p>
       </section>
     </main>

@@ -1,4 +1,5 @@
 'use client'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
@@ -6,6 +7,7 @@ import Brand from '@/components/Brand'
 import ThemeButton from '@/components/ThemeButton'
 
 export default function SignupPage() {
+  const router = useRouter()
   const [fullName, setFullName] = useState('')
   const [agencyName, setAgencyName] = useState('')
   const [email, setEmail] = useState('')
@@ -33,7 +35,7 @@ export default function SignupPage() {
     }
 
     const supabase = createClient()
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -43,23 +45,31 @@ export default function SignupPage() {
     })
 
     if (error) {
-      setError(error.message)
+      setError(['email_address_not_authorized','over_email_send_rate_limit','unexpected_failure'].includes(error.code)
+        ? 'Registration email is unavailable. Contact colde.support@gmail.com with the error code ' + error.code + '.'
+        : error.message)
       setLoading(false)
       return
     }
 
+    if (data.session) {
+      router.replace('/dashboard')
+      router.refresh()
+      return
+    }
     setSuccess(true)
     setLoading(false)
   }
 
   async function handleGoogleSignup() {
     const supabase = createClient()
-    await supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
       },
     })
+    if (error) setError('Google sign-in unavailable. Contact support for access.')
   }
 
   return (
@@ -72,13 +82,13 @@ export default function SignupPage() {
         {success ? (
           <div role="status">
             <h1 className="heading-3">Check your inbox</h1>
-            <p>Open the confirmation email sent to {email} to finish creating your account.</p>
+            <p>If confirmation is required, follow the link for {email} in this browser. Then sign in and open Billing to activate your invitation.</p>
             <Link href="/login">Back to sign in</Link>
           </div>
         ) : (
           <>
-            <h1 className="heading-3">Start your free trial</h1>
-            <p className="page-subtitle">Try ColdE for 14 days. Plans start at $29 a month.</p>
+            <h1 className="heading-3">Join the ColdE beta</h1>
+            <p className="page-subtitle">Use your invited email. After verification, enter your code under Billing. No payment required. Email confirmation may be limited during setup.</p>
             <button type="button" className="btn-secondary" onClick={handleGoogleSignup}>
               Continue with Google
             </button>
@@ -148,6 +158,9 @@ export default function SignupPage() {
                 {loading ? 'Creating account…' : 'Create account'}
               </button>
             </form>
+            <p className="body-6">
+              For professional users aged 18 or older. By registering you agree to the <Link href="/terms">Terms</Link> and <Link href="/acceptable-use">Acceptable use policy</Link>. Read our <Link href="/privacy">Privacy policy</Link>. <Link href="/support">Need help?</Link>
+            </p>
             <p className="body-6">
               Already have an account? <Link href="/login">Sign in</Link>
             </p>

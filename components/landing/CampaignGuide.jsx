@@ -9,33 +9,33 @@ import plans from '@/lib/recovery/plans.json'
 const questions = [
   {
     question: 'Which businesses can I look for?',
-    answer: 'Choose a trade such as bakeries, salons, gyms or dentists. Pick a country and add a city to narrow your search to local businesses with no listed website.',
+    answer: 'Choose a trade such as bakeries, salons, gyms or dentists. Search a supported city centre. A missing website in the directory still needs a manual check.',
   },
   {
     question: 'Can I use my own words?',
     answer: 'Yes. Write a subject and a template, or tell the AI what you offer and which details to include. You can add a portfolio link and preview a sample before launching.',
   },
   {
-    question: 'Which address sends my email?',
-    answer: 'Your connected email address. Open Settings to connect Gmail with Google or enter the SMTP details for your mailbox.',
+    question: 'Can I send email in the beta?',
+    answer: 'No. You can prepare drafts. Any future delivery requires a permitted purpose, recipient permission, country clearance, an authorized sender and message approval.',
   },
   {
     question: 'What happens if someone replies?',
-    answer: 'Open the email log to check for replies or mark a conversation as replied. Review any follow-up before approving it.',
+    answer: 'Existing senders can manually mark a reply in the email log to stop pending follow-ups. Automatic Gmail checks are disabled.',
   },
   {
     question: 'Does my laptop need to stay on?',
-    answer: 'No. Set the sending days, hours, time zone and daily limit in your campaign. It keeps its schedule while you’re offline, and you can pause it from Campaigns.',
+    answer: 'No. Scheduled discovery can save matches while you are offline. Check Campaigns for progress. Email delivery stays off in the beta.',
   },
   {
-    question: 'Why choose ColdE over Apollo or Instantly?',
-    answer: 'If you sell first websites, start with the trade and town you want to work with. Review each business’s website evidence and prepare a message for a contact who has given permission. Plans start at $29 a month.',
+    question: 'How do I get access?',
+    answer: 'Ask colde.support@gmail.com for an invitation. Sign up with the invited address, verify your account and enter the code under Billing.',
   },
 ]
 
 const tagline = [
-  'Keep the introductions going',
-  'while you build the websites.',
+  'Find a local business.',
+  'Review its online presence.',
 ]
 
 function Tagline() {
@@ -88,19 +88,19 @@ export default function CampaignGuide() {
       <section id="how-it-works" aria-labelledby="guide-title" className={`${styles.wrap} ${styles.section}`}>
         <div className={styles.walkthrough}>
           <div>
-            <h2 id="guide-title" className={`heading-2 ${styles.heading}`}>One campaign,<br />from brief to inbox.</h2>
+            <h2 id="guide-title" className={`heading-2 ${styles.heading}`}>One campaign,<br />from search to draft.</h2>
             <ol className={styles.steps}>
               <li>
                 <h3 className="title-2">Choose a trade and a town</h3>
                 <p className="body-3">For this campaign, look for bakeries in Bristol, UK, with no website listed.</p>
               </li>
               <li>
-                <h3 className="title-2">Give the owner a reason to reply</h3>
+                <h3 className="title-2">Prepare a response to a request</h3>
                 <p className="body-3">Offer something specific, like a menu customers can read on their phones. Use your own template or give the AI a brief.</p>
               </li>
               <li>
-                <h3 className="title-2">Set the sending window</h3>
-                <p className="body-3">Schedule up to ten approved messages each weekday. Review a follow-up after three days without a reply.</p>
+                <h3 className="title-2">Review the evidence</h3>
+                <p className="body-3">Check the website and any general mailbox against the business. A listing gives no permission to contact anyone.</p>
               </li>
             </ol>
           </div>
@@ -113,14 +113,14 @@ export default function CampaignGuide() {
               </dl>
               <div className={`body-3 ${styles.letterBody}`}>
                 <p>Hi there,</p>
-                <p>I couldn’t find a website for your bakery in Bristol. Would it help to have one page with your menu, hours and directions?</p>
+                <p>Thanks for asking about a mobile menu. I can put your menu, hours and directions on one page.</p>
                 <p>Happy to send a sketch if you’d like to see it.</p>
               </div>
             </div>
             <dl className={styles.schedule}>
-              <div><dt>Send days</dt><dd>Mon to Fri</dd></div>
-              <div><dt>Local time</dt><dd>09:00 to 18:00 · London</dd></div>
-              <div><dt>Daily limit</dt><dd>10 emails</dd></div>
+              <div><dt>Campaign</dt><dd>Bristol bakeries</dd></div>
+              <div><dt>Status</dt><dd>Draft for review</dd></div>
+              <div><dt>Delivery</dt><dd>Off in beta</dd></div>
             </dl>
           </figure>
         </div>
@@ -131,7 +131,7 @@ export default function CampaignGuide() {
       <section id="pricing" aria-labelledby="pricing-title" className={`${styles.wrap} ${styles.section}`}>
         <div className={styles.pricingHeading}>
           <h2 id="pricing-title" className={`heading-2 ${styles.heading}`}>Pricing</h2>
-          <p className="body-3">Try any plan free for 14 days.<br />Prices are in US dollars.</p>
+          <p className="body-3">Free beta by invitation. Paid subscriptions are not active.<br />Planned prices in US dollars.</p>
         </div>
         <ul className={styles.plans}>
           {plans.map(plan => (
@@ -142,7 +142,7 @@ export default function CampaignGuide() {
                 <p>{plan.emails.toLocaleString('en-US')} emails per month</p>
                 <p>{plan.campaigns === null ? 'Unlimited campaigns' : `${plan.campaigns} active campaign${plan.campaigns === 1 ? '' : 's'}`}</p>
               </div>
-              <Link href="/signup" className={`btn-secondary ${styles.planLink}`} aria-label={`Start free trial for ${plan.name}`}>Start free trial</Link>
+              <Link href="/signup" className={`btn-secondary ${styles.planLink}`} aria-label={`Join the free beta · ${plan.name} is a future plan`}>Join the beta</Link>
             </li>
           ))}
         </ul>
@@ -162,7 +162,7 @@ export default function CampaignGuide() {
 
       <section aria-labelledby="guide-trial" className={`${styles.wrap} ${styles.trial}`}>
         <h2 id="guide-trial" className={`heading-2 ${styles.heading}`}>Which town will<br />you start with?</h2>
-        <Link href="/signup" className="btn-primary">Start free trial</Link>
+        <Link href="/signup" className="btn-primary">Join the beta</Link>
       </section>
     </>
   )

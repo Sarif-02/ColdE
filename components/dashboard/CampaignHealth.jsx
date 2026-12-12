@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { countries, reviewedMarkets } from '@/lib/recovery/markets.mjs'
 
 const time = (value) =>
   value ? new Date(value).toLocaleString() : 'unconfirmed'
@@ -11,6 +12,7 @@ const statuses = (counts) =>
     : 'unavailable'
 
 export default function CampaignHealth() {
+  const [recipientCountry, setRecipientCountry] = useState('')
   const [health, setHealth] = useState(null),
     [msg, setMsg] = useState('')
   async function load(dry) {
@@ -73,8 +75,21 @@ export default function CampaignHealth() {
             Contacts {d?.contacts ?? 'unknown'} · Eligible{' '}
             {d?.eligible ?? 'unknown'} · Suppressions{' '}
             {d?.suppressed ?? 'unknown'} · Sources include manual entry and CSV.
-            Mailbox verification is unavailable.
+            See Discovery for available mailbox checks. A provider result never grants permission.
           </p>
+          <label className="form-group">
+            Check recipient country before a scheduled test
+            <select className="input" value={recipientCountry} onChange={e=>setRecipientCountry(e.target.value)}>
+              <option value="">Select a country</option>
+              {Object.entries(countries).map(([code,name])=><option key={code} value={code}>{name}</option>)}
+            </select>
+          </label>
+          {recipientCountry && <p role="status">{!reviewedMarkets.includes(recipientCountry)
+            ? 'Discovery only. Campaign delivery and live scheduled tests are blocked for this country.'
+            : !health.deliveryCountries?.includes(recipientCountry)
+            ? 'Country approval is missing on this deployment.'
+            : 'Country enabled. A permitted purpose, permission, authorized sender, quota and message approval are still required.'}
+            {' '}This check never creates a job or sends a message.</p>}
           {health.pipeline && (
             <p>
               Businesses needing website review {health.pipeline.website_review} ·

@@ -28,9 +28,9 @@ export const metadata = {
         ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
         : 'http://localhost:3000'),
   ),
-  title: 'ColdE | Find clients who need their first website',
+  title: 'ColdE | Explore local business websites',
   description:
-    'Find small businesses without websites, write a personal introduction, and schedule outreach from your own Gmail. Built for freelance web designers and developers.',
+    'Review website evidence for local businesses in selected areas and prepare drafts. Free by invitation for independent designers and developers.',
 }
 
 const applySavedTheme = `try {

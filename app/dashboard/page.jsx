@@ -4,6 +4,7 @@ import { useWorkspaceLoad } from '@/hooks/useWorkspaceLoad'
 import { useAuth } from '@/hooks/useAuth'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
+import GettingStarted from '@/components/dashboard/GettingStarted'
 import CampaignHealth from '@/components/dashboard/CampaignHealth'
 
 function getGreeting(name) {
@@ -102,6 +103,7 @@ export default function DashboardPage() {
           New campaign
         </Link>
       </header>
+      <GettingStarted />
       <dl className="metric-ledger">
         {metrics.map(([label, value]) => (
           <div key={label}>
@@ -152,12 +154,11 @@ export default function DashboardPage() {
           </div>
         ) : (
           <div className="welcome-note">
-            <h3 className="heading-5">Send your first introduction</h3>
+            <h3 className="heading-5">No messages yet</h3>
             <p>
-              Connect your sender in Settings, then send a message to one business or set up a
-              campaign.
+              Discovery and draft previews do not create sent messages. Check your campaign for saved businesses and review progress.
             </p>
-            <Link href="/dashboard/settings">Open settings</Link>
+            <Link href="/dashboard/campaigns">View campaigns</Link>
           </div>
         )}
       </section>

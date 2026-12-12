@@ -67,7 +67,7 @@ export default function AdminUsersPage() {
     const supabase = createClient()
     const { data, error } = await supabase
       .from('profiles')
-      .select('id,full_name,agency_name,role,daily_limit,created_at,sender_email,sender_connected')
+      .select('id,full_name,agency_name,role,daily_limit,created_at,sender_connected')
       .order('created_at', { ascending: false })
     setLoadError(error ? 'Could not load users. Refresh to try again.' : '')
     setUsers(data || [])
@@ -90,12 +90,12 @@ export default function AdminUsersPage() {
       { count: failedCount },
     ] = await Promise.all([
       supabase.from('emails_sent')
-        .select('*', { count: 'exact' })
+        .select('id,status,sent_at', { count: 'exact' })
         .eq('user_id', user.id)
         .order('sent_at', { ascending: false })
         .limit(8),
       supabase.from('campaigns')
-        .select('*')
+        .select('id,niche,country,status')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false }),
       supabase.from('emails_sent')
@@ -547,7 +547,7 @@ export default function AdminUsersPage() {
                     fontWeight: '600',
                   }}>
                     {selectedUser.sender_connected
-                      ? `✓ ${selectedUser.sender_email}`
+                      ? '✓ Connected'
                       : '✕ Not connected'}
                   </span>
                 </div>
@@ -607,14 +607,13 @@ export default function AdminUsersPage() {
                             color: 'var(--foreground)',
                             fontSize: 'var(--text-xs)',
                           }}>
-                            {email.recipient_email}
+                            {email.status === 'sent' ? 'Accepted' : 'Failed'}
                           </p>
                           <p style={{
                             margin: 0,
                             color: 'var(--muted-foreground)',
                             fontSize: 'var(--text-xs)',
                           }}>
-                            {email.niche} •{' '}
                             {new Date(email.sent_at)
                               .toLocaleDateString()}
                           </p>

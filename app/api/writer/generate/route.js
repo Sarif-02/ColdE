@@ -1,6 +1,7 @@
 import { actor, enforceRateLimit, jsonBody, RequestError, route } from '@/lib/recovery/api'
 import { generateDraft } from '@/lib/recovery/draft'
 import { submitTask } from '@/lib/recovery/tasks'
+import { requireAccess } from '@/lib/recovery/beta.mjs'
 
 const previewLimit = 10
 const windowSeconds = 60
@@ -23,8 +24,9 @@ function takeLocalPreviewSlot(userId) {
 
 export const POST = route(async (request) => {
   const { db, user } = await actor()
+  const plan = await requireAccess(db, user.id)
   const input = await jsonBody(request, 24000)
-  const localPreview = process.env.NODE_ENV === 'development' && input.isPreview === true
+  const localPreview = plan !== 'beta' && process.env.NODE_ENV === 'development' && input.isPreview === true
   try {
     await enforceRateLimit(db, user.id, 'writer', previewLimit, windowSeconds)
   } catch (error) {

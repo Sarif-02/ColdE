@@ -75,6 +75,13 @@ export default function EmailLogPage() {
   const [selectedEmail, setSelectedEmail] = useState(null)
   const [replyNotice, setReplyNotice] = useState('')
   const [checking, setChecking] = useState(false)
+  const [syncAvailable, setSyncAvailable] = useState(false)
+  useWorkspaceLoad(useCallback(async (signal) => {
+    const result = await fetch('/api/sender/connect', { signal })
+      .then(response => response.ok ? response.json() : null)
+      .catch(() => null)
+    if (!signal.aborted) setSyncAvailable(Boolean(result?.replySync))
+  }, []), Boolean(user))
   const [loadError, setLoadError] = useState('')
   const perPage = 20
 
@@ -209,8 +216,7 @@ export default function EmailLogPage() {
         </button>
       </div>
 
-      {/* Check Replies button after expoer Csv button*/}
-      <button
+      {syncAvailable ? <button
         disabled={checking}
         onClick={async () => {
           setChecking(true)
@@ -227,8 +233,10 @@ export default function EmailLogPage() {
             } else if (data.repliesFound > 0) {
               setReplyNotice(`Found ${data.repliesFound} new replies.`)
               loadEmails()
+            } else if (data.skipped) {
+              setReplyNotice(`Checked ${data.checked} threads. Skipped ${data.skipped} checked or in progress within the last minute.`)
             } else {
-              setReplyNotice('No new replies found')
+              setReplyNotice(data.checked ? 'No new replies found in the checked threads.' : 'No campaign threads awaiting a reply.')
             }
           } catch (error) {
             setReplyNotice(error.message || 'Could not check replies.')
@@ -237,7 +245,9 @@ export default function EmailLogPage() {
         className="btn-secondary"
       >
         {checking ? 'Checking replies…' : 'Check replies'}
-      </button>
+      </button> : <p className="alert alert-info">
+        Gmail reply checks are unavailable. Open a sent message and choose <strong>Mark as replied</strong> to stop pending follow-ups.
+      </p>}
 
       {replyNotice && <p role="status" className="alert alert-info">{replyNotice}</p>}
       {loadError && <p role="alert" className="alert alert-danger">{loadError}</p>}

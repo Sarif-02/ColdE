@@ -11,6 +11,7 @@ import { contactRecord } from '@/lib/recovery/contacts.mjs'
 
 import { linkBusiness } from '@/lib/recovery/imports'
 import { submitTask } from '@/lib/recovery/tasks'
+import { requireAccess } from '@/lib/recovery/beta.mjs'
 export const GET = route(async (request) => {
   const { user, db } = await actor()
   const params = new URL(request.url).searchParams
@@ -67,6 +68,7 @@ export const GET = route(async (request) => {
 })
 export const POST = route(async (request) => {
   const { user, db } = await actor('import', 12)
+  await requireAccess(db, user.id)
   const input = await jsonBody(request)
   return submitTask(db, user.id, 'contact_import', input)
 })
@@ -91,6 +93,7 @@ export const PATCH = route(async (request) => {
       }),
     )
   } else if (input.action === 'approve') {
+    await requireAccess(db, user.id)
     if (
       !input.relationshipConfirmed ||
       typeof input.permission !== 'string' ||

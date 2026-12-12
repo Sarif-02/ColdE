@@ -18,8 +18,18 @@ jobs:
           TOKEN: ${{ secrets.CRON_SECRET }}
           APP_URL: ${{ vars.COLDE_APP_URL }}
         run: |
-          set -eu
+          set -euo pipefail
           test -n "$TOKEN"
           test "${APP_URL%/}" = 'https://colde-indol.vercel.app'
           curl --silent --show-error --fail --max-time 55 -X POST -H "Authorization: Bearer $TOKEN" "${APP_URL%/}/api/jobs" |
             jq -e '(.processed | type) == "array" and all(.processed[]; .completed == true)' >/dev/null
+      - name: Check public beta routes
+        env:
+          APP_URL: ${{ vars.COLDE_APP_URL }}
+        run: |
+          set -euo pipefail
+          for path in signup privacy support; do
+            code=$(curl --silent --show-error --max-time 12 -o /dev/null -w '%{http_code}' "${APP_URL%/}/$path")
+            echo "$path HTTP $code"
+            test "$code" = "200"
+          done

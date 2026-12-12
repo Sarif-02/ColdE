@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { targetMarkets } from '@/lib/target-markets'
 
 import DiscoveryOptions, {manualDiscovery} from '../../DiscoveryOptions'
-import {categories} from '@/lib/recovery/markets.mjs'
+import {countries, categories} from '@/lib/recovery/markets.mjs'
 
 const NICHES = [
   'Restaurant', 'Bakery', 'Cafe', 'Pizza Shop',
@@ -123,6 +123,8 @@ const STEP_LABELS = [
 export default function NewCampaignPage() {
   const { user, profile } = useAuth()
   const router = useRouter()
+  const [access,setAccess] = useState(null)
+  const [regions,setRegions] = useState([])
   const [step, setStep] = useState(1)
   const totalSteps = 6
 
@@ -153,7 +155,7 @@ export default function NewCampaignPage() {
   // Step 5
   const [dailyLimit, setDailyLimit] = useState(10)
   const [customLimit, setCustomLimit] = useState('')
-  const [selectedDuration, setSelectedDuration] = useState('1 Week')
+  const [selectedDuration, setSelectedDuration] = useState('Ongoing')
   const [durationStart, setDurationStart] = useState(
     new Date().toISOString().split('T')[0]
   )
@@ -167,7 +169,7 @@ export default function NewCampaignPage() {
     saturday: false, sunday: false,
   })
 
-  const [sendFollowUp, setSendFollowUp] = useState(true)
+  const [sendFollowUp, setSendFollowUp] = useState(false)
 
   // Step 6
   const [previewEmail, setPreviewEmail] = useState('')
@@ -178,6 +180,12 @@ export default function NewCampaignPage() {
 
   const loadPortfolioLinks = useCallback(async (signal) => {
     const supabase = createClient()
+    const read = path => fetch(path,{signal}).then(r=>r.ok?r.json():null).catch(()=>null)
+    const [billing, coverage] = await Promise.all([read('/api/billing'),read('/api/finder/businesses?regions=1')])
+    if (signal.aborted) return
+    setAccess(billing || {error:true})
+    setRegions(coverage?.regions || [])
+    if (!billing?.access) return
     const { data } = await supabase
       .from('portfolio_links')
       .select('*')
@@ -237,7 +245,7 @@ export default function NewCampaignPage() {
         niche: niche || customNiche, country, city, language:options.language,
         briefingWhy, briefingOffer, briefingInstructions, mustInclude, mustNotInclude,
         portfolioSummary: getPortfolioSummary(),
-        senderName: profile?.full_name || '',
+        senderName: '',
         agencyName: profile?.agency_name || 'ColdE',
         emailType, manualTemplate, manualSubject,
       })
@@ -360,8 +368,12 @@ export default function NewCampaignPage() {
     window.scrollTo(0, 0)
   }
 
+  if (!access) return <p role="status">Checking access…</p>
+  if (!access.access) return <p role="alert">{access.error?'Unable to check access.':'Activate access before creating a campaign.'} <Link href="/dashboard/billing">Open Billing</Link></p>
+  const installed = regions.filter(r=>countries[r.country]===country)
   return (
     <div className="workspace-view">
+      {access.beta && <p className="alert alert-info">Beta · One active campaign. Scheduling preferences are saved for review. No emails will be sent.</p>}
 
       {/* Header */}
       <div style={{
@@ -473,7 +485,7 @@ export default function NewCampaignPage() {
                     key={c.value}
                     type="button"
                     aria-pressed={country === c.value}
-                    onClick={() => setCountry(c.value)}
+                    onClick={() => { if (country!==c.value) setCity(''); setCountry(c.value) }}
                     className={`pill ${country === c.value
                       ? 'active'
                       : ''
@@ -492,7 +504,9 @@ export default function NewCampaignPage() {
                   required for regional discovery
                 </span>
               </label>
-              <input id="city"
+              {country && <p>Installed areas · {installed.map(r=>r.city_key).join(', ') || 'Check coverage in Discovery'}. Choose Once below to save matching businesses automatically.</p>}
+              <datalist id="city-options">{installed.map(r=><option key={r.city_key} value={r.city_key.replace(/\b\w/g, c=>c.toUpperCase())} />)}</datalist>
+              <input id="city" list="city-options"
                 className="input"
                 type="text"
                 value={city}
@@ -637,7 +651,7 @@ export default function NewCampaignPage() {
                 color: 'var(--muted-foreground)',
               }}>
                 AI custom writes unique emails per business.
-                Manual sends the same to everyone.
+                Manual templates reuse your wording. Keep personal and confidential data out of AI prompts.
               </p>
             </div>
 
@@ -1184,7 +1198,7 @@ export default function NewCampaignPage() {
                 fontSize: 'var(--text-sm)',
                 color: 'var(--muted-foreground)',
               }}>
-                Review a sample email before launching
+                Review this sample. Launching saves the campaign without approving delivery.
               </p>
             </div>
 

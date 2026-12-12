@@ -18,7 +18,7 @@ export default function PublicHeader() {
       <div className={styles.actions}>
         <ThemeButton />
         <Link className={styles.signin} href="/login">Sign in</Link>
-        <Link className="btn-primary button-sm" href="/signup">Start free trial</Link>
+        <Link className="btn-primary button-sm" href="/signup">Join the beta</Link>
         <button className={`btn-icon ${styles.menuToggle}`} type="button" aria-label="Open navigation" aria-expanded={open} aria-controls="public-menu"
           onClick={() => { menu.current.showModal(); setOpen(true) }}>
           <span className={styles.menuLines} aria-hidden="true" />
@@ -26,7 +26,7 @@ export default function PublicHeader() {
       </div>
       <dialog id="public-menu" ref={menu} className={styles.menu} aria-label="Site navigation" onClose={() => setOpen(false)}>
         <div className={styles.menuHead}><Brand /><button className="btn-secondary" onClick={() => menu.current.close()}>Close menu</button></div>
-        <nav aria-label="Mobile navigation">{links}<Link href="/login">Sign in</Link><Link href="/signup">Start free trial</Link></nav>
+        <nav aria-label="Mobile navigation">{links}<Link href="/login">Sign in</Link><Link href="/signup">Join the beta</Link></nav>
       </dialog>
     </header>
   )

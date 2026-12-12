@@ -7,6 +7,7 @@ import {
 } from '@/lib/recovery/api'
 import { createClient } from '@supabase/supabase-js'
 import { createClient as createSession } from '@/lib/supabase/server'
+import { revokeGoogleSender } from '@/lib/recovery/sender'
 export const DELETE = route(async (request) => {
   const { db, user } = await actor('erase_account', 3, 3600)
   const { password, confirmation } = await jsonBody(request, 3000)
@@ -69,11 +70,13 @@ export const DELETE = route(async (request) => {
       'Resolve outstanding deliveries before deleting this account.',
       409,
     )
+  const sender = checked(await db.from('colde_senders').select('provider,ciphertext')
+    .eq('user_id', user.id).maybeSingle())
   const result = await db.auth.admin.deleteUser(user.id)
   if (result.error)
     throw new RequestError(
       'Account deletion failed. Contact the workspace administrator.',
       503,
     )
-  return { deleted: true }
+  return { deleted: true, googleRemovalRequired: !(await revokeGoogleSender(sender, user.id)) }
 })
